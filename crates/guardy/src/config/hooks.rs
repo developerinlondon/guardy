@@ -1,0 +1,176 @@
+use std::{collections::HashMap, sync::Arc};
+
+use serde::{Deserialize, Serialize};
+
+use crate::config_build;
+
+// Complete hooks configuration with runtime settings + file-loaded hook definitions
+config_build! {
+    HooksConfig<crate::cli::commands::hooks::HooksArgs> {
+        // Global runtime settings (CLI/env overridable)
+        skip_all: bool => {
+            cli: |args: &crate::cli::commands::hooks::HooksArgs| args.skip_all,
+            env: "GUARDY_HOOKS_SKIP_ALL",
+            default: false,
+        },
+
+        parallel: bool => {
+            cli: |args: &crate::cli::commands::hooks::HooksArgs| args.parallel,
+            env: "GUARDY_HOOKS_PARALLEL",
+            default: true,
+        },
+
+
+        continue_on_error: bool => {
+            env: "GUARDY_HOOKS_CONTINUE_ON_ERROR",
+            default: false,
+        },
+
+        auto_stage: bool => {
+            env: "GUARDY_HOOKS_AUTO_STAGE",
+            default: false,
+        },
+
+        // Individual hook definitions (file-loaded via serde from [hooks] section)
+        pre_commit: Arc<HookDefinition> => {
+            default: Arc::new(HookDefinition::default()),
+        },
+
+        commit_msg: Arc<HookDefinition> => {
+            default: Arc::new(HookDefinition::default()),
+        },
+
+        pre_push: Arc<HookDefinition> => {
+            default: Arc::new(HookDefinition::default()),
+        },
+
+        post_checkout: Arc<HookDefinition> => {
+            default: Arc::new(HookDefinition::default()),
+        },
+
+        post_commit: Arc<HookDefinition> => {
+            default: Arc::new(HookDefinition::default()),
+        },
+
+        post_merge: Arc<HookDefinition> => {
+            default: Arc::new(HookDefinition::default()),
+        },
+    }
+}
+
+// Lefthook-style hook definitions loaded from file
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct HookDefinition {
+    /// Run commands in parallel for this hook
+    #[serde(default)]
+    pub parallel: bool,
+
+    /// Skip this hook entirely
+    #[serde(default)]
+    pub skip: bool,
+
+    /// Individual commands to run
+    #[serde(default)]
+    pub commands: HashMap<String, HookCommand>,
+
+    /// Script files to execute (lefthook compatibility)
+    #[serde(default)]
+    pub scripts: HashMap<String, HookScript>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct HookCommand {
+    /// The command to run
+    pub run: String,
+
+    /// Command description (for display purposes)
+    #[serde(default)]
+    pub description: String,
+
+    /// Continue execution on error
+    #[serde(default)]
+    pub continue_on_error: bool,
+
+    /// Process all files instead of just staged files
+    #[serde(default)]
+    pub all_files: bool,
+
+    /// File glob patterns to match
+    #[serde(default)]
+    pub glob: Arc<Vec<String>>,
+
+    /// File types to include
+    #[serde(default)]
+    pub file_types: Vec<String>,
+
+    /// Auto-stage fixed files after successful run
+    #[serde(default)]
+    pub stage_fixed: bool,
+
+    /// Skip condition (boolean or array of conditions)
+    #[serde(default)]
+    pub skip: HookCondition,
+
+    /// Only run condition (boolean or array of conditions)  
+    #[serde(default)]
+    pub only: HookCondition,
+
+    /// Environment variables
+    #[serde(default)]
+    pub env: HashMap<String, String>,
+
+    /// Working directory root
+    #[serde(default)]
+    pub root: Option<String>,
+
+    /// Exclude patterns
+    #[serde(default)]
+    pub exclude: Vec<String>,
+
+    /// Execution priority (lower runs first)
+    #[serde(default)]
+    pub priority: i32,
+
+    /// Custom failure message
+    #[serde(default)]
+    pub fail_text: Option<String>,
+
+    /// Run interactively (pass stdin/stdout)
+    #[serde(default)]
+    pub interactive: bool,
+
+    /// Use stdin for input
+    #[serde(default)]
+    pub use_stdin: bool,
+
+    /// Tags for command categorization
+    #[serde(default)]
+    pub tags: Vec<String>,
+
+    /// Custom command to discover files (Lefthook compatibility)
+    #[serde(default)]
+    pub files: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct HookScript {
+    /// Script runner (e.g., "node", "python", "bash")
+    pub runner: String,
+
+    /// Environment variables
+    #[serde(default)]
+    pub env: HashMap<String, String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum HookCondition {
+    Bool(bool),
+    Array(Vec<String>),
+}
+
+impl Default for HookCondition {
+    fn default() -> Self {
+        Self::Bool(false)
+    }
+}

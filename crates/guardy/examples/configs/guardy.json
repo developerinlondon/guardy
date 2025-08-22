@@ -1,0 +1,13 @@
+{
+  "general": {
+    "verbose": 2,
+    "debug": true,
+    "color": false
+  },
+  "scanner": {
+    "thread_percentage": 60,
+    "max_file_size_mb": 20,
+    "include_binary": false,
+    "entropy_threshold": 0.001
+  }
+}

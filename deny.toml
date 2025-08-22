@@ -1,0 +1,38 @@
+# Cargo deny configuration for the guardy workspace
+# This file defines allowed licenses, banned crates, and other compliance rules
+
+[licenses]
+# Allow common open source licenses
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "BSD-2-Clause", 
+    "BSD-3-Clause",
+    "ISC",
+    "Unicode-DFS-2016",
+    "MPL-2.0",           # Mozilla Public License 2.0 (for option-ext)
+    "Unicode-3.0",       # Unicode License v3 (for unicode-ident)
+    "Zlib",              # zlib License (for foldhash)
+]
+
+# Since cargo-deny has issues with "OR" expressions, just use a simple license policy
+# that allows common licenses individually
+confidence-threshold = 0.8
+
+[bans]
+# No banned crates currently
+deny = []
+
+[advisories]
+# Configuration for security advisories
+db-path = "~/.cargo/advisory-db"
+db-urls = ["https://github.com/rustsec/advisory-db"]
+
+# Ignore unmaintained crate warnings for now
+ignore = [
+    "RUSTSEC-2024-0320",  # yaml-rust unmaintained (syntect dependency)
+]
+
+[sources]
+# Allow crates from crates.io only
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]

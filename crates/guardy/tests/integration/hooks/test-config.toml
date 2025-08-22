@@ -1,0 +1,26 @@
+[hooks]
+parallel = true
+verbose = false
+skip_all = false
+
+[hooks.pre_commit]
+parallel = true
+skip = false
+
+[hooks.pre_commit.commands.rust-format]
+run = "cargo fmt --check"
+glob = ["*.rs"]
+stage_fixed = true
+description = "Format Rust code"
+
+[hooks.pre_commit.commands.rust-lint]
+run = "cargo clippy"
+glob = ["*.rs"]
+description = "Lint Rust code"
+
+[hooks.commit_msg]
+skip = false
+
+[hooks.commit_msg.commands.conventional]
+run = "guardy hooks validate-commit"
+description = "Validate conventional commit format"

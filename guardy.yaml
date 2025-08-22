@@ -1,0 +1,57 @@
+# Guardy hook configuration
+# Includes automatic formatting and whitespace cleanup
+
+hooks:
+  pre-commit:
+    parallel: true
+    commands:
+      # Format Rust code and remove trailing whitespace
+      format-rust:
+        run: cargo fmt --all
+        glob: "*.rs"
+        priority: 1
+        
+      # Run clippy for linting
+      clippy-check:
+        run: cargo clippy -- -D warnings
+        glob: "*.rs"
+        priority: 2
+        
+      # Security scan for secrets
+      secret-scan:
+        run: guardy scan --show true
+        priority: 3
+
+  commit-msg:
+    commands:
+      conventional-commit:
+        run: |
+          if ! grep -qE "^(feat|fix|docs|style|refactor|test|chore|perf|ci|build|revert)(\(.+\))?: .{1,}" "$1"; then
+            echo "❌ Commit message must follow Conventional Commits format!"
+            echo "   Format: type(scope): description"
+            echo "   Example: feat(scanner): add new detection patterns"
+            exit 1
+          fi
+
+  pre-push:
+    parallel: true
+    commands:
+      # Run tests before push
+      test-all:
+        run: cargo test
+        priority: 1
+        
+      # Check documentation
+      doc-check:
+        run: cargo doc --no-deps
+        priority: 2
+        
+  post_checkout:
+    commands:
+      # Clean build artifacts after branch switch
+      clean-artifacts:
+        run: |
+          if [ "$3" = "1" ]; then
+            echo "Branch switched, cleaning build artifacts..."
+            cargo clean
+          fi

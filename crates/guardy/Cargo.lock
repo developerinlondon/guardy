@@ -3085,6 +3085,8 @@ checksum = "7da8b5736845d9f2fcb837ea5d9e2628564b3b043a70948a3f0b778838c5fb4f"
 [[package]]
 name = "supercli"
 version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e0f538e64074012b77cc30a2d803dcef391fc9edd1d3fcdbc186117120b5ec36"
 dependencies = [
  "clap",
  "is-terminal",
@@ -3186,6 +3188,8 @@ dependencies = [
 [[package]]
 name = "system-profile"
 version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "dbe57589af6cbfcc7999c7af144c4c37a6e7b85d4628ad55dadf5d38cb80d005"
 dependencies = [
  "num_cpus",
  "sysinfo 0.32.1",

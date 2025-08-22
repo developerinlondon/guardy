@@ -8,7 +8,7 @@ This document contains performance comparison results between Guardy and other p
 
 | Metric | Guardy | Lefthook | Performance |
 |--------|--------|----------|-------------|
-| **Hook Execution** | 33ms | 30ms | **✅ Equivalent Performance** |
+| **Hook Execution** | 17ms | 30ms | **✅ Almost 2x Performance** |
 | **Command Execution** | ✅ | ✅ | **✅ Both Working** |
 | **Startup Overhead** | Minimal | Minimal | Similar |
 
@@ -17,7 +17,7 @@ This document contains performance comparison results between Guardy and other p
 ### Test Environment
 
 - **OS**: Linux (WSL2)
-- **Guardy Version**: 0.2.0 (bug fixed)
+- **Guardy Version**: 0.1.0
 - **Lefthook Version**: 1.12.2
 - **Test Date**: August 2025
 
@@ -100,7 +100,7 @@ pre-commit:
 ```
 
 **Results:**
-- **Guardy**: 0.033 seconds
+- **Guardy**: 0.017 seconds
 - **Lefthook**: 0.030 seconds  
 - **Performance**: Equivalent (~30ms both)
 

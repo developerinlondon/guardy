@@ -1,0 +1,380 @@
+version: 2.1
+
+orbs:
+  rust: circleci/rust@1.6.0
+
+parameters:
+  base-branch:
+    type: string
+    default: "main"
+
+executors:
+  rust-executor:
+    docker:
+      - image: cimg/rust:1.88.0
+    environment:
+      CARGO_TERM_COLOR: always
+      MOON_BASE: origin/<< pipeline.parameters.base-branch >>
+
+commands:
+  setup-moon:
+    description: "Install Moon and Proto with caching"
+    parameters:
+      moon-version:
+        type: string
+        default: "1.39.3"
+      proto-version:
+        type: string
+        default: "0.51.4"
+      crate-name:
+        type: string
+        default: ""
+    steps:
+      - checkout
+      
+      # Cache Proto and Moon tools
+      - restore_cache:
+          keys:
+            - moon-tools-v1-{{ arch }}-<< parameters.moon-version >>-<< parameters.proto-version >>-{{ checksum ".prototools" }}
+            - moon-tools-v1-{{ arch }}-<< parameters.moon-version >>-<< parameters.proto-version >>-
+            - moon-tools-v1-{{ arch }}-
+      
+      - run:
+          name: Install Proto
+          command: |
+            if [ ! -f ~/.proto/bin/proto ]; then
+              curl -fsSL https://moonrepo.dev/install/proto.sh | bash -s -- --version << parameters.proto-version >>
+              echo 'export PATH="$HOME/.proto/bin:$PATH"' >> $BASH_ENV
+            fi
+            
+      - run:
+          name: Install Moon
+          command: |
+            export PATH="$HOME/.proto/bin:$PATH"
+            if [ ! -f ~/.proto/bin/moon ]; then
+              proto install moon << parameters.moon-version >>
+            fi
+            
+      - run:
+          name: Setup Rust toolchain
+          command: |
+            export PATH="$HOME/.proto/bin:$PATH"
+            proto install rust
+            proto use rust
+            echo 'export PATH="$HOME/.cargo/bin:$PATH"' >> $BASH_ENV
+            
+            # Add essential components
+            ACTIVE_TOOLCHAIN=$(rustup show active-toolchain | cut -d' ' -f1)
+            echo "Active toolchain: $ACTIVE_TOOLCHAIN"
+            rustup target add --toolchain "$ACTIVE_TOOLCHAIN" x86_64-unknown-linux-gnu
+            
+      # Cache Cargo registry
+      - restore_cache:
+          keys:
+            - cargo-registry-v1-{{ arch }}-{{ checksum ".prototools" }}-{{ checksum "crates/**/Cargo.lock" }}
+            - cargo-registry-v1-{{ arch }}-{{ checksum ".prototools" }}-
+            - cargo-registry-v1-{{ arch }}-
+            
+      # Cache Rust tools
+      - restore_cache:
+          keys:
+            - cargo-tools-v1-{{ arch }}-{{ checksum ".prototools" }}
+            - cargo-tools-v1-{{ arch }}-
+            
+      - run:
+          name: Install Rust tools
+          command: |
+            export PATH="$HOME/.proto/bin:$HOME/.cargo/bin:$PATH"
+            
+            # Check if tools are already installed
+            if ! cargo audit --version &> /dev/null; then
+              cargo install cargo-audit
+            fi
+            if ! cargo deny --version &> /dev/null; then
+              cargo install cargo-deny  
+            fi
+            if ! cargo outdated --version &> /dev/null; then
+              cargo install cargo-outdated
+            fi
+            if ! cargo llvm-cov --version &> /dev/null; then
+              cargo install cargo-llvm-cov
+            fi
+            
+      # Cache target directory for specific crate
+      - when:
+          condition:
+            not:
+              equal: [ "", << parameters.crate-name >> ]
+          steps:
+            - restore_cache:
+                keys:
+                  - cargo-target-<< parameters.crate-name >>-v1-{{ arch }}-{{ checksum ".prototools" }}-{{ checksum "crates/<< parameters.crate-name >>/Cargo.lock" }}-{{ checksum "crates/<< parameters.crate-name >>/Cargo.toml" }}
+                  - cargo-target-<< parameters.crate-name >>-v1-{{ arch }}-{{ checksum ".prototools" }}-
+                  
+      # Cache Moon workspace
+      - restore_cache:
+          keys:
+            - moon-workspace-v1-{{ arch }}-{{ checksum ".prototools" }}-{{ checksum "crates/**/Cargo.lock" }}-{{ checksum "**/Cargo.toml" }}
+            - moon-workspace-v1-{{ arch }}-{{ checksum ".prototools" }}-
+            
+      - run:
+          name: Install git-crypt
+          command: |
+            sudo apt-get update
+            sudo apt-get install -y git-crypt
+            
+      - run:
+          name: Unlock git-crypt files
+          command: |
+            if [ -n "$GIT_CRYPT_KEY" ]; then
+              echo "$GIT_CRYPT_KEY" | base64 -d > git-crypt-key
+              git-crypt unlock git-crypt-key
+              rm git-crypt-key
+              echo "Git-crypt files unlocked successfully"
+            else
+              echo "No GIT_CRYPT_KEY environment variable, skipping unlock"
+            fi
+            
+      - run:
+          name: Verify installations
+          command: |
+            export PATH="$HOME/.proto/bin:$HOME/.cargo/bin:$PATH"
+            moon --version
+            proto --version
+            cargo --version
+            cargo audit --version
+            cargo deny --version
+            cargo outdated --version
+            cargo llvm-cov --version
+            git-crypt --version
+            
+      # Save caches
+      - save_cache:
+          key: moon-tools-v1-{{ arch }}-<< parameters.moon-version >>-<< parameters.proto-version >>-{{ checksum ".prototools" }}
+          paths:
+            - ~/.proto
+            - ~/.moon
+            
+      - save_cache:
+          key: cargo-registry-v1-{{ arch }}-{{ checksum ".prototools" }}-{{ checksum "crates/**/Cargo.lock" }}
+          paths:
+            - ~/.cargo/registry/index/
+            - ~/.cargo/registry/cache/
+            - ~/.cargo/git/db/
+            
+      - save_cache:
+          key: cargo-tools-v1-{{ arch }}-{{ checksum ".prototools" }}
+          paths:
+            - ~/.cargo/bin
+            
+      - save_cache:
+          key: moon-workspace-v1-{{ arch }}-{{ checksum ".prototools" }}-{{ checksum "crates/**/Cargo.lock" }}-{{ checksum "**/Cargo.toml" }}
+          paths:
+            - .moon/cache
+
+jobs:
+  detect-affected:
+    executor: rust-executor
+    steps:
+      - setup-moon
+      - run:
+          name: Detect affected projects
+          command: |
+            export PATH="$HOME/.proto/bin:$HOME/.cargo/bin:$PATH"
+            
+            # Get affected projects from Moon
+            AFFECTED_JSON=$(moon query projects --affected --json)
+            
+            # Extract project IDs
+            CRATES=$(echo "$AFFECTED_JSON" | jq -r '.projects[].id' | jq -R -s -c 'split("\n")[:-1]')
+            
+            echo "Affected crates: $CRATES"
+            echo "$CRATES" > /tmp/affected-crates.json
+            
+            # Check if we have changes
+            HAS_CHANGES=$(echo "$CRATES" | jq -r 'length > 0')
+            echo "Has changes: $HAS_CHANGES" 
+            echo "$HAS_CHANGES" > /tmp/has-changes.txt
+            
+      - persist_to_workspace:
+          root: /tmp
+          paths:
+            - affected-crates.json
+            - has-changes.txt
+
+  build:
+    executor: rust-executor
+    parameters:
+      crate:
+        type: string
+    steps:
+      - setup-moon:
+          crate-name: << parameters.crate >>
+      - run:
+          name: Build << parameters.crate >> (release)
+          command: |
+            export PATH="$HOME/.proto/bin:$HOME/.cargo/bin:$PATH"
+            moon run << parameters.crate >>:build-release
+            
+      - save_cache:
+          key: cargo-target-<< parameters.crate >>-v1-{{ arch }}-{{ checksum ".prototools" }}-{{ checksum "crates/<< parameters.crate >>/Cargo.lock" }}-{{ checksum "crates/<< parameters.crate >>/Cargo.toml" }}
+          paths:
+            - crates/<< parameters.crate >>/target/
+
+  test:
+    executor: rust-executor
+    parameters:
+      crate:
+        type: string
+    steps:
+      - setup-moon:
+          crate-name: << parameters.crate >>
+      - run:
+          name: Run tests for << parameters.crate >>
+          command: |
+            export PATH="$HOME/.proto/bin:$HOME/.cargo/bin:$PATH"
+            moon run << parameters.crate >>:test
+
+  quality:
+    executor: rust-executor
+    parameters:
+      crate:
+        type: string
+    steps:
+      - setup-moon
+      - run:
+          name: Check formatting for << parameters.crate >>
+          command: |
+            export PATH="$HOME/.proto/bin:$HOME/.cargo/bin:$PATH"
+            moon run << parameters.crate >>:format-check
+            
+      - run:
+          name: Run linting for << parameters.crate >>
+          command: |
+            export PATH="$HOME/.proto/bin:$HOME/.cargo/bin:$PATH"
+            moon run << parameters.crate >>:lint
+            
+      - run:
+          name: Check outdated dependencies for << parameters.crate >>
+          command: |
+            export PATH="$HOME/.proto/bin:$HOME/.cargo/bin:$PATH"
+            moon run << parameters.crate >>:outdated
+
+  security:
+    executor: rust-executor
+    parameters:
+      crate:
+        type: string
+    steps:
+      - setup-moon
+      - run:
+          name: Run security audit for << parameters.crate >>
+          command: |
+            export PATH="$HOME/.proto/bin:$HOME/.cargo/bin:$PATH"
+            moon run << parameters.crate >>:security-audit
+
+  compliance:
+    executor: rust-executor
+    parameters:
+      crate:
+        type: string
+    steps:
+      - setup-moon
+      - run:
+          name: Run compliance checks for << parameters.crate >>
+          command: |
+            export PATH="$HOME/.proto/bin:$HOME/.cargo/bin:$PATH"
+            moon run << parameters.crate >>:deny
+
+  coverage:
+    executor: rust-executor
+    parameters:
+      crate:
+        type: string
+    steps:
+      - setup-moon:
+          crate-name: << parameters.crate >>
+      - run:
+          name: Generate coverage report for << parameters.crate >>
+          command: |
+            export PATH="$HOME/.proto/bin:$HOME/.cargo/bin:$PATH"
+            moon run << parameters.crate >>:coverage
+            
+      - run:
+          name: Upload coverage to Codecov
+          command: |
+            if [ -n "$CODECOV_TOKEN" ]; then
+              curl -Os https://uploader.codecov.io/latest/linux/codecov
+              chmod +x codecov
+              ./codecov -f ./cobertura.xml -F << parameters.crate >> -t "$CODECOV_TOKEN"
+            else
+              echo "CODECOV_TOKEN not set, skipping upload"
+            fi
+
+workflows:
+  version: 2
+  ci:
+    jobs:
+      - detect-affected:
+          filters:
+            branches:
+              ignore: main
+              
+      # Dynamic jobs will be added here based on affected crates
+      # This is a limitation of CircleCI - we need to use the API or 
+      # dynamic config generation for fully dynamic workflows
+      
+      # For now, we'll include common crates statically
+      - build:
+          name: build-guardy
+          crate: guardy
+          requires:
+            - detect-affected
+          filters:
+            branches:
+              ignore: main
+              
+      - test:
+          name: test-guardy  
+          crate: guardy
+          requires:
+            - build-guardy
+          filters:
+            branches:
+              ignore: main
+              
+      - quality:
+          name: quality-guardy
+          crate: guardy
+          requires:
+            - detect-affected
+          filters:
+            branches:
+              ignore: main
+              
+      - security:
+          name: security-guardy
+          crate: guardy
+          requires:
+            - detect-affected
+          filters:
+            branches:
+              ignore: main
+              
+      - compliance:
+          name: compliance-guardy
+          crate: guardy
+          requires:
+            - detect-affected
+          filters:
+            branches:
+              ignore: main
+              
+      - coverage:
+          name: coverage-guardy
+          crate: guardy
+          requires:
+            - build-guardy
+          filters:
+            branches:
+              ignore: main

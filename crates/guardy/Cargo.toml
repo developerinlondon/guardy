@@ -79,7 +79,7 @@ lazy_static = "1.5.0"
 # Parallelization dependencies
 crossbeam = "0.8"
 rayon = "1.10"
-num_cpus = "1.16.0"
+num_cpus = "1.16"
 system-profile = { version = "0.1.0" }
 
 # Progress reporting
@@ -97,3 +97,10 @@ sysinfo = "0.36"
 git2 = "0.20.2"
 gix = { version = "0.73.0", features = ["max-performance"] }
 memmap2 = "0.9.7"
+
+[profile.release]
+lto = true           # Enable Link Time Optimization
+codegen-units = 1    # Single codegen unit for maximum optimization
+panic = "abort"      # Use abort instead of unwind for smaller binary
+strip = true         # Strip symbols from binary
+opt-level = "s"      # Size-optimized but with better performance than "z"

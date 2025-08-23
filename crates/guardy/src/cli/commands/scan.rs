@@ -241,18 +241,18 @@ pub async fn execute(args: ScanArgs, verbose_level: u8) -> Result<()> {
 
     let elapsed = start_time.elapsed();
 
-    // Aggregate results
-    let all_matches: Vec<_> = all_scan_results
+    // Create iterator over all matches (no collection - saves memory)
+    let all_matches = all_scan_results
         .iter()
-        .flat_map(|r| r.matches.iter())
-        .collect();
+        .flat_map(|r| r.matches.iter());
     let total_files: usize = all_scan_results.iter().map(|r| r.stats.files_scanned).sum();
     let total_skipped: usize = all_scan_results.iter().map(|r| r.stats.files_skipped).sum();
 
     // Handle count-only mode
     if args.count_only.unwrap_or(false) {
-        println!("{}", all_matches.len());
-        if !all_matches.is_empty() {
+        let count = all_matches.count();
+        println!("{}", count);
+        if count > 0 {
             std::process::exit(1);
         }
         return Ok(());
@@ -264,11 +264,20 @@ pub async fn execute(args: ScanArgs, verbose_level: u8) -> Result<()> {
         .flat_map(|r| r.warnings.iter())
         .collect();
 
-    // Handle different output formats
+    // Check if we have any matches for exit code (before consuming iterator)
+    let has_matches = all_scan_results
+        .iter()
+        .any(|r| !r.matches.is_empty());
+
+    // Handle different output formats (recreate iterator for each use)
     match args.format {
         OutputFormat::Json => {
+            let matches: Vec<_> = all_scan_results
+                .iter()
+                .flat_map(|r| r.matches.iter())
+                .collect();
             print_json_results(
-                &all_matches,
+                &matches,
                 total_files,
                 total_skipped,
                 elapsed,
@@ -276,14 +285,26 @@ pub async fn execute(args: ScanArgs, verbose_level: u8) -> Result<()> {
             )?;
         },
         OutputFormat::Csv => {
-            print_csv_results(&all_matches)?;
+            let matches: Vec<_> = all_scan_results
+                .iter()
+                .flat_map(|r| r.matches.iter())
+                .collect();
+            print_csv_results(&matches)?;
         },
         OutputFormat::Files => {
-            print_files_only(&all_matches);
+            let matches: Vec<_> = all_scan_results
+                .iter()
+                .flat_map(|r| r.matches.iter())
+                .collect();
+            print_files_only(&matches);
         },
         OutputFormat::Text => {
+            let matches: Vec<_> = all_scan_results
+                .iter()
+                .flat_map(|r| r.matches.iter())
+                .collect();
             print_text_results(
-                &all_matches,
+                &matches,
                 total_files,
                 total_skipped,
                 elapsed,
@@ -295,7 +316,7 @@ pub async fn execute(args: ScanArgs, verbose_level: u8) -> Result<()> {
     }
 
     // Exit with error code if secrets found
-    if !all_matches.is_empty() {
+    if has_matches {
         std::process::exit(1);
     }
 

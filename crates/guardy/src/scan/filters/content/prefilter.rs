@@ -169,6 +169,15 @@ impl Filter for ContextPrefilter {
     fn name(&self) -> &'static str {
         "ContextPrefilter"
     }
+
+    fn get_stats(&self) -> SmallVec<[(String, String); 8]> {
+        let stats = Self::stats();
+        smallvec::smallvec![
+            ("Total patterns".to_string(), stats.total_patterns.to_string()),
+            ("Total keywords".to_string(), stats.total_keywords.to_string()),
+            ("Avg patterns per keyword".to_string(), format!("{:.2}", stats.avg_patterns_per_keyword)),
+        ]
+    }
 }
 
 /// Statistics about prefilter performance

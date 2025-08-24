@@ -1,5 +1,3 @@
-pub mod generator;
-pub mod html;
+pub mod core;
 
-pub use generator::generate;
-pub use html::{ReportData, ReportFormat, ReportGenerator};
+pub use core::{ReportWriter, AtomicHandle};

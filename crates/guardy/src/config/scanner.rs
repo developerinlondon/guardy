@@ -24,7 +24,7 @@ config_build! {
 
         thread_percentage: u8 => {
             env: "GUARDY_SCAN_THREAD_PCT",
-            default: 50, // Reduced to 50% to prevent memory exhaustion with large file sets
+            default: 70, // Now safe with streaming architecture - no memory accumulation
         },
 
         stack_size_mb: u32 => {
@@ -90,6 +90,12 @@ config_build! {
             cli: |args: &ScanArgs| args.sensitive,
             env: "GUARDY_SCAN_SENSITIVE",
             default: false,
+        },
+
+        tty: bool => {
+            cli: |args: &ScanArgs| args.tty,
+            env: "GUARDY_SCAN_TTY",
+            default: true,
         },
 
         // Report output

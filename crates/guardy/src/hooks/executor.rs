@@ -472,24 +472,16 @@ impl HookExecutor {
         }
 
         let scanner = Scanner::new()?;
-        let scan_result = scanner.scan_paths(&staged_files)?;
+        let stats = scanner.scan(&staged_files)?;
 
-        if scan_result.stats.total_matches > 0 {
+        if stats.total_matches > 0 {
             output::error!(&format!(
                 "❌ Found {} secrets in staged files",
-                scan_result.stats.total_matches
+                stats.total_matches
             ));
 
-            for secret_match in scan_result.matches.iter().take(5) {
-                println!(
-                    "  🔍 {}:{} [{}]",
-                    secret_match.file_path, secret_match.line_number, secret_match.pattern.name
-                );
-            }
-
-            if scan_result.stats.total_matches > 5 {
-                println!("  ... and {} more", scan_result.stats.total_matches - 5);
-            }
+            // With streaming output, matches are already displayed during scan
+            output::info!("See above for detailed match information.");
 
             println!("\nCommit aborted. Remove secrets before committing.");
             return Err(anyhow!("Secrets detected in staged files"));
@@ -497,7 +489,7 @@ impl HookExecutor {
 
         output::success!(&format!(
             "✅ Scanned {} files - no secrets found",
-            scan_result.stats.files_scanned
+            stats.files_scanned
         ));
         Ok(())
     }

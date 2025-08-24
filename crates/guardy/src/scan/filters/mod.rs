@@ -20,14 +20,11 @@ pub trait Filter {
     /// Apply the filter to the input
     fn filter(&self, input: &Self::Input) -> Result<Self::Output>;
 
-    /// Get the name of this filter for debugging/logging
+    /// Get the filter name for logging/debugging
     fn name(&self) -> &'static str;
 
-    /// Get statistics about this filter's performance
-    /// Returns key-value pairs for metrics
-    fn get_stats(&self) -> SmallVec<[(String, String); 8]> {
-        SmallVec::new() // Default: no stats
-    }
+    /// Get filter statistics for reporting
+    fn get_stats(&self) -> SmallVec<[(String, String); 8]>;
 }
 
 /// Decision enum for directory-level filters

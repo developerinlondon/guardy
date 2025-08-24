@@ -1,11 +1,11 @@
-use std::sync::Arc;
+use std::{path::PathBuf, sync::Arc};
 
 use super::static_data::patterns::CompiledPattern;
 
 /// Represents a detected secret match in a file
 #[derive(Debug, Clone)]
 pub struct SecretMatch {
-    pub file_path: String,
+    pub file_path: Arc<PathBuf>,  // Shared across all matches in the same file
     pub line_number: usize,
     pub line_content: String,
     pub matched_text: String,
@@ -20,32 +20,15 @@ pub struct SecretMatch {
 pub struct ScanStats {
     pub files_scanned: usize,
     pub files_skipped: usize,
+    pub processing_errors: usize,
     pub total_matches: usize,
     pub scan_duration_ms: u64,
 }
 
-/// Warning generated during scanning
-#[derive(Debug)]
-pub struct Warning {
-    pub message: String,
-}
-
-/// Result from scanning a single file (used in parallel processing)
-#[derive(Debug)]
-pub struct ScanFileResult {
-    pub matches: Vec<SecretMatch>,
-    pub file_path: String,
-    pub success: bool,
-    pub error: Option<String>,
-}
-
-/// Result of a scanning operation
-#[derive(Debug)]
-pub struct ScanResult {
-    pub matches: Vec<SecretMatch>,
-    pub stats: ScanStats,
-    pub warnings: Vec<Warning>,
-}
+// Dead code removed:
+// - Warning: Replaced by direct tracing::warn!() logging
+// - ScanFileResult: No longer needed with streaming output
+// - ScanResult: Simplified to just return ScanStats
 
 /// Scanning mode for determining parallelization strategy
 #[derive(

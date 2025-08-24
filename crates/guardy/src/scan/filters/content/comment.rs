@@ -18,7 +18,7 @@ use crate::scan::{filters::Filter, types::SecretMatch};
 /// Input for comment filtering - matches and the original file content for comment parsing
 pub struct CommentFilterInput {
     pub matches: Vec<SecretMatch>,
-    pub file_content: String,
+    pub file_content: Arc<String>,
 }
 
 /// Static set of comment markers for fast lookup
@@ -221,7 +221,7 @@ line 8"#;
         let filter = CommentFilter::new();
         let input = CommentFilterInput {
             matches: Vec::new(),
-            file_content: "// guardy:ignore".to_string(),
+            file_content: Arc::new("// guardy:ignore".to_string()),
         };
 
         let result = filter.filter(&input).unwrap();
@@ -253,7 +253,7 @@ line 8"#;
         }];
         let input = CommentFilterInput {
             matches: matches.clone(),
-            file_content: "No ignore directives".to_string(),
+            file_content: Arc::new("No ignore directives".to_string()),
         };
 
         let result = filter.filter(&input).unwrap();
@@ -298,11 +298,11 @@ line 8"#;
         ];
         let input = CommentFilterInput {
             matches,
-            file_content: r#"line 1
+            file_content: Arc::new(r#"line 1
 // guardy:ignore
 line 3
 another secret"#
-                .to_string(),
+                .to_string()),
         };
 
         let result = filter.filter(&input).unwrap();

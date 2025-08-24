@@ -111,14 +111,14 @@ impl Default for ContextPrefilter {
 }
 
 impl Filter for ContextPrefilter {
-    type Input = str;
+    type Input = Arc<String>;
     type Output = SmallVec<[usize; 4]>; // Most files match 0-4 patterns
 
     /// Find all patterns that might match in the given content
     ///
     /// Returns pattern indices for patterns whose keywords appear in the content.
     /// This eliminates ~85% of patterns before expensive regex execution.
-    fn filter(&self, content: &str) -> Result<SmallVec<[usize; 4]>> {
+    fn filter(&self, content: &Arc<String>) -> Result<SmallVec<[usize; 4]>> {
         let automaton = &*AC_AUTOMATON;
         let keyword_mapping = &*KEYWORD_TO_PATTERNS;
 
@@ -126,7 +126,7 @@ impl Filter for ContextPrefilter {
         let mut active_patterns = SmallVec::<[usize; 4]>::new();
 
         // Find all keyword matches using Aho-Corasick
-        for match_ in automaton.find_iter(content) {
+        for match_ in automaton.find_iter(content.as_str()) {
             let keyword_idx = match_.pattern().as_usize();
 
             // Look up which patterns use this keyword
@@ -205,7 +205,7 @@ mod tests {
     #[test]
     fn test_empty_content() {
         let prefilter = ContextPrefilter::new();
-        let result = prefilter.filter("").unwrap();
+        let result = prefilter.filter(&Arc::new("".to_string())).unwrap();
         assert!(result.is_empty());
     }
 
@@ -213,7 +213,7 @@ mod tests {
     fn test_no_matches() {
         let prefilter = ContextPrefilter::new();
         let result = prefilter
-            .filter("The quick brown fox jumps over the lazy dog")
+            .filter(&Arc::new("The quick brown fox jumps over the lazy dog".to_string()))
             .unwrap();
         // Should return empty since no keywords match
         assert!(result.is_empty());

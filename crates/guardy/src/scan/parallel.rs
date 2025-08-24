@@ -52,10 +52,20 @@ where
                 .stack_size(stack_size_bytes)
                 .spawn(move |_| {
                     tracing::debug!("Worker {} started", worker_id);
+                    let mut file_count = 0;
                     while let Ok(work_item) = work_rx.recv() {
+                        file_count += 1;
+                        // Memory check before processing
+                        if file_count % 100 == 0 {
+                            if let Ok(status) = std::fs::read_to_string("/proc/self/status") {
+                                if let Some(line) = status.lines().find(|l| l.starts_with("VmRSS:")) {
+                                    tracing::debug!("Worker {} after {} files: {}", worker_id, file_count, line);
+                                }
+                            }
+                        }
                         processor(&work_item);
                     }
-                    tracing::debug!("Worker {} finished", worker_id);
+                    tracing::debug!("Worker {} finished after {} files", worker_id, file_count);
                 })
                 .map_err(|e| {
                     anyhow::anyhow!("Failed to spawn worker thread {}: {}", worker_id, e)

@@ -14,8 +14,8 @@ use crate::scan::{
 
 /// Input for regex execution containing filtered pattern indices and file context
 pub struct RegexInput {
-    /// Content to search in
-    pub content: String,
+    /// Content to search in (shared Arc to avoid copying)
+    pub content: Arc<String>,
     /// File path for SecretMatch construction (shared across all matches)
     pub file_path: Arc<PathBuf>,
     /// Active pattern indices from prefilter (usually ~15% of total patterns)

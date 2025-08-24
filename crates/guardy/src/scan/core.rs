@@ -318,9 +318,30 @@ impl Scanner {
         report_handle: Option<&super::reports::AtomicHandle>
     ) -> Result<()> {
         let file_start = std::time::Instant::now();
-        // Read file content - Arc auto-derefs to &Path via as_ref()
-        let content = std::fs::read_to_string(file_path.as_ref())
-            .with_context(|| format!("Failed to read file: {}", file_path.display()))?;
+        
+        // Get memory usage before processing this file
+        let memory_before = if let Ok(status) = std::fs::read_to_string("/proc/self/status") {
+            status.lines()
+                .find(|l| l.starts_with("VmRSS:"))
+                .and_then(|line| line.split_whitespace().nth(1))
+                .and_then(|val| val.parse::<u64>().ok())
+                .unwrap_or(0)
+        } else {
+            0
+        };
+        
+        // Get file size
+        let file_size = std::fs::metadata(file_path.as_ref())
+            .map(|m| m.len())
+            .unwrap_or(0);
+        
+        // Get current thread info (approximate worker ID)
+        let thread_name = std::thread::current().name().unwrap_or("unknown").to_string();
+        // Read file content into Arc<String> to share across filters without copying
+        let content = Arc::new(
+            std::fs::read_to_string(file_path.as_ref())
+                .with_context(|| format!("Failed to read file: {}", file_path.display()))?
+        );
 
         // Check for guardy:ignore-file directive
         if content
@@ -332,8 +353,8 @@ impl Scanner {
             return Ok(());
         }
 
-        // Scan content for matches - pass Arc<PathBuf> through
-        let matches = self.scan_content(&content, file_path.clone())?;
+        // Scan content for matches - pass Arc<String> through
+        let matches = self.scan_content(content.clone(), file_path.clone())?;
 
         if !matches.is_empty() {
             // Update matches counter
@@ -365,6 +386,38 @@ impl Scanner {
                 handle.write_matches(&matches, !show_sensitive)?;
             }
         }
+        
+        // Get memory usage after processing this file
+        let memory_after = if let Ok(status) = std::fs::read_to_string("/proc/self/status") {
+            status.lines()
+                .find(|l| l.starts_with("VmRSS:"))
+                .and_then(|line| line.split_whitespace().nth(1))
+                .and_then(|val| val.parse::<u64>().ok())
+                .unwrap_or(0)
+        } else {
+            0
+        };
+        
+        let memory_delta = memory_after as i64 - memory_before as i64;
+        
+        // Log if this file caused significant memory increase (>10MB)
+        if memory_delta > 10_000 || memory_delta < -10_000 {
+            tracing::warn!(
+                "🚨 MEMORY: {} processed {} ({} bytes) - Memory: {} KB → {} KB (Δ{:+} KB) matches: {}",
+                thread_name,
+                file_path.display(),
+                file_size,
+                memory_before,
+                memory_after,
+                memory_delta,
+                matches.len()
+            );
+        }
+        
+        // Explicitly drop matches vector to free memory immediately
+        drop(matches);
+        // Explicitly drop file content Arc to free memory immediately
+        drop(content);
 
         let file_duration = file_start.elapsed();
         tracing::trace!(
@@ -436,7 +489,7 @@ impl Scanner {
 
 
     /// Scan entire file content for secrets using optimized filter pipeline
-    fn scan_content(&self, content: &str, file_path: Arc<PathBuf>) -> Result<Vec<SecretMatch>> {
+    fn scan_content(&self, content: Arc<String>, file_path: Arc<PathBuf>) -> Result<Vec<SecretMatch>> {
         use super::filters::{
             Filter,
             content::{CommentFilterInput, RegexInput},
@@ -445,7 +498,7 @@ impl Scanner {
 
         // Step 1: Aho-Corasick prefilter - eliminates ~85% of patterns before regex execution
         let prefilter_start = std::time::Instant::now();
-        let active_patterns = self.prefilter.filter(content).context("Prefilter failed")?;
+        let active_patterns = self.prefilter.filter(&content).context("Prefilter failed")?;
         let prefilter_duration = prefilter_start.elapsed();
 
         if active_patterns.is_empty() {
@@ -466,7 +519,7 @@ impl Scanner {
 
         // Step 2: Regex execution on pre-filtered patterns (~15% of original)
         let regex_input = RegexInput {
-            content: content.to_string(),
+            content: content.clone(),  // Cheap Arc clone, no copy
             file_path: file_path.clone(),  // Cheap Arc clone
             active_patterns,
         };
@@ -533,7 +586,7 @@ impl Scanner {
         // Step 4: Comment filter for guardy:ignore directives
         let comment_input = CommentFilterInput {
             matches: filtered_matches,
-            file_content: content.to_string(),
+            file_content: content.clone(),  // Cheap Arc clone, no copy
         };
 
         let comment_start = std::time::Instant::now();

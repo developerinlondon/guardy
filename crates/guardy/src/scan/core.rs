@@ -104,7 +104,7 @@ impl Scanner {
                         tracing::trace!("Allowed file {}", entry.path().display());
                     },
                     Err(e) => {
-                        tracing::warn!("Path filter failed for {}: {}", entry.path().display(), e);
+                        tracing::trace!("Path filter failed for {}: {}", entry.path().display(), e);
                     },
                 }
             }
@@ -301,7 +301,7 @@ impl Scanner {
                     }
                 },
                 Err(e) => {
-                    tracing::warn!("Directory walk error: {}", e);
+                    tracing::debug!("Directory walk error: {}", e);
                 },
             }
         }
@@ -337,9 +337,9 @@ impl Scanner {
         
         // Get current thread info (approximate worker ID)
         let thread_name = std::thread::current().name().unwrap_or("unknown").to_string();
-        // Read file content into Arc<String> to share across filters without copying
+        // Read file content with pre-allocated buffer to avoid memory fragmentation
         let content = Arc::new(
-            std::fs::read_to_string(file_path.as_ref())
+            self.read_file_optimized(file_path.as_ref())
                 .with_context(|| format!("Failed to read file: {}", file_path.display()))?
         );
 
@@ -401,8 +401,8 @@ impl Scanner {
         let memory_delta = memory_after as i64 - memory_before as i64;
         
         // Log if this file caused significant memory increase (>10MB)
-        if memory_delta > 10_000 || memory_delta < -10_000 {
-            tracing::warn!(
+        if !(-10_000..=10_000).contains(&memory_delta) {
+            tracing::trace!(
                 "🚨 MEMORY: {} processed {} ({} bytes) - Memory: {} KB → {} KB (Δ{:+} KB) matches: {}",
                 thread_name,
                 file_path.display(),
@@ -429,6 +429,28 @@ impl Scanner {
         Ok(())
     }
 
+    /// Optimized file reading with pre-allocated buffer to prevent memory fragmentation
+    fn read_file_optimized(&self, path: &Path) -> Result<String> {
+        use std::io::Read;
+
+        // Get file size for pre-allocation
+        let metadata = std::fs::metadata(path)
+            .with_context(|| format!("Failed to get metadata for {}", path.display()))?;
+        let file_size = metadata.len() as usize;
+
+        // Pre-allocate String with exact capacity - prevents buffer growth reallocations
+        let mut content = String::with_capacity(file_size);
+
+        // Open file and read directly into pre-allocated string
+        let mut file = std::fs::File::open(path)
+            .with_context(|| format!("Failed to open {}", path.display()))?;
+
+        file.read_to_string(&mut content)
+            .with_context(|| format!("Failed to read content from {}", path.display()))?;
+
+        Ok(content)
+    }
+
     /// Apply size filter to a file path
     fn apply_size_filter(&self, file_path: &Path) -> Result<()> {
         use super::filters::Filter;
@@ -452,7 +474,7 @@ impl Scanner {
                 Ok(())
             },
             Err(e) => {
-                tracing::warn!("Size filter failed for {}: {}", file_path.display(), e);
+                tracing::trace!("Size filter failed for {}: {}", file_path.display(), e);
                 Ok(()) // Continue processing on filter error
             },
         }
@@ -481,7 +503,7 @@ impl Scanner {
                 Ok(())
             },
             Err(e) => {
-                tracing::warn!("Binary filter failed for {}: {}", file_path.display(), e);
+                tracing::trace!("Binary filter failed for {}: {}", file_path.display(), e);
                 Ok(()) // Continue processing on filter error
             },
         }

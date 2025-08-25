@@ -4,7 +4,6 @@ mod cli;
 mod config;
 mod git;
 mod hooks;
-mod parallel;
 mod scan;
 mod shared;
 mod sync;

@@ -11,13 +11,14 @@ use std::{
 };
 
 use anyhow::Result;
+use smallvec::SmallVec;
 
 use crate::scan::{filters::Filter, types::SecretMatch};
 
 /// Input for comment filtering - matches and the original file content for comment parsing
 pub struct CommentFilterInput {
     pub matches: Vec<SecretMatch>,
-    pub file_content: String,
+    pub file_content: Arc<String>,
 }
 
 /// Static set of comment markers for fast lookup
@@ -156,6 +157,12 @@ impl Filter for CommentFilter {
     fn name(&self) -> &'static str {
         "CommentFilter"
     }
+
+    fn get_stats(&self) -> SmallVec<[(String, String); 8]> {
+        smallvec::smallvec![
+            ("Comment markers supported".to_string(), COMMENT_MARKERS.len().to_string()),
+        ]
+    }
 }
 
 impl Default for CommentFilter {
@@ -167,6 +174,7 @@ impl Default for CommentFilter {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::path::PathBuf;
 
     #[test]
     fn test_comment_markers_detection() {
@@ -213,7 +221,7 @@ line 8"#;
         let filter = CommentFilter::new();
         let input = CommentFilterInput {
             matches: Vec::new(),
-            file_content: "// guardy:ignore".to_string(),
+            file_content: Arc::new("// guardy:ignore".to_string()),
         };
 
         let result = filter.filter(&input).unwrap();
@@ -234,7 +242,7 @@ line 8"#;
         ));
 
         let matches = vec![SecretMatch {
-            file_path: "test.rs".to_string(),
+            file_path: Arc::new(PathBuf::from("test.rs")),
             line_number: 1,
             line_content: "secret here".to_string(),
             matched_text: "secret".to_string(),
@@ -245,7 +253,7 @@ line 8"#;
         }];
         let input = CommentFilterInput {
             matches: matches.clone(),
-            file_content: "No ignore directives".to_string(),
+            file_content: Arc::new("No ignore directives".to_string()),
         };
 
         let result = filter.filter(&input).unwrap();
@@ -268,7 +276,7 @@ line 8"#;
 
         let matches = vec![
             SecretMatch {
-                file_path: "test.rs".to_string(),
+                file_path: Arc::new(PathBuf::from("test.rs")),
                 line_number: 2,
                 line_content: "secret here".to_string(),
                 matched_text: "secret".to_string(),
@@ -278,7 +286,7 @@ line 8"#;
                 entropy: 0.0,
             },
             SecretMatch {
-                file_path: "test.rs".to_string(),
+                file_path: Arc::new(PathBuf::from("test.rs")),
                 line_number: 4,
                 line_content: "another secret".to_string(),
                 matched_text: "another".to_string(),
@@ -290,11 +298,11 @@ line 8"#;
         ];
         let input = CommentFilterInput {
             matches,
-            file_content: r#"line 1
+            file_content: Arc::new(r#"line 1
 // guardy:ignore
 line 3
 another secret"#
-                .to_string(),
+                .to_string()),
         };
 
         let result = filter.filter(&input).unwrap();

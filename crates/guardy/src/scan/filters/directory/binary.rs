@@ -185,10 +185,6 @@ impl BinaryFilter {
         Ok(is_binary)
     }
 
-    /// Get current statistics
-    pub fn get_statistics(&self) -> BinaryFilterStats {
-        self.stats.lock().map(|s| s.clone()).unwrap_or_default()
-    }
 }
 
 impl Filter for BinaryFilter {

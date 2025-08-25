@@ -106,16 +106,11 @@
 //! // Create scanner with global config
 //! let scanner = Scanner::new()?;
 //!
-//! // Scan files for secrets
-//! let results = scanner.scan_directory(Path::new("src/"), None)?;
+//! // Scan files for secrets with streaming output
+//! let stats = scanner.scan(&[Path::new("src/").to_path_buf()])?;
 //!
-//! // Process results
-//! for finding in results.matches {
-//!     println!(
-//!         "Found secret in {}: {}",
-//!         finding.file_path, finding.pattern.name
-//!     );
-//! }
+//! // Results are streamed during scanning
+//! println!("Scanned {} files, found {} matches", stats.files_scanned, stats.total_matches);
 //! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
 
@@ -160,7 +155,6 @@ pub mod cli;
 pub mod config;
 pub mod git;
 pub mod hooks;
-pub mod parallel;
 pub mod scan; // High-performance scanner with scan-v3 optimizations
 pub mod shared;
 pub mod sync;

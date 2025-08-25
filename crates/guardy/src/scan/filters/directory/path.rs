@@ -24,6 +24,10 @@ pub struct PathFilter {
     patterns: Arc<Vec<String>>,
     /// Usage statistics per pattern (atomic for thread safety)
     pattern_usage: Arc<Vec<AtomicUsize>>,
+    /// Running total of all pattern usage (atomic for live stats)
+    total_usage: Arc<AtomicUsize>,
+    /// Running count of patterns that have been used (atomic for live stats)
+    active_patterns_count: Arc<AtomicUsize>,
 }
 
 impl PathFilter {
@@ -67,37 +71,11 @@ impl PathFilter {
             ignore_set: Arc::new(ignore_set),
             patterns: ignore_patterns,
             pattern_usage: Arc::new(pattern_usage),
+            total_usage: Arc::new(AtomicUsize::new(0)),
+            active_patterns_count: Arc::new(AtomicUsize::new(0)),
         }
     }
 
-    /// Get current statistics
-    pub fn get_statistics(&self) -> PathFilterStats {
-        let total_patterns = self.patterns.len();
-        let mut active_patterns = 0;
-        let mut total_usage = 0;
-
-        for counter in self.pattern_usage.iter() {
-            let usage = counter.load(Ordering::Relaxed);
-            if usage > 0 {
-                active_patterns += 1;
-            }
-            total_usage += usage;
-        }
-
-        PathFilterStats {
-            total_patterns,
-            active_patterns,
-            total_usage,
-        }
-    }
-}
-
-/// Statistics for path filter performance
-#[derive(Debug, Clone)]
-pub struct PathFilterStats {
-    pub total_patterns: usize,
-    pub active_patterns: usize,
-    pub total_usage: usize,
 }
 
 impl Filter for PathFilter {
@@ -111,7 +89,15 @@ impl Filter for PathFilter {
             // Increment usage counter for each matching pattern (atomic, thread-safe)
             for match_idx in &matches {
                 if let Some(counter) = self.pattern_usage.get(*match_idx) {
-                    counter.fetch_add(1, Ordering::Relaxed);
+                    let prev_count = counter.fetch_add(1, Ordering::Relaxed);
+                    
+                    // Update running totals
+                    self.total_usage.fetch_add(1, Ordering::Relaxed);
+                    
+                    // If this is the first use of this pattern, increment active patterns count
+                    if prev_count == 0 {
+                        self.active_patterns_count.fetch_add(1, Ordering::Relaxed);
+                    }
                 }
             }
 
@@ -129,23 +115,25 @@ impl Filter for PathFilter {
 
     fn get_stats(&self) -> SmallVec<[(String, String); 8]> {
         let mut stats = SmallVec::new();
-        let total_patterns = self.patterns.len();
-        let mut active_patterns = 0;
+        
+        // Use O(1) running totals for efficiency (no iteration needed!)
+        let total_usage = self.total_usage.load(Ordering::Relaxed);
+        let active_patterns = self.active_patterns_count.load(Ordering::Relaxed);
 
-        // First collect active pattern stats
-        let mut pattern_stats: SmallVec<[(String, String); 8]> = SmallVec::new();
-        for (pattern, counter) in self.patterns.iter().zip(self.pattern_usage.iter()) {
-            let count = counter.load(Ordering::Relaxed);
-            if count > 0 {
-                pattern_stats.push((format!("Pattern: {pattern}"), count.to_string()));
-                active_patterns += 1;
+        // Build summary stats using efficient running totals
+        stats.push(("Total patterns".to_string(), self.patterns.len().to_string()));
+        stats.push(("Active patterns".to_string(), active_patterns.to_string()));
+        stats.push(("Total usage".to_string(), total_usage.to_string()));
+        
+        // Only iterate for detailed pattern breakdown if there are active patterns
+        if active_patterns > 0 {
+            for (pattern, counter) in self.patterns.iter().zip(self.pattern_usage.iter()) {
+                let count = counter.load(Ordering::Relaxed);
+                if count > 0 {
+                    stats.push((format!("Pattern: {pattern}"), count.to_string()));
+                }
             }
         }
-
-        // Build final stats with summary first, then pattern details
-        stats.push(("Total patterns".to_string(), total_patterns.to_string()));
-        stats.push(("Active patterns".to_string(), active_patterns.to_string()));
-        stats.extend(pattern_stats);
 
         stats
     }

@@ -3,6 +3,8 @@
 //! This module executes regex patterns (pre-filtered by Aho-Corasick) and
 //! creates SecretMatch objects with precise positioning.
 
+use std::{path::PathBuf, sync::Arc};
+
 use anyhow::{Context, Result};
 use smallvec::SmallVec;
 
@@ -12,10 +14,10 @@ use crate::scan::{
 
 /// Input for regex execution containing filtered pattern indices and file context
 pub struct RegexInput {
-    /// Content to search in
-    pub content: String,
-    /// File path for SecretMatch construction
-    pub file_path: String,
+    /// Content to search in (shared Arc to avoid copying)
+    pub content: Arc<String>,
+    /// File path for SecretMatch construction (shared across all matches)
+    pub file_path: Arc<PathBuf>,
     /// Active pattern indices from prefilter (usually ~15% of total patterns)
     pub active_patterns: SmallVec<[usize; 4]>,
 }
@@ -40,7 +42,7 @@ impl RegexExecutor {
     pub fn execute_patterns(
         &self,
         content: &str,
-        file_path: &str,
+        file_path: Arc<PathBuf>,
         active_patterns: SmallVec<[usize; 4]>,
     ) -> Result<Vec<SecretMatch>> {
         let pattern_lib = get_pattern_library();
@@ -83,9 +85,9 @@ impl RegexExecutor {
                     let start_pos = regex_match.start() - line_start;
                     let end_pos = regex_match.end() - line_start;
 
-                    // Create SecretMatch with pattern reference
+                    // Create SecretMatch with shared Arc<PathBuf>
                     let secret_match = SecretMatch {
-                        file_path: file_path.to_string(),
+                        file_path: file_path.clone(),  // Cheap Arc clone
                         line_number,
                         line_content: line.to_string(),
                         matched_text: regex_match.as_str().to_string(),
@@ -122,7 +124,7 @@ impl Filter for RegexExecutor {
     fn filter(&self, input: &Self::Input) -> Result<Vec<SecretMatch>> {
         self.execute_patterns(
             &input.content,
-            &input.file_path,
+            input.file_path.clone(),  // Pass Arc<PathBuf> through
             input.active_patterns.clone(),
         )
         .context("Failed to execute regex patterns")
@@ -130,6 +132,13 @@ impl Filter for RegexExecutor {
 
     fn name(&self) -> &'static str {
         "RegexExecutor"
+    }
+
+    fn get_stats(&self) -> SmallVec<[(String, String); 8]> {
+        let pattern_lib = get_pattern_library();
+        smallvec::smallvec![
+            ("Available patterns".to_string(), pattern_lib.count().to_string()),
+        ]
     }
 }
 
@@ -147,8 +156,9 @@ mod tests {
     #[test]
     fn test_empty_patterns() {
         let executor = RegexExecutor::new();
+        let test_path = Arc::new(PathBuf::from("test.txt"));
         let result = executor
-            .execute_patterns("some content", "test.txt", SmallVec::new())
+            .execute_patterns("some content", test_path, SmallVec::new())
             .unwrap();
 
         assert!(result.is_empty());
@@ -161,11 +171,12 @@ mod tests {
 
         let executor = RegexExecutor::new();
         let content = "line 1\nline 2 with secret\nline 3";
+        let test_path = Arc::new(PathBuf::from("test.txt"));
 
         // We can't easily test with actual patterns without the full pattern library,
         // but we can test the basic structure works
         let result = executor
-            .execute_patterns(content, "test.txt", SmallVec::new())
+            .execute_patterns(content, test_path, SmallVec::new())
             .unwrap();
 
         // Empty patterns should return no matches

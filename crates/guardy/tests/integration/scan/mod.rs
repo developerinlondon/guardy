@@ -34,15 +34,15 @@ mod tests {
         fs::write(temp_dir.path().join("test.py"), "print('hello')").unwrap();
 
         // Scan the temporary directory
-        let result = scanner.scan_directory(temp_dir.path(), None);
+        let result = scanner.scan(&[temp_dir.path().to_path_buf()]);
         assert!(result.is_ok());
 
-        let scan_result = result.unwrap();
+        let scan_stats = result.unwrap();
         // We should have scanned at least one file
         assert!(
-            scan_result.stats.files_scanned > 0,
+            scan_stats.files_scanned > 0,
             "Expected to scan at least 1 file, but scanned {}",
-            scan_result.stats.files_scanned
+            scan_stats.files_scanned
         );
     }
 }

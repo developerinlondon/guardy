@@ -24,22 +24,22 @@ config_build! {
 
         thread_percentage: u8 => {
             env: "GUARDY_SCAN_THREAD_PCT",
-            default: 70,
+            default: 70, // Now safe with streaming architecture - no memory accumulation
         },
 
         stack_size_mb: u32 => {
             env: "GUARDY_SCAN_STACK_SIZE_MB",
-            default: 15, // 8MB default stack size
+            default: 32, // 32MB stack size to prevent overflow on large files
         },
 
         channel_buffer_multiplier: u32 => {
             env: "GUARDY_SCAN_BUFFER_MULTIPLIER",
-            default: 8, // 8x worker count for channel buffers
+            default: 4, // 4x worker count for channel buffers (reduced memory usage)
         },
 
         result_chunk_size: usize => {
             env: "GUARDY_SCAN_CHUNK_SIZE",
-            default: 500, // Optimal balance of performance and progress granularity
+            default: 100, // Smaller chunks to reduce memory pressure
         },
 
         min_files_for_parallel: usize => {
@@ -90,6 +90,12 @@ config_build! {
             cli: |args: &ScanArgs| args.sensitive,
             env: "GUARDY_SCAN_SENSITIVE",
             default: false,
+        },
+
+        tty: bool => {
+            cli: |args: &ScanArgs| args.tty,
+            env: "GUARDY_SCAN_TTY",
+            default: true,
         },
 
         // Report output

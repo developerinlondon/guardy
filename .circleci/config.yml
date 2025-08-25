@@ -1,0 +1,62 @@
+version: 2.1
+
+# Enable dynamic configuration
+setup: true
+
+orbs:
+  continuation: circleci/continuation@1.0.0
+
+jobs:
+  setup:
+    docker:
+      - image: cimg/base:stable
+    steps:
+      - checkout
+      - run:
+          name: Install dependencies
+          command: |
+            sudo apt-get update
+            sudo apt-get install -y jq curl
+            
+      - run:
+          name: Install Proto and Moon
+          command: |
+            # Install Proto
+            curl -fsSL https://moonrepo.dev/install/proto.sh | bash -s -- --version 0.51.4
+            echo 'export PATH="$HOME/.proto/bin:$PATH"' >> $BASH_ENV
+            source $BASH_ENV
+            
+            # Install Moon
+            proto install moon 1.39.3
+            
+            # Setup Rust toolchain
+            proto install rust
+            proto use rust
+            
+      - run:
+          name: Generate dynamic configuration
+          command: |
+            export PATH="$HOME/.proto/bin:$PATH"
+            
+            # Detect affected projects
+            AFFECTED_JSON=$(moon query projects --affected --json)
+            CRATES=$(echo "$AFFECTED_JSON" | jq -r '.projects[].id' | jq -R -s -c 'split("\n")[:-1]')
+            
+            echo "Affected crates: $CRATES"
+            
+            # Generate the dynamic config
+            python3 .circleci/generate-config.py "$CRATES" > /tmp/generated-config.yml
+            
+            echo "Generated configuration:"
+            cat /tmp/generated-config.yml
+            
+      - continuation/continue:
+          configuration_path: /tmp/generated-config.yml
+
+workflows:
+  setup:
+    jobs:
+      - setup:
+          filters:
+            branches:
+              ignore: main

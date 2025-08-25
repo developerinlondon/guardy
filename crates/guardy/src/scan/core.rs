@@ -104,7 +104,7 @@ impl Scanner {
                         tracing::trace!("Allowed file {}", entry.path().display());
                     },
                     Err(e) => {
-                        tracing::warn!("Path filter failed for {}: {}", entry.path().display(), e);
+                        tracing::trace!("Path filter failed for {}: {}", entry.path().display(), e);
                     },
                 }
             }
@@ -301,7 +301,7 @@ impl Scanner {
                     }
                 },
                 Err(e) => {
-                    tracing::warn!("Directory walk error: {}", e);
+                    tracing::debug!("Directory walk error: {}", e);
                 },
             }
         }
@@ -402,7 +402,7 @@ impl Scanner {
         
         // Log if this file caused significant memory increase (>10MB)
         if !(-10_000..=10_000).contains(&memory_delta) {
-            tracing::warn!(
+            tracing::trace!(
                 "🚨 MEMORY: {} processed {} ({} bytes) - Memory: {} KB → {} KB (Δ{:+} KB) matches: {}",
                 thread_name,
                 file_path.display(),
@@ -474,7 +474,7 @@ impl Scanner {
                 Ok(())
             },
             Err(e) => {
-                tracing::warn!("Size filter failed for {}: {}", file_path.display(), e);
+                tracing::trace!("Size filter failed for {}: {}", file_path.display(), e);
                 Ok(()) // Continue processing on filter error
             },
         }
@@ -503,7 +503,7 @@ impl Scanner {
                 Ok(())
             },
             Err(e) => {
-                tracing::warn!("Binary filter failed for {}: {}", file_path.display(), e);
+                tracing::trace!("Binary filter failed for {}: {}", file_path.display(), e);
                 Ok(()) // Continue processing on filter error
             },
         }

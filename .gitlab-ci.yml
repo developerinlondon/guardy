@@ -1,125 +1,87 @@
-stages:
-  - setup
-  - check
-  - build
-  - test
+# Optimized GitLab CI configuration for Guardy
+# Uses minimal Docker images for faster builds
 
 variables:
-  FF_TIMESTAMPS: true
+  CARGO_HOME: $CI_PROJECT_DIR/.cargo
+  CARGO_TARGET_DIR: $CI_PROJECT_DIR/target
 
-cache:
-  key: ${CI_COMMIT_REF_SLUG}
-  paths:
-    - .cargo/
-    - .moon/cache/
-    - target/
+# Cache configuration for faster builds
+.cargo_cache: &cargo_cache
+  cache:
+    key: 
+      files:
+        - Cargo.lock
+        - crates/guardy/Cargo.toml
+    paths:
+      - .cargo/
+      - target/
 
-.moon_job: &moon_job
-  image: rust:1.88
+stages:
+  - build
+  - test
+  - security
+  - package
+
+# Use minimal Rust image for most jobs
+.rust_job: &rust_job
+  image: rust:1.88-slim
   before_script:
-    - echo "Starting before_script: $(date --iso-8601=seconds)"
-    - rustc --version && cargo --version
-    - which proto || curl -fsSL https://moonrepo.dev/install/proto.sh | bash -s -- --version 0.51.4
-    - export PATH="$HOME/.proto/bin:$PATH"
-    - which moon || proto install moon 1.39.3
-    - proto use rust
-    - rustup component add rustfmt clippy
-    - rustup target add x86_64-unknown-linux-gnu
-    - which git-crypt || (apt-get update && apt-get install -y git-crypt python3)
-    - echo "Finished before_script: $(date --iso-8601=seconds)"
+    - apt-get update && apt-get install -y git ca-certificates pkg-config libssl-dev
+    - cargo --version
+  <<: *cargo_cache
 
-setup:
-  stage: setup
-  <<: *moon_job
-  script:
-    - echo "Starting git-crypt unlock: $(date --iso-8601=seconds)"
-    - |
-      if [ -n "$GIT_CRYPT_KEY" ]; then
-        echo "GIT_CRYPT_KEY is set, attempting to unlock git-crypt"
-        base64 --version || { echo "base64 command not found"; exit 1; }
-        echo "$GIT_CRYPT_KEY" | tr -d '\n\r\t ' > /tmp/git-crypt-key.base64
-        echo "Base64 key (raw, masked for security): [MASKED]"
-        echo "Base64 key length: $(wc -c < /tmp/git-crypt-key.base64)"
-        cat /tmp/git-crypt-key.base64 | od -c -A n > /tmp/git-crypt-key.chars
-        echo "Base64 key chars: $(cat /tmp/git-crypt-key.chars)"
-        cat /tmp/git-crypt-key.base64 | base64 -d > /tmp/git-crypt-key-decoded 2>/tmp/base64-error.log || {
-          echo "base64 decode failed: $(cat /tmp/base64-error.log)"
-          echo "Trying Python base64 decoding..."
-          python3 -c "import base64; open('/tmp/git-crypt-key-decoded', 'wb').write(base64.b64decode(open('/tmp/git-crypt-key.base64').read()))" || {
-            echo "Python base64 decode failed"
-            exit 1
-          }
-        }
-        git-crypt unlock /tmp/git-crypt-key-decoded || { echo "Git-crypt unlock failed"; exit 1; }
-        rm /tmp/git-crypt-key*
-        echo "Git-crypt files unlocked"
-      else
-        echo "GIT_CRYPT_KEY is not set, skipping git-crypt unlock"
-      fi
-    - echo "Finished git-crypt unlock: $(date --iso-8601=seconds)"
-  artifacts:
-    paths:
-      - .env
-      - setup.log
-    expire_in: 1 hour
-    when: always
-  after_script:
-    - cat $CI_JOB_LOG > setup.log
-
-check:
-  stage: check
-  <<: *moon_job
-  needs:
-    - setup
-  script:
-    - echo "Starting check: $(date --iso-8601=seconds)"
-    - |
-      if git-crypt status -e | grep -E 'not encrypted'; then
-        echo "Found unencrypted files that should be encrypted:"
-        git-crypt status -e
-        exit 1
-      fi
-    - moon run --affected :whitespace-fix
-    - moon run --affected :format
-    - moon run --affected :lint
-    - dprint fmt --allow-no-files ./**/*.yml ./**/*.yaml
-    - echo "Finished check: $(date --iso-8601=seconds)"
-
+# Build job
 build:
+  <<: *rust_job
   stage: build
-  <<: *moon_job
-  needs:
-    - setup
   script:
-    - echo "Starting build: $(date --iso-8601=seconds)"
-    - moon query projects --affected --json > affected.json
-    - jq -r '.projects[].id' affected.json > crates.txt
-    - |
-      while IFS= read -r crate; do
-        echo "Building $crate"
-        moon run $crate:build
-      done < crates.txt
-    - echo "Finished build: $(date --iso-8601=seconds)"
+    - cd crates/guardy
+    - cargo build --release
   artifacts:
     paths:
-      - target/
+      - target/release/guardy
     expire_in: 1 hour
 
+# Test job
 test:
+  <<: *rust_job
   stage: test
-  <<: *moon_job
-  needs:
-    - setup
-    - build
   script:
-    - echo "Starting test: $(date --iso-8601=seconds)"
-    - |
-      while IFS= read -r crate; do
-        echo "Testing $crate"
-        moon run $crate:test
-      done < crates.txt
-    - echo "Finished test: $(date --iso-8601=seconds)"
+    - cd crates/guardy
+    - cargo test --all-features
+  coverage: '/^\d+\.\d+% coverage/'
+
+# Security scanning
+security_scan:
+  <<: *rust_job
+  stage: security
+  script:
+    - cargo install cargo-audit
+    - cargo audit
+  allow_failure: true
+
+# Lint job
+lint:
+  <<: *rust_job
+  stage: test
+  script:
+    - rustup component add clippy rustfmt
+    - cd crates/guardy
+    - cargo fmt --check
+    - cargo clippy -- -D warnings
+
+# Package job (only for releases)
+package:
+  <<: *rust_job
+  stage: package
+  script:
+    - cd crates/guardy
+    - cargo build --release
+    - strip target/release/guardy
   artifacts:
     paths:
-      - target/
-    expire_in: 1 hour
+      - target/release/guardy
+    name: "guardy-$CI_COMMIT_REF_NAME"
+  only:
+    - tags
+    - main

@@ -37,16 +37,29 @@ jobs:
       - run:
           name: Unlock git-crypt (if key provided)
           command: |
-            echo "git crypt: ${GIT_CRYPT_KEY}"
             if [ -n "${GIT_CRYPT_KEY}" ]; then
-              # Remove newlines and whitespace from GIT_CRYPT_KEY
-              echo "${GIT_CRYPT_KEY}" | tr -d '\n\r ' > /tmp/git-crypt-key.base64
-              # Verify base64 content
-              cat /tmp/git-crypt-key.base64
-              # Decode base64 key
-              cat /tmp/git-crypt-key.base64 | base64 -d > git-crypt-key || { echo "Base64 decode failed"; exit 1; }
-              git-crypt unlock git-crypt-key || { echo "Git-crypt unlock failed"; exit 1; }
-              rm git-crypt-key
+              # Log base64 command version
+              base64 --version || { echo "base64 command not found"; exit 1; }
+              # Clean and save the key
+              echo "${GIT_CRYPT_KEY}" | tr -d '\n\r\t ' > /tmp/git-crypt-key.base64
+              echo "Base64 key (raw): $(cat /tmp/git-crypt-key.base64)"
+              # Log key length and non-printable characters
+              echo "Base64 key length: $(wc -c < /tmp/git-crypt-key.base64)"
+              cat /tmp/git-crypt-key.base64 | od -c -A n > /tmp/git-crypt-key.chars
+              echo "Base64 key chars: $(cat /tmp/git-crypt-key.chars)"
+              # Try base64 decoding
+              cat /tmp/git-crypt-key.base64 | base64 -d > /tmp/git-crypt-key-decoded 2>/tmp/base64-error.log || {
+                echo "base64 decode failed: $(cat /tmp/base64-error.log)"
+                # Fallback to Python decoding
+                echo "Trying Python base64 decoding..."
+                python3 -c "import base64; open('/tmp/git-crypt-key-decoded', 'wb').write(base64.b64decode(open('/tmp/git-crypt-key.base64').read()))" || {
+                  echo "Python base64 decode failed"
+                  exit 1
+                }
+              }
+              # Unlock git-crypt
+              git-crypt unlock /tmp/git-crypt-key-decoded || { echo "Git-crypt unlock failed"; exit 1; }
+              rm /tmp/git-crypt-key*
               echo "Git-crypt files unlocked"
             else
               echo "No git-crypt-key, skipping"

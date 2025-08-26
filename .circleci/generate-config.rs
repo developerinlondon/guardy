@@ -51,7 +51,10 @@ fn main() -> std::io::Result<()> {
         eprintln!("Expected CRATES JSON as argument");
         std::process::exit(1);
     };
-    let crates: Vec<String> = serde_json::from_str(crates_json).expect("Failed to parse CRATES JSON");
+    let crates: Vec<String> = serde_json::from_str(crates_json).unwrap_or_else(|e| {
+        eprintln!("Failed to parse CRATES JSON: {}", e);
+        std::process::exit(1);
+    });
 
     // Generate jobs for each crate
     let mut jobs = serde_yaml::Mapping::new();
@@ -222,7 +225,12 @@ fn main() -> std::io::Result<()> {
 
     // Write to /tmp/generated-config.yml
     let mut file = File::create("/tmp/generated-config.yml")?;
-    serde_yaml::to_writer(&mut file, &config)?;
+    let yaml_string = serde_yaml::to_string(&config).unwrap_or_else(|e| {
+        eprintln!("Failed to serialize YAML: {}", e);
+        std::process::exit(1);
+    });
+    // Ensure no backticks or code fences are included
+    write!(file, "{}", yaml_string)?;
     Ok(())
 }
 ```

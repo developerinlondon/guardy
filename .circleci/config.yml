@@ -63,13 +63,16 @@ jobs:
             export PATH="$HOME/.proto/bin:$PATH"
             # Detect affected projects
             AFFECTED_JSON=$(moon query projects --affected --json)
+            echo "Raw AFFECTED_JSON: $AFFECTED_JSON"
             CRATES=$(echo "$AFFECTED_JSON" | jq -r '.projects[].id' | jq -R -s -c 'split("\n")[:-1]')
-            echo "Affected crates: $CRATES"
+            echo "Processed CRATES: $CRATES"
             # Run Rust script
             chmod +x .circleci/generate-config.rs
             .circleci/generate-config.rs "$CRATES" > /tmp/generated-config.yml
             echo "Generated configuration:"
             cat /tmp/generated-config.yml
+            # Validate YAML syntax
+            python3 -c "import yaml; yaml.safe_load(open('/tmp/generated-config.yml'))"
       - persist_to_workspace:
           root: /tmp
           paths:

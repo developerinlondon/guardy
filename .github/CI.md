@@ -34,14 +34,15 @@ Our repository contains encrypted files managed by `git-crypt`. The CI pipeline 
 To generate the base64-encoded key from a machine that has access to the unlocked repository, run the following command:
 
 ```bash
-git-crypt export-key -- - | base64
+# Export the symmetric key to a file
+git-crypt export-key /tmp/git-crypt-key
+
+# Encode the key to base64, removing newlines
+cat /tmp/git-crypt-key | base64 -w 0 > /tmp/git-crypt-key.base64
+
+# Verify the base64-encoded key
+cat /tmp/git-crypt-key.base64
 ```
-
-**Explanation:**
-- `git-crypt export-key -- -`: This command exports the symmetric key used to encrypt the repository files to standard output (`-`).
-- `| base64`: This pipes the raw key to the `base64` command, which encodes it into a string format that is safe to copy and paste into the CI system's secret management.
-
-Once you have the output string, you must add it as a secret named `GIT_CRYPT_KEY` in the CI settings for the repository (e.g., in GitHub Actions Secrets or GitLab CI/CD Variables).
 
 ## Critical CI Requirements
 

@@ -1,0 +1,47 @@
+# CRITICAL: Exclude large build artifacts (these cause 10GB+ context)
+target
+**/target
+.cargo
+**/.cargo
+
+# Exclude large directories
+sites
+.git
+.moon
+.proto
+.circleci
+.github
+tests
+node_modules
+
+# Documentation and config files not needed for build
+*.md
+README*
+CHANGELOG*
+LICENSE*
+docs
+lefthook.yml
+deny.toml
+rust-toolchain.toml
+.prototools
+rustfmt.toml
+.gitlab-ci.yml
+.gitlab-ci-optimized.yml
+
+# IDE and temp files
+.vscode
+.idea
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+*.tmp
+*.temp
+*.log
+
+# Include only what we need:
+# !Cargo.toml
+# !Cargo.lock
+# !crates/*/Cargo.toml
+# !crates/*/src

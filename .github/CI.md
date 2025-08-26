@@ -23,6 +23,26 @@ We initially used a Cargo workspace but encountered significant CI issues:
 - ✅ Easier future extraction to separate repositories
 - ✅ Independent versioning per crate
 
+## CI Secrets Management
+
+### `GIT_CRYPT_KEY`
+
+Our repository contains encrypted files managed by `git-crypt`. The CI pipeline requires a secret key, `GIT_CRYPT_KEY`, to decrypt these files before running build and test jobs.
+
+#### How to Generate the Key
+
+To generate the base64-encoded key from a machine that has access to the unlocked repository, run the following command:
+
+```bash
+git-crypt export-key -- - | base64
+```
+
+**Explanation:**
+- `git-crypt export-key -- -`: This command exports the symmetric key used to encrypt the repository files to standard output (`-`).
+- `| base64`: This pipes the raw key to the `base64` command, which encodes it into a string format that is safe to copy and paste into the CI system's secret management.
+
+Once you have the output string, you must add it as a secret named `GIT_CRYPT_KEY` in the CI settings for the repository (e.g., in GitHub Actions Secrets or GitLab CI/CD Variables).
+
 ## Critical CI Requirements
 
 ### 1. Moon Version Constraint

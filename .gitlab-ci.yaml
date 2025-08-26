@@ -1,0 +1,118 @@
+# GitLab CI configuration for guardy monorepo
+# Handles git-crypt unlock, Moon tasks, and Rust builds/tests
+
+stages:
+  - setup
+  - check
+  - build
+  - test
+
+# Cache Rust and Moon dependencies
+cache:
+  key: ${CI_COMMIT_REF_SLUG}
+  paths:
+    - .cargo/
+    - .moon/cache/
+    - target/
+
+# Template for Moon-based jobs
+.moon_job: &moon_job
+  image: rust:1.88  # Ubuntu-based, Rust 1.88 for edition 2024
+  before_script:
+    - rustc --version && cargo --version
+    - curl -fsSL https://moonrepo.dev/install/proto.sh | bash -s -- --version 0.51.4
+    - export PATH="$HOME/.proto/bin:$PATH"
+    - proto install moon 1.39.3
+    - proto use rust
+    - rustup component add rustfmt clippy
+    - rustup target add x86_64-unknown-linux-gnu
+    - apt-get update && apt-get install -y git-crypt python3
+
+# Setup job: Unlock git-crypt and prepare environment
+setup:
+  stage: setup
+  <<: *moon_job
+  script:
+    - |
+      if [ -n "$GIT_CRYPT_KEY" ]; then
+        base64 --version || { echo "base64 command not found"; exit 1; }
+        echo "$GIT_CRYPT_KEY" | tr -d '\n\r\t ' > /tmp/git-crypt-key.base64
+        echo "Base64 key (raw): $(cat /tmp/git-crypt-key.base64)"
+        echo "Base64 key length: $(wc -c < /tmp/git-crypt-key.base64)"
+        cat /tmp/git-crypt-key.base64 | od -c -A n > /tmp/git-crypt-key.chars
+        echo "Base64 key chars: $(cat /tmp/git-crypt-key.chars)"
+        cat /tmp/git-crypt-key.base64 | base64 -d > /tmp/git-crypt-key-decoded 2>/tmp/base64-error.log || {
+          echo "base64 decode failed: $(cat /tmp/base64-error.log)"
+          echo "Trying Python base64 decoding..."
+          python3 -c "import base64; open('/tmp/git-crypt-key-decoded', 'wb').write(base64.b64decode(open('/tmp/git-crypt-key.base64').read()))" || {
+            echo "Python base64 decode failed"
+            exit 1
+          }
+        }
+        git-crypt unlock /tmp/git-crypt-key-decoded || { echo "Git-crypt unlock failed"; exit 1; }
+        rm /tmp/git-crypt-key*
+        echo "Git-crypt files unlocked"
+      else
+        echo "GIT_CRYPT_KEY is not set, failing"
+        exit 1
+      fi
+  artifacts:
+    paths:
+      - .env  # Store decrypted .env for downstream jobs
+    expire_in: 1 hour
+
+# Check job: Replicate lefthook pre-commit checks
+check:
+  stage: check
+  <<: *moon_job
+  needs:
+    - setup
+  script:
+    - |
+      # Git-crypt check
+      if git-crypt status -e | grep -E 'not encrypted'; then
+        echo "Found unencrypted files that should be encrypted:"
+        git-crypt status -e
+        exit 1
+      fi
+    - moon run --affected :whitespace-fix
+    - moon run --affected :format
+    - moon run --affected :lint
+    - dprint fmt --allow-no-files ./**/*.yml ./**/*.yaml
+
+# Build job: Build affected crates
+build:
+  stage: build
+  <<: *moon_job
+  needs:
+    - setup
+  script:
+    - moon query projects --affected --json > affected.json
+    - jq -r '.projects[].id' affected.json > crates.txt
+    - |
+      while IFS= read -r crate; do
+        echo "Building $crate"
+        moon run $crate:build
+      done < crates.txt
+  artifacts:
+    paths:
+      - target/
+    expire_in: 1 hour
+
+# Test job: Test affected crates
+test:
+  stage: test
+  <<: *moon_job
+  needs:
+    - setup
+    - build
+  script:
+    - |
+      while IFS= read -r crate; do
+        echo "Testing $crate"
+        moon run $crate:test
+      done < crates.txt
+  artifacts:
+    paths:
+      - target/
+    expire_in: 1 hour

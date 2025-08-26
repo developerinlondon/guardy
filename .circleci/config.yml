@@ -1,7 +1,5 @@
+```yaml
 version: 2.1
-
-# Enable dynamic configuration
-setup: true
 
 orbs:
   continuation: circleci/continuation@1.0.0
@@ -9,15 +7,18 @@ orbs:
 jobs:
   setup:
     docker:
-      - image: cimg/base:stable
+      - image: cimg/rust:1.88  # Ubuntu 22.04+, GLIBC 2.35, Rust 1.88 for edition 2024
     steps:
       - checkout
       - run:
           name: Install dependencies
           command: |
             sudo apt-get update
-            sudo apt-get install -y jq curl
-            
+            sudo apt-get install -y jq curl git-crypt
+      - restore_cache:
+          keys:
+            - moon-tools-v1-{{ .Environment.CIRCLE_JOB }}-{{ .Branch }}-{{ checksum ".prototools" }}
+            - moon-tools-v1-{{ .Environment.CIRCLE_JOB }}-{{ .Branch }}
       - run:
           name: Install Proto and Moon
           command: |
@@ -25,31 +26,54 @@ jobs:
             curl -fsSL https://moonrepo.dev/install/proto.sh | bash -s -- --version 0.51.4
             echo 'export PATH="$HOME/.proto/bin:$PATH"' >> $BASH_ENV
             source $BASH_ENV
-            
             # Install Moon
             proto install moon 1.39.3
-            
-            # Setup Rust toolchain
-            proto install rust
+            # Setup Rust toolchain (cimg/rust:1.88 supports edition 2024)
             proto use rust
-            
+            rustup component add rustc cargo
+            rustup target add x86_64-unknown-linux-gnu
+      - save_cache:
+          key: moon-tools-v1-{{ .Environment.CIRCLE_JOB }}-{{ .Branch }}-{{ checksum ".prototools" }}
+          paths:
+            - ~/.proto
+            - ~/.moon
+            - ~/.cargo
+      - run:
+          name: Unlock git-crypt (if key provided)
+          command: |
+            if [ -n "${GIT_CRYPT_KEY}" ]; then
+              echo "${GIT_CRYPT_KEY}" | base64 -d > git-crypt-key
+              git-crypt unlock git-crypt-key
+              rm git-crypt-key
+              echo "Git-crypt files unlocked"
+            else
+              echo "No git-crypt-key, skipping"
+            fi
+          environment:
+            GIT_CRYPT_KEY: ${{ secrets.GIT_CRYPT_KEY }}
+      - run:
+          name: Install Rust script dependencies
+          command: |
+            # Install cargo-script for shebang support
+            cargo install cargo-script
+            # Dependencies are embedded in script via shebang
       - run:
           name: Generate dynamic configuration
           command: |
             export PATH="$HOME/.proto/bin:$PATH"
-            
             # Detect affected projects
             AFFECTED_JSON=$(moon query projects --affected --json)
             CRATES=$(echo "$AFFECTED_JSON" | jq -r '.projects[].id' | jq -R -s -c 'split("\n")[:-1]')
-            
             echo "Affected crates: $CRATES"
-            
-            # Generate the dynamic config
-            python3 .circleci/generate-config.py "$CRATES" > /tmp/generated-config.yml
-            
+            # Run Rust script
+            chmod +x .circleci/generate-config.rs
+            .circleci/generate-config.rs "$CRATES" > /tmp/generated-config.yml
             echo "Generated configuration:"
             cat /tmp/generated-config.yml
-            
+      - persist_to_workspace:
+          root: /tmp
+          paths:
+            - generated-config.yml
       - continuation/continue:
           configuration_path: /tmp/generated-config.yml
 
@@ -60,3 +84,4 @@ workflows:
           filters:
             branches:
               ignore: main
+```

@@ -37,7 +37,7 @@ jobs:
       - run:
           name: Unlock git-crypt (if key provided)
           command: |
-             echo "git crypt: ${GIT_CRYPT_KEY}"
+            echo "git crypt: ${GIT_CRYPT_KEY}"
             if [ -n "${GIT_CRYPT_KEY}" ]; then
               # Remove newlines and whitespace from GIT_CRYPT_KEY
               echo "${GIT_CRYPT_KEY}" | tr -d '\n\r ' > /tmp/git-crypt-key.base64

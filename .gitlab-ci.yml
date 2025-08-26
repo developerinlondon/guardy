@@ -4,6 +4,9 @@ stages:
   - build
   - test
 
+variables:
+  FF_TIMESTAMPS: true
+
 cache:
   key: ${CI_COMMIT_REF_SLUG}
   paths:
@@ -11,7 +14,8 @@ cache:
     - .moon/cache/
     - target/
 
-.moon_job:
+# Define anchor for Moon jobs
+moon_job: &moon_job
   image: rust:1.88
   before_script:
     - echo "Starting before_script: $(date --iso-8601=seconds)"
@@ -57,8 +61,11 @@ setup:
   artifacts:
     paths:
       - .env
+      - setup.log
     expire_in: 1 hour
     when: always
+  after_script:
+    - cat $CI_JOB_LOG > setup.log
 
 check:
   stage: check

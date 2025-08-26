@@ -1,4 +1,3 @@
-```yaml
 version: 2.1
 
 orbs:
@@ -14,7 +13,7 @@ jobs:
           name: Install dependencies
           command: |
             sudo apt-get update
-            sudo apt-get install -y jq curl git-crypt
+            sudo apt-get install -y jq curl git-crypt python3
       - restore_cache:
           keys:
             - moon-tools-v1-{{ .Environment.CIRCLE_JOB }}-{{ .Branch }}-{{ checksum ".prototools" }}
@@ -52,12 +51,6 @@ jobs:
           environment:
             GIT_CRYPT_KEY: ${{ secrets.GIT_CRYPT_KEY }}
       - run:
-          name: Install Rust script dependencies
-          command: |
-            # Install cargo-script for shebang support
-            cargo install cargo-script
-            # Dependencies are embedded in script via shebang
-      - run:
           name: Generate dynamic configuration
           command: |
             export PATH="$HOME/.proto/bin:$PATH"
@@ -66,13 +59,12 @@ jobs:
             echo "Raw AFFECTED_JSON: $AFFECTED_JSON"
             CRATES=$(echo "$AFFECTED_JSON" | jq -r '.projects[].id' | jq -R -s -c 'split("\n")[:-1]')
             echo "Processed CRATES: $CRATES"
-            # Run Rust script
-            chmod +x .circleci/generate-config.rs
-            .circleci/generate-config.rs "$CRATES" > /tmp/generated-config.yml
+            # Compile and run Rust script
+            cargo run --manifest-path .circleci/Cargo.toml -- "$CRATES" > /tmp/generated-config.yml
             echo "Generated configuration:"
             cat /tmp/generated-config.yml
             # Validate YAML syntax
-            python3 -c "import yaml; yaml.safe_load(open('/tmp/generated-config.yml'))"
+            python3 -c "import yaml; yaml.safe_load(open('/tmp/generated-config.yml'))" || { echo "YAML validation failed"; exit 1; }
       - persist_to_workspace:
           root: /tmp
           paths:
@@ -87,4 +79,3 @@ workflows:
           filters:
             branches:
               ignore: main
-```

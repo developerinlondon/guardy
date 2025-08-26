@@ -1,4 +1,3 @@
-```rust
 #!/usr/bin/env -S cargo +nightly -Zscript
 ```toml
 [package]
@@ -233,4 +232,3 @@ fn main() -> std::io::Result<()> {
     write!(file, "{}", yaml_string)?;
     Ok(())
 }
-```

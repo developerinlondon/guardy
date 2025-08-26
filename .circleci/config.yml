@@ -21,13 +21,10 @@ jobs:
       - run:
           name: Install Proto and Moon
           command: |
-            # Install Proto
             curl -fsSL https://moonrepo.dev/install/proto.sh | bash -s -- --version 0.51.4
             echo 'export PATH="$HOME/.proto/bin:$PATH"' >> $BASH_ENV
             source $BASH_ENV
-            # Install Moon
             proto install moon 1.39.3
-            # Setup Rust toolchain (cimg/rust:1.88 supports edition 2024)
             proto use rust
             rustup component add rustc cargo
             rustup target add x86_64-unknown-linux-gnu
@@ -41,8 +38,13 @@ jobs:
           name: Unlock git-crypt (if key provided)
           command: |
             if [ -n "${GIT_CRYPT_KEY}" ]; then
-              echo "${GIT_CRYPT_KEY}" | base64 -d > git-crypt-key
-              git-crypt unlock git-crypt-key
+              # Remove newlines and whitespace from GIT_CRYPT_KEY
+              echo "${GIT_CRYPT_KEY}" | tr -d '\n\r ' > /tmp/git-crypt-key.base64
+              # Verify base64 content
+              cat /tmp/git-crypt-key.base64
+              # Decode base64 key
+              cat /tmp/git-crypt-key.base64 | base64 -d > git-crypt-key || { echo "Base64 decode failed"; exit 1; }
+              git-crypt unlock git-crypt-key || { echo "Git-crypt unlock failed"; exit 1; }
               rm git-crypt-key
               echo "Git-crypt files unlocked"
             else
@@ -54,16 +56,13 @@ jobs:
           name: Generate dynamic configuration
           command: |
             export PATH="$HOME/.proto/bin:$PATH"
-            # Detect affected projects
             AFFECTED_JSON=$(moon query projects --affected --json)
             echo "Raw AFFECTED_JSON: $AFFECTED_JSON"
             CRATES=$(echo "$AFFECTED_JSON" | jq -r '.projects[].id' | jq -R -s -c 'split("\n")[:-1]')
             echo "Processed CRATES: $CRATES"
-            # Compile and run Rust script
             cargo run --manifest-path .circleci/Cargo.toml -- "$CRATES" > /tmp/generated-config.yml
             echo "Generated configuration:"
             cat /tmp/generated-config.yml
-            # Validate YAML syntax
             python3 -c "import yaml; yaml.safe_load(open('/tmp/generated-config.yml'))" || { echo "YAML validation failed"; exit 1; }
       - persist_to_workspace:
           root: /tmp

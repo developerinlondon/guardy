@@ -37,11 +37,11 @@ jobs:
       - run:
           name: Unlock git-crypt (if key provided)
           command: |
-            if [ -n "${GIT_CRYPT_KEY}" ]; then
+            if [ -n "$GIT_CRYPT_KEY" ]; then
               # Log base64 command version
               base64 --version || { echo "base64 command not found"; exit 1; }
               # Clean and save the key
-              echo "${GIT_CRYPT_KEY}" | tr -d '\n\r\t ' > /tmp/git-crypt-key.base64
+              echo "$GIT_CRYPT_KEY" | tr -d '\n\r\t ' > /tmp/git-crypt-key.base64
               echo "Base64 key (raw): $(cat /tmp/git-crypt-key.base64)"
               # Log key length and non-printable characters
               echo "Base64 key length: $(wc -c < /tmp/git-crypt-key.base64)"
@@ -62,10 +62,11 @@ jobs:
               rm /tmp/git-crypt-key*
               echo "Git-crypt files unlocked"
             else
-              echo "No git-crypt-key, skipping"
+              echo "GIT_CRYPT_KEY is not set, skipping"
+              exit 1  # Fail if key is required
             fi
           environment:
-            GIT_CRYPT_KEY: ${{ secrets.GIT_CRYPT_KEY }}
+            GIT_CRYPT_KEY: $GIT_CRYPT_KEY  # Use direct variable reference
       - run:
           name: Generate dynamic configuration
           command: |

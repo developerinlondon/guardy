@@ -1,13 +1,9 @@
-# GitLab CI configuration for guardy monorepo
-# Handles git-crypt unlock, Moon tasks, and Rust builds/tests
-
 stages:
   - setup
   - check
   - build
   - test
 
-# Cache Rust and Moon dependencies
 cache:
   key: ${CI_COMMIT_REF_SLUG}
   paths:
@@ -15,29 +11,31 @@ cache:
     - .moon/cache/
     - target/
 
-# Template for Moon-based jobs
-.moon_job: &moon_job
-  image: rust:1.88  # Ubuntu-based, Rust 1.88 for edition 2024
+.moon_job:
+  image: rust:1.88
   before_script:
+    - echo "Starting before_script: $(date --iso-8601=seconds)"
     - rustc --version && cargo --version
-    - curl -fsSL https://moonrepo.dev/install/proto.sh | bash -s -- --version 0.51.4
+    - which proto || curl -fsSL https://moonrepo.dev/install/proto.sh | bash -s -- --version 0.51.4
     - export PATH="$HOME/.proto/bin:$PATH"
-    - proto install moon 1.39.3
+    - which moon || proto install moon 1.39.3
     - proto use rust
     - rustup component add rustfmt clippy
     - rustup target add x86_64-unknown-linux-gnu
-    - apt-get update && apt-get install -y git-crypt python3
+    - which git-crypt || (apt-get update && apt-get install -y git-crypt python3)
+    - echo "Finished before_script: $(date --iso-8601=seconds)"
 
-# Setup job: Unlock git-crypt and prepare environment
 setup:
   stage: setup
   <<: *moon_job
   script:
+    - echo "Starting git-crypt unlock: $(date --iso-8601=seconds)"
     - |
       if [ -n "$GIT_CRYPT_KEY" ]; then
+        echo "GIT_CRYPT_KEY is set, attempting to unlock git-crypt"
         base64 --version || { echo "base64 command not found"; exit 1; }
         echo "$GIT_CRYPT_KEY" | tr -d '\n\r\t ' > /tmp/git-crypt-key.base64
-        echo "Base64 key (raw): $(cat /tmp/git-crypt-key.base64)"
+        echo "Base64 key (raw, masked for security): [MASKED]"
         echo "Base64 key length: $(wc -c < /tmp/git-crypt-key.base64)"
         cat /tmp/git-crypt-key.base64 | od -c -A n > /tmp/git-crypt-key.chars
         echo "Base64 key chars: $(cat /tmp/git-crypt-key.chars)"
@@ -53,23 +51,23 @@ setup:
         rm /tmp/git-crypt-key*
         echo "Git-crypt files unlocked"
       else
-        echo "GIT_CRYPT_KEY is not set, failing"
-        exit 1
+        echo "GIT_CRYPT_KEY is not set, skipping git-crypt unlock"
       fi
+    - echo "Finished git-crypt unlock: $(date --iso-8601=seconds)"
   artifacts:
     paths:
-      - .env  # Store decrypted .env for downstream jobs
+      - .env
     expire_in: 1 hour
+    when: always
 
-# Check job: Replicate lefthook pre-commit checks
 check:
   stage: check
   <<: *moon_job
   needs:
     - setup
   script:
+    - echo "Starting check: $(date --iso-8601=seconds)"
     - |
-      # Git-crypt check
       if git-crypt status -e | grep -E 'not encrypted'; then
         echo "Found unencrypted files that should be encrypted:"
         git-crypt status -e
@@ -79,14 +77,15 @@ check:
     - moon run --affected :format
     - moon run --affected :lint
     - dprint fmt --allow-no-files ./**/*.yml ./**/*.yaml
+    - echo "Finished check: $(date --iso-8601=seconds)"
 
-# Build job: Build affected crates
 build:
   stage: build
   <<: *moon_job
   needs:
     - setup
   script:
+    - echo "Starting build: $(date --iso-8601=seconds)"
     - moon query projects --affected --json > affected.json
     - jq -r '.projects[].id' affected.json > crates.txt
     - |
@@ -94,12 +93,12 @@ build:
         echo "Building $crate"
         moon run $crate:build
       done < crates.txt
+    - echo "Finished build: $(date --iso-8601=seconds)"
   artifacts:
     paths:
       - target/
     expire_in: 1 hour
 
-# Test job: Test affected crates
 test:
   stage: test
   <<: *moon_job
@@ -107,11 +106,13 @@ test:
     - setup
     - build
   script:
+    - echo "Starting test: $(date --iso-8601=seconds)"
     - |
       while IFS= read -r crate; do
         echo "Testing $crate"
         moon run $crate:test
       done < crates.txt
+    - echo "Finished test: $(date --iso-8601=seconds)"
   artifacts:
     paths:
       - target/

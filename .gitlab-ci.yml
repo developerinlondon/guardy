@@ -14,8 +14,7 @@ cache:
     - .moon/cache/
     - target/
 
-# Define anchor for Moon jobs
-moon_job: &moon_job
+.moon_job: &moon_job
   image: rust:1.88
   before_script:
     - echo "Starting before_script: $(date --iso-8601=seconds)"

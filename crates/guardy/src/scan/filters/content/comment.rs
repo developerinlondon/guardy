@@ -159,9 +159,10 @@ impl Filter for CommentFilter {
     }
 
     fn get_stats(&self) -> SmallVec<[(String, String); 8]> {
-        smallvec::smallvec![
-            ("Comment markers supported".to_string(), COMMENT_MARKERS.len().to_string()),
-        ]
+        smallvec::smallvec![(
+            "Comment markers supported".to_string(),
+            COMMENT_MARKERS.len().to_string()
+        ),]
     }
 }
 
@@ -298,11 +299,13 @@ line 8"#;
         ];
         let input = CommentFilterInput {
             matches,
-            file_content: Arc::new(r#"line 1
+            file_content: Arc::new(
+                r#"line 1
 // guardy:ignore
 line 3
 another secret"#
-                .to_string()),
+                    .to_string(),
+            ),
         };
 
         let result = filter.filter(&input).unwrap();

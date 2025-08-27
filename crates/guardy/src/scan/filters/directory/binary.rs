@@ -184,7 +184,6 @@ impl BinaryFilter {
 
         Ok(is_binary)
     }
-
 }
 
 impl Filter for BinaryFilter {

@@ -61,12 +61,8 @@ impl Scanner {
 
     // Config parsing functions removed - now using GUARDY_CONFIG directly
 
-
     /// Build a WalkBuilder with common directory filtering logic and statistics tracking
-    pub(crate) fn build_directory_walker(
-        &self,
-        path: &Path,
-    ) -> WalkBuilder {
+    pub(crate) fn build_directory_walker(&self, path: &Path) -> WalkBuilder {
         let mut builder = WalkBuilder::new(path);
         builder
             .follow_links(CONFIG.scanner.follow_symlinks)
@@ -86,7 +82,8 @@ impl Scanner {
                 && super::static_data::directory_patterns::SKIP_DIRECTORIES_SET.contains(dir_name)
             {
                 tracing::trace!("Skipping directory: {}", entry.path().display());
-                super::counters::COUNT_DISCOVERY_PATH_FILTERED.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                super::counters::COUNT_DISCOVERY_PATH_FILTERED
+                    .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
                 return false; // Don't descend into this directory
             }
 
@@ -97,7 +94,8 @@ impl Scanner {
                 match path_filter.filter(entry.path()) {
                     Ok(super::filters::FilterDecision::Skip(reason)) => {
                         tracing::trace!("Skipped file {}: {}", entry.path().display(), reason);
-                        super::counters::COUNT_DISCOVERY_PATH_FILTERED.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                        super::counters::COUNT_DISCOVERY_PATH_FILTERED
+                            .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
                         return false;
                     },
                     Ok(super::filters::FilterDecision::Process) => {
@@ -118,11 +116,11 @@ impl Scanner {
     /// Scan paths (files and directories) using appropriate execution strategy
     pub fn scan(&self, paths: &[PathBuf]) -> Result<ScanStats> {
         let start_time = std::time::Instant::now();
-        
+
         // Parse output configuration flags
         let show_matches = CONFIG.scanner.show;
         let show_sensitive = CONFIG.scanner.sensitive;
-        
+
         // 1. Collect all file paths from all input paths FIRST
         // We need the file count to determine execution mode
         let mut all_files = Vec::new();
@@ -136,7 +134,7 @@ impl Scanner {
                 eprintln!("Warning: Path not found: {}", path.display());
             }
         }
-        
+
         // 2. Determine execution mode based on file count and configuration
         let run_mode = if all_files.len() <= 3 {
             // Always use sequential for very small file counts (like old version)
@@ -148,11 +146,17 @@ impl Scanner {
             let max_threads = crate::config::CONFIG.scanner.max_threads as usize;
             let max_workers = system.calculate_workers_with_limit(thread_percentage, max_threads);
             let optimal_workers = system.adapt_workers_for_workload(all_files.len(), max_workers);
-            RunMode::Parallel { workers: optimal_workers }
+            RunMode::Parallel {
+                workers: optimal_workers,
+            }
         };
-        
-        tracing::debug!("Execution mode: {:?} for {} files", run_mode, all_files.len());
-        
+
+        tracing::debug!(
+            "Execution mode: {:?} for {} files",
+            run_mode,
+            all_files.len()
+        );
+
         // 3. Initialize progress display based on run mode
         let show_progress = CONFIG.scanner.tty && run_mode != RunMode::Sequential;
         let progress = super::progress::ProgressDisplay::new(show_progress);
@@ -161,7 +165,7 @@ impl Scanner {
         } else {
             None
         };
-        
+
         // 4. Initialize report writer (only if --report flag is provided)
         let (report_writer, report_handle) = if let Some(report_path) = &CONFIG.scanner.report {
             let writer = super::reports::ReportWriter::new(report_path)?;
@@ -170,7 +174,7 @@ impl Scanner {
         } else {
             (None, None)
         };
-        
+
         if all_files.is_empty() {
             let empty_stats = ScanStats {
                 files_scanned: 0,
@@ -179,41 +183,47 @@ impl Scanner {
                 total_matches: 0,
                 scan_duration_ms: start_time.elapsed().as_millis() as u64,
             };
-            
+
             if show_progress {
                 progress.finish(&empty_stats);
                 if let Some(handle) = progress_handle {
                     handle.join().ok();
                 }
             }
-            
+
             return Ok(empty_stats);
         }
-        
+
         // 5. Execute based on the determined run mode
         match run_mode {
             RunMode::Sequential => {
                 tracing::debug!("Using sequential execution for {} files", all_files.len());
-                
+
                 for file_path in all_files {
                     match self.process_file(
-                        Arc::new(file_path), 
-                        show_matches, 
-                        show_sensitive, 
-                        report_handle.as_ref()
+                        Arc::new(file_path),
+                        show_matches,
+                        show_sensitive,
+                        report_handle.as_ref(),
                     ) {
                         Ok(_) => {
-                            super::counters::FILES_PROCESSED.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                            super::counters::FILES_PROCESSED
+                                .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
                         },
                         Err(_) => {
-                            super::counters::COUNT_PROCESSING_FAILED.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                            super::counters::COUNT_PROCESSING_FAILED
+                                .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
                         },
                     }
                 }
             },
             RunMode::Parallel { workers } => {
-                tracing::debug!("Using parallel execution with {} workers for {} files", workers, all_files.len());
-                
+                tracing::debug!(
+                    "Using parallel execution with {} workers for {} files",
+                    workers,
+                    all_files.len()
+                );
+
                 // Process files in parallel with streaming output
                 super::parallel::run(
                     all_files,
@@ -226,34 +236,43 @@ impl Scanner {
                             // workers. Creating Arc only for files we actually process avoids wasted allocations.
                             // All matches from this file will share this single Arc, saving memory.
                             match scanner.process_file(
-                                Arc::new(file_path.clone()), 
-                                show_matches, 
-                                show_sensitive, 
-                                report_handle_clone.as_ref()
+                                Arc::new(file_path.clone()),
+                                show_matches,
+                                show_sensitive,
+                                report_handle_clone.as_ref(),
                             ) {
                                 Ok(_) => {
-                                    super::counters::FILES_PROCESSED.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                                    super::counters::FILES_PROCESSED
+                                        .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
                                 },
                                 Err(_) => {
-                                    super::counters::COUNT_PROCESSING_FAILED.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                                    super::counters::COUNT_PROCESSING_FAILED
+                                        .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
                                 },
                             }
                         }
                     },
                     workers,
                 )?;
-            }
+            },
         }
-        
+
         // 3. Finalize report writer (write suffix and close file)
         if let Some(writer) = report_writer {
             writer.finalize()?;
         }
-        
+
         // 4. Get final stats from atomic counters
-        let (files_processed, binary_filtered, size_filtered, path_filtered, processing_failed, matches_found) = super::counters::get_counts();
+        let (
+            files_processed,
+            binary_filtered,
+            size_filtered,
+            path_filtered,
+            processing_failed,
+            matches_found,
+        ) = super::counters::get_counts();
         let total_files_skipped = binary_filtered + size_filtered + path_filtered;
-        
+
         let final_stats = ScanStats {
             files_scanned: files_processed,
             files_skipped: total_files_skipped,
@@ -261,10 +280,10 @@ impl Scanner {
             total_matches: matches_found,
             scan_duration_ms: start_time.elapsed().as_millis() as u64,
         };
-        
+
         // 5. Show filter statistics for debugging
         self.show_filter_stats();
-        
+
         // 7. Finish progress display
         if show_progress {
             progress.finish(&final_stats);
@@ -272,7 +291,7 @@ impl Scanner {
                 handle.join().ok(); // Wait for progress thread to finish
             }
         }
-        
+
         Ok(final_stats)
     }
 
@@ -311,17 +330,18 @@ impl Scanner {
 
     /// Process a single file with conditional output
     fn process_file(
-        &self, 
-        file_path: Arc<PathBuf>, 
-        show_matches: bool, 
-        show_sensitive: bool, 
-        report_handle: Option<&super::reports::AtomicHandle>
+        &self,
+        file_path: Arc<PathBuf>,
+        show_matches: bool,
+        show_sensitive: bool,
+        report_handle: Option<&super::reports::AtomicHandle>,
     ) -> Result<()> {
         let file_start = std::time::Instant::now();
-        
+
         // Get memory usage before processing this file
         let memory_before = if let Ok(status) = std::fs::read_to_string("/proc/self/status") {
-            status.lines()
+            status
+                .lines()
                 .find(|l| l.starts_with("VmRSS:"))
                 .and_then(|line| line.split_whitespace().nth(1))
                 .and_then(|val| val.parse::<u64>().ok())
@@ -329,18 +349,21 @@ impl Scanner {
         } else {
             0
         };
-        
+
         // Get file size
         let file_size = std::fs::metadata(file_path.as_ref())
             .map(|m| m.len())
             .unwrap_or(0);
-        
+
         // Get current thread info (approximate worker ID)
-        let thread_name = std::thread::current().name().unwrap_or("unknown").to_string();
+        let thread_name = std::thread::current()
+            .name()
+            .unwrap_or("unknown")
+            .to_string();
         // Read file content into Arc<String> to share across filters without copying
         let content = Arc::new(
             std::fs::read_to_string(file_path.as_ref())
-                .with_context(|| format!("Failed to read file: {}", file_path.display()))?
+                .with_context(|| format!("Failed to read file: {}", file_path.display()))?,
         );
 
         // Check for guardy:ignore-file directive
@@ -349,7 +372,10 @@ impl Scanner {
             .take(10)
             .any(|line| line.contains("guardy:ignore-file"))
         {
-            tracing::debug!("Skipping file {} due to guardy:ignore-file directive", file_path.display());
+            tracing::debug!(
+                "Skipping file {} due to guardy:ignore-file directive",
+                file_path.display()
+            );
             return Ok(());
         }
 
@@ -358,8 +384,9 @@ impl Scanner {
 
         if !matches.is_empty() {
             // Update matches counter
-            super::counters::MATCHES_FOUND.fetch_add(matches.len(), std::sync::atomic::Ordering::Relaxed);
-            
+            super::counters::MATCHES_FOUND
+                .fetch_add(matches.len(), std::sync::atomic::Ordering::Relaxed);
+
             // Conditionally stream to stdout based on --show flag
             if show_matches {
                 // Use file_path from the first match - all matches share the same Arc<PathBuf>
@@ -380,16 +407,17 @@ impl Scanner {
                 }
                 print!("{output}");
             }
-            
+
             // Conditionally stream to report file based on --report flag
             if let Some(handle) = report_handle {
                 handle.write_matches(&matches, !show_sensitive)?;
             }
         }
-        
+
         // Get memory usage after processing this file
         let memory_after = if let Ok(status) = std::fs::read_to_string("/proc/self/status") {
-            status.lines()
+            status
+                .lines()
                 .find(|l| l.starts_with("VmRSS:"))
                 .and_then(|line| line.split_whitespace().nth(1))
                 .and_then(|val| val.parse::<u64>().ok())
@@ -397,11 +425,11 @@ impl Scanner {
         } else {
             0
         };
-        
+
         let memory_delta = memory_after as i64 - memory_before as i64;
-        
+
         // Log if this file caused significant memory increase (>10MB)
-        if memory_delta > 10_000 || memory_delta < -10_000 {
+        if !(-10_000..=10_000).contains(&memory_delta) {
             tracing::warn!(
                 "🚨 MEMORY: {} processed {} ({} bytes) - Memory: {} KB → {} KB (Δ{:+} KB) matches: {}",
                 thread_name,
@@ -413,7 +441,7 @@ impl Scanner {
                 matches.len()
             );
         }
-        
+
         // Explicitly drop matches vector to free memory immediately
         drop(matches);
         // Explicitly drop file content Arc to free memory immediately
@@ -425,7 +453,7 @@ impl Scanner {
             file_path.display(),
             crate::shared::time::format_time(file_duration)
         );
-        
+
         Ok(())
     }
 
@@ -440,7 +468,8 @@ impl Scanner {
                     file_path.display(),
                     reason
                 );
-                super::counters::COUNT_DISCOVERY_SIZE_FILTERED.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                super::counters::COUNT_DISCOVERY_SIZE_FILTERED
+                    .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
                 Err(anyhow::anyhow!("File skipped by size filter"))
             },
             Ok(super::filters::FilterDecision::Process) => {
@@ -469,7 +498,8 @@ impl Scanner {
                     file_path.display(),
                     reason
                 );
-                super::counters::COUNT_DISCOVERY_BINARY_FILTERED.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                super::counters::COUNT_DISCOVERY_BINARY_FILTERED
+                    .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
                 Err(anyhow::anyhow!("File skipped by binary filter"))
             },
             Ok(super::filters::FilterDecision::Process) => {
@@ -487,18 +517,23 @@ impl Scanner {
         }
     }
 
-
     /// Scan entire file content for secrets using optimized filter pipeline
-    fn scan_content(&self, content: Arc<String>, file_path: Arc<PathBuf>) -> Result<Vec<SecretMatch>> {
+    fn scan_content(
+        &self,
+        content: Arc<String>,
+        file_path: Arc<PathBuf>,
+    ) -> Result<Vec<SecretMatch>> {
         use super::filters::{
             Filter,
             content::{CommentFilterInput, RegexInput},
         };
 
-
         // Step 1: Aho-Corasick prefilter - eliminates ~85% of patterns before regex execution
         let prefilter_start = std::time::Instant::now();
-        let active_patterns = self.prefilter.filter(&content).context("Prefilter failed")?;
+        let active_patterns = self
+            .prefilter
+            .filter(&content)
+            .context("Prefilter failed")?;
         let prefilter_duration = prefilter_start.elapsed();
 
         if active_patterns.is_empty() {
@@ -519,8 +554,8 @@ impl Scanner {
 
         // Step 2: Regex execution on pre-filtered patterns (~15% of original)
         let regex_input = RegexInput {
-            content: content.clone(),  // Cheap Arc clone, no copy
-            file_path: file_path.clone(),  // Cheap Arc clone
+            content: content.clone(),     // Cheap Arc clone, no copy
+            file_path: file_path.clone(), // Cheap Arc clone
             active_patterns,
         };
 
@@ -586,7 +621,7 @@ impl Scanner {
         // Step 4: Comment filter for guardy:ignore directives
         let comment_input = CommentFilterInput {
             matches: filtered_matches,
-            file_content: content.clone(),  // Cheap Arc clone, no copy
+            file_content: content.clone(), // Cheap Arc clone, no copy
         };
 
         let comment_start = std::time::Instant::now();
@@ -610,32 +645,32 @@ impl Scanner {
     /// Display filter statistics for debugging and performance monitoring
     fn show_filter_stats(&self) {
         use super::filters::Filter;
-        
+
         tracing::trace!("Filter Configuration and Statistics:");
-        
+
         // Size filter stats
         for (key, value) in self.size_filter.get_stats() {
             tracing::trace!("  Size Filter - {}: {}", key, value);
         }
-        
-        // Binary filter stats  
+
+        // Binary filter stats
         for (key, value) in self.binary_filter.get_stats() {
             tracing::trace!("  Binary Filter - {}: {}", key, value);
         }
-        
+
         // Content filter stats
         for (key, value) in self.prefilter.get_stats() {
             tracing::trace!("  Prefilter - {}: {}", key, value);
         }
-        
+
         for (key, value) in self.regex_executor.get_stats() {
             tracing::trace!("  Regex Executor - {}: {}", key, value);
         }
-        
+
         for (key, value) in self.comment_filter.get_stats() {
             tracing::trace!("  Comment Filter - {}: {}", key, value);
         }
-        
+
         // Pattern library stats
         let (patterns_count, keywords_count) = super::counters::get_pattern_stats();
         tracing::trace!("  Pattern Library - Patterns loaded: {}", patterns_count);
@@ -677,7 +712,10 @@ mod tests {
         assert!(stats.total_matches > 0);
 
         // With streaming output, matches are printed during scanning
-        println!("Scan completed - found {} total matches", stats.total_matches);
+        println!(
+            "Scan completed - found {} total matches",
+            stats.total_matches
+        );
     }
 
     // Removed test_scan_directory - was causing CI timeouts and will be replaced by scan2

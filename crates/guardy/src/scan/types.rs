@@ -5,7 +5,7 @@ use super::static_data::patterns::CompiledPattern;
 /// Represents a detected secret match in a file
 #[derive(Debug, Clone)]
 pub struct SecretMatch {
-    pub file_path: Arc<PathBuf>,  // Shared across all matches in the same file
+    pub file_path: Arc<PathBuf>, // Shared across all matches in the same file
     pub line_number: usize,
     pub line_content: String,
     pub matched_text: String,

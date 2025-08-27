@@ -61,8 +61,7 @@ pub static BINARY_EXTENSIONS: LazyLock<Arc<HashSet<String>>> = LazyLock::new(|| 
         "car", "vwx", "md8", "amg", "lb6", "nk2", "dwb", "skn", "signal", "jsa", "hlp", "kcw",
         "res", "cf2", "cwg", "vpk", "psbt", "sb",
         // Git and VCS files (large pack files, logs, etc.)
-        "pack", "idx", "raftlog", "map",
-        // Large binary formats causing memory issues
+        "pack", "idx", "raftlog", "map", // Large binary formats causing memory issues
         "pth", "wasmu", "avif", "part",
     ];
 

@@ -75,7 +75,6 @@ impl PathFilter {
             active_patterns_count: Arc::new(AtomicUsize::new(0)),
         }
     }
-
 }
 
 impl Filter for PathFilter {
@@ -90,10 +89,10 @@ impl Filter for PathFilter {
             for match_idx in &matches {
                 if let Some(counter) = self.pattern_usage.get(*match_idx) {
                     let prev_count = counter.fetch_add(1, Ordering::Relaxed);
-                    
+
                     // Update running totals
                     self.total_usage.fetch_add(1, Ordering::Relaxed);
-                    
+
                     // If this is the first use of this pattern, increment active patterns count
                     if prev_count == 0 {
                         self.active_patterns_count.fetch_add(1, Ordering::Relaxed);
@@ -115,16 +114,19 @@ impl Filter for PathFilter {
 
     fn get_stats(&self) -> SmallVec<[(String, String); 8]> {
         let mut stats = SmallVec::new();
-        
+
         // Use O(1) running totals for efficiency (no iteration needed!)
         let total_usage = self.total_usage.load(Ordering::Relaxed);
         let active_patterns = self.active_patterns_count.load(Ordering::Relaxed);
 
         // Build summary stats using efficient running totals
-        stats.push(("Total patterns".to_string(), self.patterns.len().to_string()));
+        stats.push((
+            "Total patterns".to_string(),
+            self.patterns.len().to_string(),
+        ));
         stats.push(("Active patterns".to_string(), active_patterns.to_string()));
         stats.push(("Total usage".to_string(), total_usage.to_string()));
-        
+
         // Only iterate for detailed pattern breakdown if there are active patterns
         if active_patterns > 0 {
             for (pattern, counter) in self.patterns.iter().zip(self.pattern_usage.iter()) {

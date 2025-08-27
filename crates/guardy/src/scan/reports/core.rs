@@ -57,7 +57,7 @@ impl ReportWriter {
         let format = ReportFormat::from_extension(report_path);
         let mut file = File::create(report_path)
             .with_context(|| format!("Failed to create report file: {report_path}"))?;
-        
+
         // Write format-specific prefix
         match format {
             ReportFormat::Json => {
@@ -67,25 +67,34 @@ impl ReportWriter {
                 writeln!(file, "{}", Self::html_prefix())?;
             },
             ReportFormat::Csv => {
-                writeln!(file, "file,pattern,line_number,start_pos,end_pos,line_content,matched_text")?;
+                writeln!(
+                    file,
+                    "file,pattern,line_number,start_pos,end_pos,line_content,matched_text"
+                )?;
             },
             ReportFormat::Text => {
                 writeln!(file, "Guardy Security Scan Report")?;
-                writeln!(file, "Generated at: {}", 
-                    SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs())?;
+                writeln!(
+                    file,
+                    "Generated at: {}",
+                    SystemTime::now()
+                        .duration_since(UNIX_EPOCH)
+                        .unwrap()
+                        .as_secs()
+                )?;
                 writeln!(file, "Version: {}", env!("CARGO_PKG_VERSION"))?;
                 writeln!(file, "{}", "=".repeat(50))?;
                 writeln!(file)?;
             },
         }
-        
+
         Ok(Self {
             file: Arc::new(Mutex::new(file)),
             format,
             first_entry: Arc::new(Mutex::new(true)),
         })
     }
-    
+
     /// Get a cloneable atomic handle for worker threads
     pub fn get_atomic_handle(&self) -> AtomicHandle {
         AtomicHandle {
@@ -94,11 +103,11 @@ impl ReportWriter {
             first_entry: self.first_entry.clone(),
         }
     }
-    
+
     /// Finalize the report (write suffix and close)
     pub fn finalize(self) -> Result<()> {
         let mut file = self.file.lock().unwrap();
-        
+
         match self.format {
             ReportFormat::Json => {
                 // Remove trailing comma and close array
@@ -111,11 +120,11 @@ impl ReportWriter {
                 // No special suffix needed
             },
         }
-        
+
         file.flush()?;
         Ok(())
     }
-    
+
     /// HTML report prefix
     fn html_prefix() -> String {
         format!(
@@ -143,11 +152,14 @@ impl ReportWriter {
     </div>
     <div class="matches">
 "#,
-            SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs(),
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_secs(),
             env!("CARGO_PKG_VERSION")
         )
     }
-    
+
     /// HTML report suffix
     fn html_suffix() -> &'static str {
         r#"    </div>
@@ -170,34 +182,39 @@ impl AtomicHandle {
         if matches.is_empty() {
             return Ok(());
         }
-        
+
         // Get file_path from the first match - all matches share the same Arc<PathBuf>
         let file_path = matches[0].file_path.as_ref();
-        
+
         let content = match self.format {
             ReportFormat::Json => self.format_json_matches(matches, file_path, redacted)?,
             ReportFormat::Html => self.format_html_matches(matches, file_path, redacted),
             ReportFormat::Text => self.format_text_matches(matches, file_path, redacted),
             ReportFormat::Csv => self.format_csv_matches(matches, file_path, redacted),
         };
-        
+
         let mut file = self.file.lock().unwrap();
         write!(file, "{content}")?;
         file.flush()?;
-        
+
         Ok(())
     }
-    
+
     /// Format matches as JSON
-    fn format_json_matches(&self, matches: &[SecretMatch], file_path: &Path, redacted: bool) -> Result<String> {
+    fn format_json_matches(
+        &self,
+        matches: &[SecretMatch],
+        file_path: &Path,
+        redacted: bool,
+    ) -> Result<String> {
         let mut is_first = self.first_entry.lock().unwrap();
-        let comma = if *is_first { 
+        let comma = if *is_first {
             *is_first = false;
             ""
-        } else { 
+        } else {
             ","
         };
-        
+
         let file_entry = json!({
             "file": file_path.to_string_lossy(),
             "matches": matches.iter().map(|m| {
@@ -212,63 +229,112 @@ impl AtomicHandle {
                 })
             }).collect::<Vec<_>>()
         });
-        
-        Ok(format!("{}{}",
+
+        Ok(format!(
+            "{}{}",
             comma,
             serde_json::to_string_pretty(&file_entry)?
         ))
     }
-    
+
     /// Format matches as HTML
-    fn format_html_matches(&self, matches: &[SecretMatch], file_path: &Path, redacted: bool) -> String {
-        let mut html = format!(r#"        <div class="match">
+    fn format_html_matches(
+        &self,
+        matches: &[SecretMatch],
+        file_path: &Path,
+        redacted: bool,
+    ) -> String {
+        let mut html = format!(
+            r#"        <div class="match">
             <div class="file-path">📄 {}</div>
-"#, file_path.display());
-        
+"#,
+            file_path.display()
+        );
+
         for m in matches {
-            let content = if redacted { "[REDACTED]" } else { &m.line_content };
-            let matched = if redacted { "[REDACTED]" } else { &m.matched_text };
-            
-            html.push_str(&format!(r#"            <div class="match-detail">
+            let content = if redacted {
+                "[REDACTED]"
+            } else {
+                &m.line_content
+            };
+            let matched = if redacted {
+                "[REDACTED]"
+            } else {
+                &m.matched_text
+            };
+
+            html.push_str(&format!(
+                r#"            <div class="match-detail">
                 <span class="pattern">🔍 {}</span> 
                 <span class="line-number">Line {}:{}</span><br>
                 <div class="content">{}</div>
                 <div class="matched">Matched: {} (length: {})</div>
             </div>
-"#, m.pattern.name, m.line_number, m.start_pos, content, matched, m.end_pos - m.start_pos));
+"#,
+                m.pattern.name,
+                m.line_number,
+                m.start_pos,
+                content,
+                matched,
+                m.end_pos - m.start_pos
+            ));
         }
-        
+
         html.push_str("        </div>\n");
         html
     }
-    
+
     /// Format matches as plain text
-    fn format_text_matches(&self, matches: &[SecretMatch], file_path: &Path, redacted: bool) -> String {
+    fn format_text_matches(
+        &self,
+        matches: &[SecretMatch],
+        file_path: &Path,
+        redacted: bool,
+    ) -> String {
         let mut text = format!("📄 {}\n", file_path.display());
-        
+
         for m in matches {
-            let content = if redacted { "[REDACTED]" } else { &m.line_content };
-            text.push_str(&format!("  🔍 Line {}:{} {} {}\n",
+            let content = if redacted {
+                "[REDACTED]"
+            } else {
+                &m.line_content
+            };
+            text.push_str(&format!(
+                "  🔍 Line {}:{} {} {}\n",
                 m.line_number,
                 m.start_pos,
                 m.pattern.name,
                 content.trim()
             ));
         }
-        
+
         text.push('\n');
         text
     }
-    
+
     /// Format matches as CSV
-    fn format_csv_matches(&self, matches: &[SecretMatch], file_path: &Path, redacted: bool) -> String {
+    fn format_csv_matches(
+        &self,
+        matches: &[SecretMatch],
+        file_path: &Path,
+        redacted: bool,
+    ) -> String {
         let mut csv = String::new();
-        
+
         for m in matches {
-            let content = if redacted { "[REDACTED]" } else { &m.line_content };
-            let matched = if redacted { "[REDACTED]" } else { &m.matched_text };
-            
-            csv.push_str(&format!("{},{},{},{},{},{},{}\n",
+            let content = if redacted {
+                "[REDACTED]"
+            } else {
+                &m.line_content
+            };
+            let matched = if redacted {
+                "[REDACTED]"
+            } else {
+                &m.matched_text
+            };
+
+            csv.push_str(&format!(
+                "{},{},{},{},{},{},{}\n",
                 Self::escape_csv_field(&file_path.to_string_lossy()),
                 Self::escape_csv_field(&m.pattern.name),
                 m.line_number,
@@ -278,10 +344,10 @@ impl AtomicHandle {
                 Self::escape_csv_field(matched)
             ));
         }
-        
+
         csv
     }
-    
+
     /// Escape CSV field (handle commas, quotes, newlines)
     fn escape_csv_field(field: &str) -> String {
         if field.contains(',') || field.contains('"') || field.contains('\n') {

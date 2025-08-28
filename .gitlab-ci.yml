@@ -24,10 +24,7 @@ variables:
   CI_IMAGE_FALLBACK: "rust:1.88"
 
 # Default Docker image
-default:
-  # For now, use rust:1.88 directly until custom image is built
-  # After first successful build, change to: ${CI_REGISTRY_IMAGE}/ci:latest
-  image: rust:1.88
+# Note: default.image doesn't support variables, so we set it per job
 
 # Cache configuration
 cache:
@@ -115,6 +112,7 @@ include:
 # Detect affected crates
 detect:affected:
   stage: detect
+  image: ${CI_IMAGE_FALLBACK}  # Variables work at job level
   extends: .setup_moon
   script:
     # Fetch full history for proper comparison
@@ -150,7 +148,7 @@ detect:affected:
 # Generate dynamic child pipeline configuration
 generate:pipeline:
   stage: generate
-  image: rust:1.88
+  image: ${CI_IMAGE_FALLBACK}  # Variables work at job level
   needs:
     - job: detect:affected
       artifacts: true

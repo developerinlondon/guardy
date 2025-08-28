@@ -1,101 +1,373 @@
-# Optimized GitLab CI configuration for Guardy
-# Uses minimal Docker images for faster builds
+# GitLab CI/CD Configuration for SuperConfig Monorepo
+# Uses dynamic child pipeline generation for parallel execution
 
+# Global settings
 variables:
-  CARGO_HOME: $CI_PROJECT_DIR/.cargo
-  CARGO_TARGET_DIR: $CI_PROJECT_DIR/target
+  CARGO_TERM_COLOR: always
+  MOON_BASE: origin/main
+  MOON_VERSION: "1.39.3"
+  PROTO_VERSION: "0.51.4"
+  RUST_VERSION: "1.88"
+  # GitLab's built-in caching paths
+  CARGO_HOME: ${CI_PROJECT_DIR}/.cargo
+  PROTO_HOME: ${CI_PROJECT_DIR}/.proto
+  MOON_HOME: ${CI_PROJECT_DIR}/.moon
+  # Paths for binaries
+  PATH: "${CI_PROJECT_DIR}/.proto/bin:${CI_PROJECT_DIR}/.cargo/bin:${PATH}"
+  
+  # Custom CI image from GitLab Container Registry
+  # The image is automatically built and stored in GitLab's registry
+  # First run: Uses fallback rust:1.88, then builds custom image
+  # Subsequent runs: Uses the custom image from registry
+  # Image URL format: ${CI_REGISTRY_IMAGE}/ci:latest
+  CI_IMAGE: "${CI_REGISTRY_IMAGE}/ci:latest"
+  CI_IMAGE_FALLBACK: "rust:1.88"
 
-# Cache configuration for faster builds
-.cargo_cache: &cargo_cache
-  cache:
-    key: 
+# Default Docker image
+default:
+  # Will use custom image if available, fallback to rust:1.88 if not
+  image: ${CI_IMAGE}
+
+# Cache configuration
+cache:
+  - key:
       files:
-        - Cargo.lock
-        - crates/guardy/Cargo.toml
+        - .prototools
+        - crates/**/Cargo.lock
     paths:
-      - .cargo/
+      - .cargo/registry/index/
+      - .cargo/registry/cache/
+      - .cargo/git/db/
+      - .proto/
       - .moon/cache/
-      - target/
+    policy: pull-push
 
+# Main pipeline stages
 stages:
-  - build
-  - test
-  - security
-  - package
+  - build-image  # Optional: build custom Docker image
+  - detect
+  - generate
+  - trigger
 
-.moon_job: &moon_job
-  <<: *moon_job
-  image: rust:1.88
-  before_script:
-    - rustc --version && cargo --version
-    - which proto || curl -fsSL https://moonrepo.dev/install/proto.sh | bash -s -- --version 0.51.4
-    - export PATH="$HOME/.proto/bin:$PATH"
-    - which moon || proto install moon 1.39.3
-    - proto use rust
-    - rustup component add rustfmt clippy
-    - rustup target add x86_64-unknown-linux-gnu
-    - which git-crypt || (apt-get update && apt-get install -y git-crypt python3)
+# Include the image building pipeline (optional)
+include:
+  - local: '.gitlab-ci-build-image.yml'
+    rules:
+      - exists:
+          - Dockerfile.ci
 
-# Use minimal Rust image for most jobs
-.rust_job: &rust_job
-  image: rust:1.88-slim
+# Setup template for common initialization
+.setup_moon:
   before_script:
-    - apt-get update && apt-get install -y git ca-certificates pkg-config libssl-dev
+    # Check if we're using custom image (has moon pre-installed) or fallback
+    - |
+      if command -v moon &> /dev/null; then
+        echo "Using custom CI image with pre-installed tools"
+      else
+        echo "Using fallback image, installing tools..."
+        # Install system dependencies
+        apt-get update -yq
+        apt-get install -y git git-crypt curl jq build-essential pkg-config libssl-dev
+        
+        # Install Proto if not cached
+        if [ ! -f "${PROTO_HOME}/bin/proto" ]; then
+          curl -fsSL https://moonrepo.dev/install/proto.sh | bash -s -- --version ${PROTO_VERSION}
+        fi
+        
+        # Install Moon if not cached
+        if [ ! -f "${PROTO_HOME}/bin/moon" ]; then
+          proto install moon ${MOON_VERSION}
+        fi
+        
+        # Install Rust toolchain
+        proto install rust ${RUST_VERSION}
+        proto use rust
+        
+        # Install Rust tools if not cached
+        if [ ! -f "${CARGO_HOME}/bin/cargo-audit" ]; then
+          cargo install cargo-audit
+        fi
+        if [ ! -f "${CARGO_HOME}/bin/cargo-deny" ]; then
+          cargo install cargo-deny
+        fi
+        if [ ! -f "${CARGO_HOME}/bin/cargo-outdated" ]; then
+          cargo install cargo-outdated
+        fi
+        if [ ! -f "${CARGO_HOME}/bin/cargo-llvm-cov" ]; then
+          cargo install cargo-llvm-cov
+        fi
+      fi
+    
+    # Unlock git-crypt encrypted files (needed regardless of image)
+    - |
+      if [ -n "${GIT_CRYPT_KEY}" ]; then
+        echo "${GIT_CRYPT_KEY}" | base64 -d > git-crypt-key
+        git-crypt unlock git-crypt-key
+        rm git-crypt-key
+      fi
+    
+    # Verify installations
+    - moon --version
+    - proto --version
     - cargo --version
-  <<: *cargo_cache
 
-# Build job
-build:
-  <<: *moon_job
-  stage: build
+# Detect affected crates
+detect:affected:
+  stage: detect
+  extends: .setup_moon
   script:
-    - cd crates/guardy
-    - cargo build --release
+    # Fetch full history for proper comparison
+    - git fetch --unshallow || true
+    - git fetch origin main:main || true
+    
+    # Get affected projects from Moon
+    - |
+      echo "Detecting affected crates..."
+      AFFECTED_JSON=$(moon query projects --affected --json)
+      echo "Moon query result: ${AFFECTED_JSON}"
+      
+      # Extract project IDs into a JSON array
+      CRATES=$(echo "${AFFECTED_JSON}" | jq -r '.projects[].id' | jq -R -s -c 'split("\n")[:-1]')
+      echo "Affected crates: ${CRATES}"
+      
+      # Check if we have any affected crates
+      HAS_CHANGES=$(echo "${CRATES}" | jq -r 'length > 0')
+      echo "Has changes: ${HAS_CHANGES}"
+      
+      # Save to artifacts for downstream jobs
+      echo "${CRATES}" > affected-crates.json
+      echo "${HAS_CHANGES}" > has-changes.txt
   artifacts:
     paths:
-      - target/release/guardy
+      - affected-crates.json
+      - has-changes.txt
     expire_in: 1 hour
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == "main"'
 
-# Test job
-test:
-  <<: *rust_job
-  stage: test
+# Generate dynamic child pipeline configuration
+generate:pipeline:
+  stage: generate
+  image: rust:1.88-slim
+  needs:
+    - job: detect:affected
+      artifacts: true
+  before_script:
+    - apt-get update -yq && apt-get install -y jq
   script:
-    - cd crates/guardy
-    - cargo test --all-features
-  coverage: '/^\d+\.\d+% coverage/'
-
-# Security scanning
-security_scan:
-  <<: *rust_job
-  stage: security
-  script:
-    - cargo install cargo-audit
-    - cargo audit
-  allow_failure: true
-
-# Lint job
-lint:
-  <<: *rust_job
-  stage: test
-  script:
-    - rustup component add clippy rustfmt
-    - cd crates/guardy
-    - cargo fmt --check
-    - cargo clippy -- -D warnings
-
-# Package job (only for releases)
-package:
-  <<: *rust_job
-  stage: package
-  script:
-    - cd crates/guardy
-    - cargo build --release
-    - strip target/release/guardy
+    - |
+      # Read affected crates
+      HAS_CHANGES=$(cat has-changes.txt)
+      if [ "${HAS_CHANGES}" != "true" ]; then
+        echo "No changes detected, creating minimal pipeline"
+        cat > child-pipeline.yml <<EOF
+      stages:
+        - info
+      
+      no-changes:
+        stage: info
+        script:
+          - echo "No changes detected in any crates"
+      EOF
+      else
+        AFFECTED_CRATES=$(cat affected-crates.json)
+        echo "Generating pipeline for affected crates: ${AFFECTED_CRATES}"
+        
+        # Start generating the child pipeline
+        cat > child-pipeline.yml <<EOF
+      # Generated Child Pipeline for Affected Crates
+      
+      variables:
+        CARGO_TERM_COLOR: always
+        MOON_VERSION: "${MOON_VERSION}"
+        PROTO_VERSION: "${PROTO_VERSION}"
+        RUST_VERSION: "${RUST_VERSION}"
+        CARGO_HOME: \${CI_PROJECT_DIR}/.cargo
+        PROTO_HOME: \${CI_PROJECT_DIR}/.proto
+        MOON_HOME: \${CI_PROJECT_DIR}/.moon
+        PATH: "\${CI_PROJECT_DIR}/.proto/bin:\${CI_PROJECT_DIR}/.cargo/bin:\${PATH}"
+      
+      default:
+        image: rust:1.88-slim
+      
+      cache:
+        - key:
+            files:
+              - .prototools
+              - crates/**/Cargo.lock
+          paths:
+            - .cargo/registry/index/
+            - .cargo/registry/cache/
+            - .cargo/git/db/
+            - .proto/
+            - .moon/cache/
+          policy: pull-push
+      
+      stages:
+        - build
+        - test
+        - quality
+        - security
+        - compliance
+        - coverage
+      
+      # Common before_script
+      .setup:
+        before_script:
+          - apt-get update -yq
+          - apt-get install -y git git-crypt curl jq build-essential pkg-config libssl-dev
+          - |
+            if [ -n "\${GIT_CRYPT_KEY}" ]; then
+              echo "\${GIT_CRYPT_KEY}" | base64 -d > git-crypt-key
+              git-crypt unlock git-crypt-key
+              rm git-crypt-key
+            fi
+          - |
+            if [ ! -f "\${PROTO_HOME}/bin/proto" ]; then
+              curl -fsSL https://moonrepo.dev/install/proto.sh | bash -s -- --version \${PROTO_VERSION}
+            fi
+          - |
+            if [ ! -f "\${PROTO_HOME}/bin/moon" ]; then
+              proto install moon \${MOON_VERSION}
+            fi
+          - proto install rust \${RUST_VERSION}
+          - proto use rust
+          - |
+            ACTIVE_TOOLCHAIN=\$(rustup show active-toolchain | cut -d' ' -f1)
+            rustup target add --toolchain "\${ACTIVE_TOOLCHAIN}" x86_64-unknown-linux-gnu
+          - |
+            if [ ! -f "\${CARGO_HOME}/bin/cargo-audit" ]; then
+              cargo install cargo-audit
+            fi
+            if [ ! -f "\${CARGO_HOME}/bin/cargo-deny" ]; then
+              cargo install cargo-deny
+            fi
+            if [ ! -f "\${CARGO_HOME}/bin/cargo-outdated" ]; then
+              cargo install cargo-outdated
+            fi
+            if [ ! -f "\${CARGO_HOME}/bin/cargo-llvm-cov" ]; then
+              cargo install cargo-llvm-cov
+            fi
+      
+      EOF
+        
+        # Generate jobs for each affected crate
+        for CRATE in $(echo "${AFFECTED_CRATES}" | jq -r '.[]'); do
+          echo "Adding jobs for crate: ${CRATE}"
+          
+          cat >> child-pipeline.yml <<EOF
+      # Jobs for ${CRATE}
+      
+      build:${CRATE}:
+        extends: .setup
+        stage: build
+        script:
+          - echo "Building crate: ${CRATE}"
+          - moon run ${CRATE}:build-release
+        artifacts:
+          name: "build-${CRATE}"
+          paths:
+            - crates/${CRATE}/target/
+          expire_in: 1 hour
+        cache:
+          - key: "cargo-target-${CRATE}-\${CI_COMMIT_REF_SLUG}"
+            paths:
+              - crates/${CRATE}/target/
+            policy: push
+      
+      test:${CRATE}:
+        extends: .setup
+        stage: test
+        needs:
+          - build:${CRATE}
+        script:
+          - echo "Testing crate: ${CRATE}"
+          - moon run ${CRATE}:test
+        cache:
+          - key: "cargo-target-${CRATE}-\${CI_COMMIT_REF_SLUG}"
+            paths:
+              - crates/${CRATE}/target/
+            policy: pull
+      
+      quality:${CRATE}:
+        extends: .setup
+        stage: quality
+        script:
+          - echo "Running quality checks for crate: ${CRATE}"
+          - moon run ${CRATE}:format-check
+          - moon run ${CRATE}:lint
+          - moon run ${CRATE}:outdated
+        allow_failure: true
+      
+      security:${CRATE}:
+        extends: .setup
+        stage: security
+        script:
+          - echo "Running security audit for crate: ${CRATE}"
+          - moon run ${CRATE}:security-audit
+        allow_failure: true
+      
+      compliance:${CRATE}:
+        extends: .setup
+        stage: compliance
+        script:
+          - echo "Running compliance checks for crate: ${CRATE}"
+          - moon run ${CRATE}:deny
+        allow_failure: true
+      
+      coverage:${CRATE}:
+        extends: .setup
+        stage: coverage
+        needs:
+          - build:${CRATE}
+        script:
+          - echo "Generating coverage for crate: ${CRATE}"
+          - moon run ${CRATE}:coverage
+          - |
+            if [ -n "\${CODECOV_TOKEN}" ]; then
+              curl -Os https://uploader.codecov.io/latest/linux/codecov
+              chmod +x codecov
+              ./codecov -t \${CODECOV_TOKEN} -f ./cobertura.xml -F ${CRATE}
+            fi
+        artifacts:
+          reports:
+            coverage_report:
+              coverage_format: cobertura
+              path: cobertura.xml
+        coverage: '/Coverage: (\d+\.\d+)%/'
+        cache:
+          - key: "cargo-target-${CRATE}-\${CI_COMMIT_REF_SLUG}"
+            paths:
+              - crates/${CRATE}/target/
+            policy: pull
+        allow_failure: true
+      
+      EOF
+        done
+      fi
+      
+      echo "Generated child pipeline configuration:"
+      cat child-pipeline.yml
   artifacts:
     paths:
-      - target/release/guardy
-    name: "guardy-$CI_COMMIT_REF_NAME"
-  only:
-    - tags
-    - main
+      - child-pipeline.yml
+    expire_in: 1 hour
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+# Trigger the dynamically generated child pipeline
+trigger:child:
+  stage: trigger
+  needs:
+    - job: generate:pipeline
+      artifacts: true
+  trigger:
+    include:
+      - artifact: child-pipeline.yml
+        job: generate:pipeline
+    strategy: depend  # Parent pipeline depends on child pipeline status
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == "main"'

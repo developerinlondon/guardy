@@ -1,0 +1,43 @@
+# GitLab CI job to build and push the custom CI image to GitLab Container Registry
+# Run this separately or include it in your main pipeline
+
+stages:
+  - build-image
+
+variables:
+  # GitLab automatically provides CI_REGISTRY, CI_REGISTRY_USER, and CI_REGISTRY_PASSWORD
+  # Image will be stored at: registry.gitlab.com/<group>/<project>/ci:<tag>
+  CI_IMAGE_TAG: "${CI_REGISTRY_IMAGE}/ci:${CI_COMMIT_REF_SLUG}"
+  CI_IMAGE_LATEST: "${CI_REGISTRY_IMAGE}/ci:latest"
+
+# Build and push CI image when Dockerfile.ci changes
+build:ci-image:
+  stage: build-image
+  image: docker:latest
+  services:
+    - docker:dind
+  before_script:
+    # Login to GitLab Container Registry
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin $CI_REGISTRY
+  script:
+    - echo "Building CI image..."
+    - docker build -f Dockerfile.ci -t "${CI_IMAGE_TAG}" -t "${CI_IMAGE_LATEST}" .
+    - echo "Pushing images to registry..."
+    - docker push "${CI_IMAGE_TAG}"
+    - docker push "${CI_IMAGE_LATEST}"
+    - echo "CI image pushed to ${CI_IMAGE_LATEST}"
+    - echo "You can now use this image in your .gitlab-ci.yml:"
+    - echo "  image: ${CI_IMAGE_LATEST}"
+  rules:
+    # Only build when Dockerfile.ci changes
+    - changes:
+        - Dockerfile.ci
+      when: always
+    # Or manually trigger
+    - if: '$BUILD_CI_IMAGE == "true"'
+      when: always
+    # Or on main branch changes to Dockerfile
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      changes:
+        - Dockerfile.ci
+      when: always

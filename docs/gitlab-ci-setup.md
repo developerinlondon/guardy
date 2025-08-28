@@ -34,7 +34,17 @@ In your GitLab project, go to Settings → CI/CD → Variables and add:
 - `GIT_CRYPT_KEY`: Base64-encoded git-crypt key (already configured as mentioned)
 - `CODECOV_TOKEN`: (Optional) For code coverage uploads
 
-### 2. Custom Docker Image (Recommended)
+### 2. Docker Registry Authentication
+
+GitLab automatically provides authentication for the Container Registry:
+- `CI_REGISTRY`: Registry URL (registry.gitlab.com)
+- `CI_REGISTRY_USER`: Automatic user for the pipeline
+- `CI_REGISTRY_PASSWORD`: Automatic password for the pipeline
+- `CI_REGISTRY_IMAGE`: Your project's registry path
+
+These variables are automatically injected into every pipeline, so the Docker image build job can push to the registry without any manual configuration.
+
+### 3. Custom Docker Image (Recommended)
 
 To speed up CI runs, build and use the custom Docker image:
 

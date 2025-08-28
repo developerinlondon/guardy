@@ -48,11 +48,12 @@ stages:
   - trigger
 
 # Include the image building pipeline (optional)
-include:
-  - local: '.gitlab-ci-build-image.yml'
-    rules:
-      - exists:
-          - Dockerfile.ci
+# Note: Conditional includes may not work as expected, commenting out for now
+# include:
+#   - local: '.gitlab-ci-build-image.yml'
+#     rules:
+#       - exists:
+#           - Dockerfile.ci
 
 # Setup template for common initialization
 .setup_moon:

@@ -1,0 +1,349 @@
+# Mise configuration for Guardy monorepo
+# Replaces both .prototools (version management) and Makefile (task running)
+
+# ============================================================================
+# VERSION SETS - Easy switching between different tool versions
+# ============================================================================
+# Use: mise use -e production   (for stable versions)
+#      mise use -e development  (for latest versions)
+#      mise use -e testing      (for testing new versions)
+#      mise use                 (back to default)
+
+[tools]
+# Default versions (latest stable)
+rust = "1.89"                      # Latest stable Rust
+"npm:@moonrepo/cli" = "1.39.3"    # PINNED: 1.39.4 has build compatibility issues (see .github/CI.md)
+
+# Essential development tools
+"cargo:guardy" = "latest"           # Dogfooding: Use guardy itself for git hooks
+"cargo:cargo-watch" = "latest"      # For watching file changes during development
+"cargo:cargo-outdated" = "latest"   # For checking outdated dependencies (important for AI assistance)
+"cargo:cargo-audit" = "latest"      # For security auditing dependencies
+"cargo:cargo-llvm-cov" = "latest"   # For code coverage reports
+
+# ============================================================================
+# ENVIRONMENT-SPECIFIC CONFIGURATION
+# ============================================================================
+# Note: Mise doesn't support environment-specific tool versions directly in config
+# Use separate .mise.<env>.toml files or use the tasks below to switch versions
+
+[env]
+# Environment variables
+CARGO_TERM_COLOR = "always"
+DOCKER_BUILDKIT = "1"
+RUST_BACKTRACE = "1"
+
+# Docker registry configuration
+REGISTRY = "registry.gitlab.com"
+PROJECT_PATH = "deepbrain.space/guardy"
+IMAGE_NAME = "ci"
+RUST_VERSION = "1.89"
+
+# Computed image tags
+IMAGE_BASE = "$REGISTRY/$PROJECT_PATH/$IMAGE_NAME"
+IMAGE_LATEST = "$REGISTRY/$PROJECT_PATH/$IMAGE_NAME:latest"
+IMAGE_VERSION = "$REGISTRY/$PROJECT_PATH/$IMAGE_NAME:$RUST_VERSION"
+# Note: IMAGE_DATE and IMAGE_HASH are computed dynamically in tasks
+
+# ============================================================================
+# TASKS - Replaces Makefile targets
+# ============================================================================
+
+# Version management tasks
+[tasks.versions]
+description = "Show current tool versions"
+alias = ["v"]
+run = """
+#!/usr/bin/env bash
+echo "📦 Current Tool Versions:"
+echo "========================"
+echo "Rust:     $(rustc --version | cut -d' ' -f2)"
+echo "Moon:     $(moon --version | cut -d' ' -f2)"
+echo "Guardy:   $(guardy --version | cut -d' ' -f2 || echo 'not installed')"
+echo "Wrangler: $(wrangler --version | cut -d' ' -f2 || echo 'not installed')"
+echo ""
+echo "Active environment: ${MISE_ENV:-default}"
+"""
+
+[tasks.use-production]
+description = "Switch to production versions (stable, pinned)"
+alias = ["prod"]
+run = """
+#!/usr/bin/env bash
+echo "🏭 Switching to production environment..."
+mise use -e production
+mise install
+echo "✅ Now using production versions"
+mise versions
+"""
+
+[tasks.use-development]
+description = "Switch to development versions (latest stable)"
+alias = ["dev"]
+run = """
+#!/usr/bin/env bash
+echo "🚀 Switching to development environment..."
+mise use -e development
+mise install
+echo "✅ Now using development versions"
+mise versions
+"""
+
+[tasks.use-testing]
+description = "Switch to testing versions (beta/next)"
+alias = ["test-env"]
+run = """
+#!/usr/bin/env bash
+echo "🧪 Switching to testing environment..."
+mise use -e testing
+mise install
+echo "✅ Now using testing versions"
+mise versions
+"""
+
+[tasks.use-default]
+description = "Switch back to default versions"
+alias = ["default"]
+run = """
+#!/usr/bin/env bash
+echo "📦 Switching to default environment..."
+mise use
+mise install
+echo "✅ Now using default versions"
+mise versions
+"""
+
+[tasks.setup]
+description = "Initial setup for development"
+run = """
+#!/usr/bin/env bash
+set -euo pipefail
+echo "🚀 Setting up Guardy development environment..."
+echo ""
+echo "📦 Installing tool versions..."
+mise install
+echo ""
+echo "🌙 Setting up Moon..."
+moon setup
+echo ""
+echo "✅ Environment ready! Run 'mise tasks' to see available commands."
+echo ""
+mise versions
+"""
+
+[tasks.docker-buildx-setup]
+description = "Setup Docker buildx builder"
+hide = true  # Hidden task, used as dependency
+run = """
+#!/usr/bin/env bash
+docker buildx create --name guardy-builder --driver docker-container --use 2>/dev/null || docker buildx use guardy-builder
+docker buildx inspect --bootstrap > /dev/null
+"""
+
+[tasks.docker-build]
+alias = ["build", "db"]
+description = "Build CI Docker image with buildx"
+depends = ["docker-buildx-setup"]
+sources = ["Dockerfile.ci"]  # Rebuild if Dockerfile changes
+run = """
+#!/usr/bin/env bash
+set -euo pipefail
+IMAGE_DATE="$IMAGE_BASE:$(date +%Y%m%d)"
+IMAGE_HASH="$IMAGE_BASE:$(git rev-parse --short HEAD)"
+echo "🐳 Building CI Docker image with buildx..."
+echo "📦 Tags: latest, $RUST_VERSION, $(date +%Y%m%d), $(git rev-parse --short HEAD)"
+echo ""
+docker buildx build \
+  -f Dockerfile.ci \
+  -t $IMAGE_LATEST \
+  -t $IMAGE_VERSION \
+  -t $IMAGE_DATE \
+  -t $IMAGE_HASH \
+  --platform linux/amd64 \
+  --load \
+  --progress=plain \
+  .
+echo ""
+echo "✅ Docker image built successfully!"
+"""
+
+[tasks.docker-build-fresh]
+alias = ["build-fresh", "dbf"]
+description = "Build CI Docker image without cache"
+depends = ["docker-buildx-setup"]
+run = """
+#!/usr/bin/env bash
+set -euo pipefail
+IMAGE_DATE="$IMAGE_BASE:$(date +%Y%m%d)"
+IMAGE_HASH="$IMAGE_BASE:$(git rev-parse --short HEAD)"
+echo "🐳 Building CI Docker image (no cache)..."
+docker buildx build \
+  -f Dockerfile.ci \
+  -t $IMAGE_LATEST \
+  -t $IMAGE_VERSION \
+  -t $IMAGE_DATE \
+  -t $IMAGE_HASH \
+  --platform linux/amd64 \
+  --no-cache \
+  --load \
+  --progress=plain \
+  .
+echo "✅ Fresh build complete!"
+"""
+
+[tasks.docker-push]
+alias = ["push", "dp"]
+description = "Push Docker image to GitLab Container Registry"
+run = """
+#!/usr/bin/env bash
+set -euo pipefail
+IMAGE_DATE="$IMAGE_BASE:$(date +%Y%m%d)"
+IMAGE_HASH="$IMAGE_BASE:$(git rev-parse --short HEAD)"
+echo "📤 Pushing Docker images to GitLab Container Registry..."
+echo ""
+for tag in $IMAGE_LATEST $IMAGE_VERSION $IMAGE_DATE $IMAGE_HASH; do
+  echo "⬆️  Pushing $tag..."
+  docker push $tag
+done
+echo ""
+echo "✅ All images pushed successfully!"
+echo ""
+echo "📝 Use in .gitlab-ci.yml:"
+echo "   image: $IMAGE_LATEST"
+"""
+
+[tasks.docker-login]
+alias = ["login"]
+description = "Login to GitLab Container Registry"
+run = "docker login $REGISTRY"
+
+[tasks.ci]
+description = "Complete CI workflow - build and push"
+depends = ["docker-build", "docker-push"]
+run = 'echo "✅ CI Docker image built and deployed!"'
+
+[tasks.ci-fresh]
+description = "Fresh CI build and push (no cache)"
+depends = ["docker-build-fresh", "docker-push"]
+
+[tasks.docker-test]
+alias = ["test-image", "dt"]
+description = "Test the Docker image locally"
+depends = ["docker-build"]
+run = """
+#!/usr/bin/env bash
+echo "🧪 Testing Docker image..."
+docker run --rm $IMAGE_LATEST sh -c "
+  echo '=== Tool Versions ===' &&
+  moon --version &&
+  proto --version &&
+  cargo --version &&
+  rustc --version &&
+  git --version &&
+  git-crypt --version &&
+  echo '=== Cargo Tools ===' &&
+  cargo audit --version &&
+  cargo deny --version
+"
+echo "✅ Docker image test passed!"
+"""
+
+[tasks.ci-validate]
+alias = ["validate", "cv"]
+description = "Validate GitLab CI configuration"
+run = """
+#!/usr/bin/env bash
+set -euo pipefail
+echo "🔍 Validating GitLab CI configuration..."
+glab ci lint .gitlab-ci.yml
+echo "✅ GitLab CI configuration is valid!"
+"""
+
+[tasks.ci-status]
+alias = ["status", "cs"]
+description = "Check CI pipeline status"
+run = "glab ci status"
+
+[tasks.ci-list]
+alias = ["pipelines", "cl"]
+description = "List recent CI pipelines"
+run = "glab ci list --per-page 5"
+
+# ============================================================================
+# MOON TASKS - Delegating to Moon for monorepo operations
+# ============================================================================
+
+[tasks.test]
+description = "Run tests via Moon"
+run = "moon run :test"
+
+[tasks.lint]
+description = "Run linting via Moon"
+run = "moon run :lint"
+
+[tasks.format]
+description = "Format code via Moon"
+run = "moon run :format"
+
+[tasks.check]
+description = "Run all checks"
+depends = ["lint", "test"]
+
+# ============================================================================
+# DEVELOPMENT TASKS
+# ============================================================================
+
+[tasks.dev]
+description = "Start development mode"
+run = "moon run :dev"
+
+[tasks.clean]
+description = "Clean build artifacts"
+run = """
+#!/usr/bin/env bash
+echo "🧹 Cleaning build artifacts..."
+moon run :clean
+docker buildx prune -f
+echo "✅ Cleanup complete!"
+"""
+
+[tasks.update]
+description = "Update all tools to latest versions"
+run = """
+#!/usr/bin/env bash
+echo "📦 Updating tool versions..."
+mise up
+moon upgrade
+echo "✅ Tools updated!"
+"""
+
+# ============================================================================
+# UTILITY TASKS
+# ============================================================================
+
+[tasks.info]
+description = "Show environment information"
+run = """
+#!/usr/bin/env bash
+echo "📊 Environment Information"
+echo "=========================="
+echo ""
+echo "🦀 Rust: $(rustc --version)"
+echo "🌙 Moon: $(moon --version)"
+echo "🛡️  Guardy: $(guardy --version || echo 'not installed')"
+echo "🐳 Docker: $(docker --version)"
+echo ""
+echo "📁 Project: $PROJECT_PATH"
+echo "🖼️  Image: $IMAGE_LATEST"
+echo ""
+mise list
+"""
+
+[tasks.help]
+description = "Show available tasks"
+run = "mise tasks"
+
+# Watch mode example (experimental)
+[tasks.watch-build]
+description = "Watch and rebuild on changes"
+run = "mise watch docker-build --glob 'Dockerfile.ci'"

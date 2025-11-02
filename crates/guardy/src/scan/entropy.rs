@@ -103,6 +103,18 @@ pub fn calculate_randomness_probability(s: &[u8]) -> f64 {
         64.0
     };
 
+    let distinct_count = count_distinct_values(s);
+
+    // Log potential edge case scenarios for study
+    if distinct_count > base as usize {
+        tracing::trace!(
+            "Entropy base detection mismatch: string has {} distinct chars but detected base is {} - string preview: {:?}",
+            distinct_count,
+            base,
+            String::from_utf8_lossy(&s[..s.len().min(50)]) // Show first 50 chars for debugging
+        );
+    }
+
     let mut probability =
         probability_random_distinct_values(s, base) * probability_random_char_class(s, base);
 
@@ -212,6 +224,17 @@ fn count_distinct_values(s: &[u8]) -> usize {
 }
 
 fn num_possible_outcomes(num_values: usize, num_distinct_values: usize, base: usize) -> f64 {
+    // Check for edge case where we have more distinct values than the base allows
+    if num_distinct_values > base {
+        tracing::trace!(
+            "Entropy edge case: num_distinct_values ({}) > base ({}), num_values: {} - returning 0.0 to avoid underflow",
+            num_distinct_values,
+            base,
+            num_values
+        );
+        return 0.0;
+    }
+
     let mut result = base as f64;
     for i in 1..num_distinct_values {
         result *= (base - i) as f64;

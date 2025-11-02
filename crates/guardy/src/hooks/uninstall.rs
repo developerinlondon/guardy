@@ -22,14 +22,14 @@ pub async fn uninstall_hooks_at(
             Err(_) => {
                 error!(&format!("Not a git repository: {}", path.display()));
                 return Ok(());
-            },
+            }
         },
         None => match GitRepo::discover() {
             Ok(repo) => repo,
             Err(_) => {
                 error!("Not in a git repository");
                 return Ok(());
-            },
+            }
         },
     };
 
@@ -93,10 +93,10 @@ pub async fn uninstall_hooks_at(
             Ok(_) => {
                 success!(&format!("Removed '{hook_name}' hook"));
                 removed_count += 1;
-            },
+            }
             Err(e) => {
                 error!(&format!("Failed to remove '{hook_name}' hook: {e}"));
-            },
+            }
         }
     }
 

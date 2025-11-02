@@ -151,7 +151,7 @@ impl SyncManager {
                 Err(e) => {
                     tracing::warn!("Failed to get metadata for source {:?}: {}", src_file, e);
                     continue;
-                },
+                }
             };
 
             let dst_meta = match fs::metadata(&dst_file) {
@@ -159,7 +159,7 @@ impl SyncManager {
                 Err(e) => {
                     tracing::warn!("Failed to get metadata for dest {:?}: {}", dst_file, e);
                     continue;
-                },
+                }
             };
 
             let src_len = src_meta.len();
@@ -328,7 +328,7 @@ impl SyncManager {
                             ("✅", "success_symbol"),
                             (dst_file.display().to_string(), "property")
                         );
-                    },
+                    }
                     FileAction::Skip => {
                         output::styled!(
                             "{} Skipped {}",
@@ -336,7 +336,7 @@ impl SyncManager {
                             (dst_file.display().to_string(), "property")
                         );
                         all_skipped_files.push(dst_file.clone());
-                    },
+                    }
                     FileAction::UpdateAll => {
                         self.copy_file(file, &src, dst)?;
                         all_updated_files.push(dst_file.clone());
@@ -346,7 +346,7 @@ impl SyncManager {
                             (dst_file.display().to_string(), "property")
                         );
                         update_all_remaining = true;
-                    },
+                    }
                     FileAction::SkipAll => {
                         output::styled!(
                             "{} Skipped {}",
@@ -355,11 +355,11 @@ impl SyncManager {
                         );
                         all_skipped_files.push(dst_file.clone());
                         skip_all_remaining = true;
-                    },
+                    }
                     FileAction::Quit => {
                         output::styled!("{} Update cancelled by user", ("ℹ️", "info_symbol"));
                         return Ok(all_updated_files);
-                    },
+                    }
                 }
             }
         }
@@ -446,7 +446,7 @@ impl SyncManager {
                             } else {
                                 println!("{line_content}\x1b[0m");
                             }
-                        },
+                        }
                         ChangeTag::Insert => {
                             // For insertions, use the new line number
                             let line_number = change.new_index().unwrap_or(0);
@@ -459,7 +459,7 @@ impl SyncManager {
                             } else {
                                 println!("{line_content}\x1b[0m");
                             }
-                        },
+                        }
                         ChangeTag::Equal => {
                             // Context lines - show the new line number (destination)
                             let line_number = change.new_index().unwrap_or(0);
@@ -472,7 +472,7 @@ impl SyncManager {
                             } else {
                                 println!("{line_content}");
                             }
-                        },
+                        }
                     }
                 }
             }

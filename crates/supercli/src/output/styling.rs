@@ -61,7 +61,7 @@ pub fn apply_style<T: AsRef<str>>(text: T, style: &str) -> String {
                     "muted" | "dim" | "secondary" => text.to_string(), // No bold for subdued text
                     _ => text.to_string(),
                 }
-            },
+            }
             _ => {
                 // Color mode
                 match style {
@@ -87,7 +87,7 @@ pub fn apply_style<T: AsRef<str>>(text: T, style: &str) -> String {
                     "debug" => style_symbol(text), // Debug messages in muted lime
                     _ => text.to_string(),
                 }
-            },
+            }
         }
     }
     #[cfg(not(feature = "clap"))]

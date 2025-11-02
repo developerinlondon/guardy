@@ -24,14 +24,14 @@ pub async fn install_hooks_at(
             Err(_) => {
                 error!(&format!("Not a git repository: {}", path.display()));
                 return Ok(());
-            },
+            }
         },
         None => match GitRepo::discover() {
             Ok(repo) => repo,
             Err(_) => {
                 error!("Not in a git repository. Run 'git init' first.");
                 return Ok(());
-            },
+            }
         },
     };
 

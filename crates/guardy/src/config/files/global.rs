@@ -60,14 +60,14 @@ fn should_use_recursive_config() -> bool {
                     value
                 );
                 return true;
-            },
+            }
             "0" | "false" | "FALSE" | "no" | "NO" | "off" | "OFF" => {
                 tracing::debug!(
                     "📁 Recursive config disabled via GUARDY_RECURSIVE_CONFIG={}",
                     value
                 );
                 return false;
-            },
+            }
             _ => tracing::warn!(
                 "Invalid GUARDY_RECURSIVE_CONFIG value: {}, defaulting to true",
                 value
@@ -108,11 +108,11 @@ fn load_merged_file_config() -> serde_json::Value {
                     Ok(config) => {
                         tracing::debug!("✅ Custom config file loaded: {}", path.display());
                         config
-                    },
+                    }
                     Err(e) => {
                         tracing::warn!("⚠️  Failed to load custom config: {}", e);
                         serde_json::Value::Object(serde_json::Map::new())
-                    },
+                    }
                 }
             } else {
                 tracing::warn!("⚠️  Unsupported config file format: {}", ext);
@@ -132,15 +132,15 @@ fn load_merged_file_config() -> serde_json::Value {
                 Ok(Some(config)) => {
                     tracing::debug!("✅ File configuration discovered and merged (recursive mode)");
                     config
-                },
+                }
                 Ok(None) => {
                     tracing::debug!("📄 No config files found (recursive mode)");
                     serde_json::Value::Object(serde_json::Map::new())
-                },
+                }
                 Err(e) => {
                     tracing::warn!("⚠️  Failed to load file configuration: {}", e);
                     serde_json::Value::Object(serde_json::Map::new())
-                },
+                }
             }
         } else {
             // Non-recursive mode: no discovery, just use defaults

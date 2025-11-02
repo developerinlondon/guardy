@@ -61,7 +61,7 @@ impl RegexExecutor {
                             e
                         );
                         continue;
-                    },
+                    }
                 };
                 // Execute regex on content
                 let regex_matches = regex.find_iter(content);

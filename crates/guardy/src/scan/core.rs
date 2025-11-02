@@ -97,13 +97,13 @@ impl Scanner {
                         super::counters::COUNT_DISCOVERY_PATH_FILTERED
                             .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
                         return false;
-                    },
+                    }
                     Ok(super::filters::FilterDecision::Process) => {
                         tracing::trace!("Allowed file {}", entry.path().display());
-                    },
+                    }
                     Err(e) => {
                         tracing::trace!("Path filter failed for {}: {}", entry.path().display(), e);
-                    },
+                    }
                 }
             }
 
@@ -209,14 +209,14 @@ impl Scanner {
                         Ok(_) => {
                             super::counters::FILES_PROCESSED
                                 .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-                        },
+                        }
                         Err(_) => {
                             super::counters::COUNT_PROCESSING_FAILED
                                 .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-                        },
+                        }
                     }
                 }
-            },
+            }
             RunMode::Parallel { workers } => {
                 tracing::debug!(
                     "Using parallel execution with {} workers for {} files",
@@ -244,17 +244,17 @@ impl Scanner {
                                 Ok(_) => {
                                     super::counters::FILES_PROCESSED
                                         .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-                                },
+                                }
                                 Err(_) => {
                                     super::counters::COUNT_PROCESSING_FAILED
                                         .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-                                },
+                                }
                             }
                         }
                     },
                     workers,
                 )?;
-            },
+            }
         }
 
         // 3. Finalize report writer (write suffix and close file)
@@ -318,10 +318,10 @@ impl Scanner {
 
                         file_paths.push(file_path.to_path_buf());
                     }
-                },
+                }
                 Err(e) => {
                     tracing::debug!("Directory walk error: {}", e);
-                },
+                }
             }
         }
 
@@ -457,28 +457,6 @@ impl Scanner {
         Ok(())
     }
 
-    /// Optimized file reading with pre-allocated buffer to prevent memory fragmentation
-    fn read_file_optimized(&self, path: &Path) -> Result<String> {
-        use std::io::Read;
-
-        // Get file size for pre-allocation
-        let metadata = std::fs::metadata(path)
-            .with_context(|| format!("Failed to get metadata for {}", path.display()))?;
-        let file_size = metadata.len() as usize;
-
-        // Pre-allocate String with exact capacity - prevents buffer growth reallocations
-        let mut content = String::with_capacity(file_size);
-
-        // Open file and read directly into pre-allocated string
-        let mut file = std::fs::File::open(path)
-            .with_context(|| format!("Failed to open {}", path.display()))?;
-
-        file.read_to_string(&mut content)
-            .with_context(|| format!("Failed to read content from {}", path.display()))?;
-
-        Ok(content)
-    }
-
     /// Apply size filter to a file path
     fn apply_size_filter(&self, file_path: &Path) -> Result<()> {
         use super::filters::Filter;
@@ -493,7 +471,7 @@ impl Scanner {
                 super::counters::COUNT_DISCOVERY_SIZE_FILTERED
                     .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
                 Err(anyhow::anyhow!("File skipped by size filter"))
-            },
+            }
             Ok(super::filters::FilterDecision::Process) => {
                 tracing::trace!(
                     "Filter '{}' allowed {}",
@@ -501,11 +479,11 @@ impl Scanner {
                     file_path.display()
                 );
                 Ok(())
-            },
+            }
             Err(e) => {
                 tracing::trace!("Size filter failed for {}: {}", file_path.display(), e);
                 Ok(()) // Continue processing on filter error
-            },
+            }
         }
     }
 
@@ -523,7 +501,7 @@ impl Scanner {
                 super::counters::COUNT_DISCOVERY_BINARY_FILTERED
                     .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
                 Err(anyhow::anyhow!("File skipped by binary filter"))
-            },
+            }
             Ok(super::filters::FilterDecision::Process) => {
                 tracing::trace!(
                     "Filter '{}' allowed {}",
@@ -531,11 +509,11 @@ impl Scanner {
                     file_path.display()
                 );
                 Ok(())
-            },
+            }
             Err(e) => {
                 tracing::trace!("Binary filter failed for {}: {}", file_path.display(), e);
                 Ok(()) // Continue processing on filter error
-            },
+            }
         }
     }
 

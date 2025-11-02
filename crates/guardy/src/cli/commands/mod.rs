@@ -75,10 +75,10 @@ impl Cli {
             Some(Commands::Scan(args)) => {
                 // Get verbose level from config (includes env var precedence)
                 scan::execute(args.clone(), crate::config::CONFIG.general.verbose).await
-            },
+            }
             Some(Commands::Config(args)) => {
                 config::execute(args.clone(), self.config.as_deref(), self.verbose).await
-            },
+            }
             Some(Commands::Status(args)) => status::execute(args.clone()).await,
             Some(Commands::Sync(args)) => sync::execute(args.clone()).await,
             Some(Commands::Version(args)) => version::execute(args.clone()).await,
@@ -91,7 +91,7 @@ impl Cli {
                     println!("Run 'guardy --help' for usage information");
                     Ok(())
                 }
-            },
+            }
         }
     }
 }

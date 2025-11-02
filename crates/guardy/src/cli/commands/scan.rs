@@ -109,14 +109,14 @@ pub async fn execute(args: ScanArgs, verbose_level: u8) -> Result<()> {
 
     // Show summary stats based on verbosity level
     match verbose_level {
-        0 => {}, // No extra output for default level
+        0 => {} // No extra output for default level
         1 => {
             // Basic summary
             println!(
                 "\n📊 Files: {} scanned, {} matches found",
                 stats.files_scanned, stats.total_matches
             );
-        },
+        }
         _ => {
             // Detailed summary for -vv and above
             println!("\n📊 Detailed Scan Summary:");
@@ -125,7 +125,7 @@ pub async fn execute(args: ScanArgs, verbose_level: u8) -> Result<()> {
             println!("  Processing errors: {}", stats.processing_errors);
             println!("  Total matches: {}", stats.total_matches);
             println!("  Duration: {}ms", stats.scan_duration_ms);
-        },
+        }
     }
 
     Ok(())

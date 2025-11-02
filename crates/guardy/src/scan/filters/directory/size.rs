@@ -52,12 +52,12 @@ impl Filter for SizeFilter {
                 }
 
                 Ok(FilterDecision::Process)
-            },
+            }
             Err(e) => {
                 // If we can't read metadata, skip the file
                 tracing::warn!("Cannot read metadata for {}: {}", path.display(), e);
                 Ok(FilterDecision::Skip("cannot read metadata"))
-            },
+            }
         }
     }
 

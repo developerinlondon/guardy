@@ -81,10 +81,10 @@ pub static BINARY_EXTENSIONS: LazyLock<Arc<HashSet<String>>> = LazyLock::new(|| 
                     all_extensions.insert(ext);
                 }
             }
-        },
+        }
         Err(e) => {
             tracing::warn!("Failed to load custom binary extensions: {}", e);
-        },
+        }
     }
 
     tracing::debug!(

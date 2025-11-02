@@ -91,7 +91,7 @@ pub async fn execute(args: SyncArgs) -> Result<()> {
             // Prefer subcommand args over main args for force flag
             let final_force = force || args.force;
             execute_update(final_force).await
-        },
+        }
         Some(SyncSubcommand::Diff) => execute_diff().await,
         // Default to update behavior when no subcommand is provided, using main args
         None => execute_update(args.force).await,

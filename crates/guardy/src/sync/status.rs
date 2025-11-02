@@ -73,7 +73,7 @@ impl<'a> StatusDisplay<'a> {
         match status {
             SyncStatus::InSync => {
                 output::styled!("{} All files are in sync", ("✅", "success_symbol"));
-            },
+            }
             SyncStatus::OutOfSync { changed_files } => {
                 output::styled!(
                     "{} {} files are out of sync:",
@@ -85,10 +85,10 @@ impl<'a> StatusDisplay<'a> {
                 }
                 println!();
                 output::styled!("  Run {} to update", ("guardy sync update", "property"));
-            },
+            }
             SyncStatus::NotConfigured => {
                 // Already handled above
-            },
+            }
         }
 
         Ok(())

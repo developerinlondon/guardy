@@ -145,7 +145,7 @@ impl BinaryFilter {
                 );
                 // If we can't read the file, assume it's binary to be safe
                 return Ok(true);
-            },
+            }
         };
 
         let is_binary = match content_inspector::inspect(&buffer[..bytes_read]) {
@@ -161,7 +161,7 @@ impl BinaryFilter {
                 }
 
                 true
-            },
+            }
             content_inspector::ContentType::UTF_8
             | content_inspector::ContentType::UTF_8_BOM
             | content_inspector::ContentType::UTF_16LE
@@ -179,7 +179,7 @@ impl BinaryFilter {
                 }
 
                 false
-            },
+            }
         };
 
         Ok(is_binary)

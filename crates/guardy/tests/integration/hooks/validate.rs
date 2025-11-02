@@ -101,7 +101,7 @@ async fn test_validate_returns_appropriate_result() -> Result<()> {
         Ok(()) => {
             // Configuration is valid - this is expected for default config
             // Configuration validated successfully
-        },
+        }
         Err(e) => {
             // Configuration has errors - ensure error message is meaningful
             let error_msg = e.to_string();
@@ -110,7 +110,7 @@ async fn test_validate_returns_appropriate_result() -> Result<()> {
                 error_msg.contains("error") || error_msg.contains("Error"),
                 "Error message should indicate validation failure: {error_msg}"
             );
-        },
+        }
     }
 
     Ok(())

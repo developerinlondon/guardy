@@ -140,7 +140,7 @@ static GIT_REPO: LazyLock<Option<Arc<GitRepo>>> = LazyLock::new(|| {
             } else {
                 tracing::trace!("⚡ Git repo discovery (gix) completed in {:?}", elapsed);
             }
-        },
+        }
         Err(e) => tracing::debug!("Git repo discovery failed: {}", e),
     }
     result.ok().map(Arc::new)

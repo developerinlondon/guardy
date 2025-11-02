@@ -62,16 +62,16 @@ impl ReportWriter {
         match format {
             ReportFormat::Json => {
                 writeln!(file, "[")?;
-            },
+            }
             ReportFormat::Html => {
                 writeln!(file, "{}", Self::html_prefix())?;
-            },
+            }
             ReportFormat::Csv => {
                 writeln!(
                     file,
                     "file,pattern,line_number,start_pos,end_pos,line_content,matched_text"
                 )?;
-            },
+            }
             ReportFormat::Text => {
                 writeln!(file, "Guardy Security Scan Report")?;
                 writeln!(
@@ -85,7 +85,7 @@ impl ReportWriter {
                 writeln!(file, "Version: {}", env!("CARGO_PKG_VERSION"))?;
                 writeln!(file, "{}", "=".repeat(50))?;
                 writeln!(file)?;
-            },
+            }
         }
 
         Ok(Self {
@@ -112,13 +112,13 @@ impl ReportWriter {
             ReportFormat::Json => {
                 // Remove trailing comma and close array
                 writeln!(file, "]")?;
-            },
+            }
             ReportFormat::Html => {
                 writeln!(file, "{}", Self::html_suffix())?;
-            },
+            }
             ReportFormat::Text | ReportFormat::Csv => {
                 // No special suffix needed
-            },
+            }
         }
 
         file.flush()?;

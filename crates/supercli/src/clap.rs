@@ -73,22 +73,22 @@ pub fn create_help_styles_with_prefix(app_prefix: &str) -> Styles {
                 .invalid(
                     Style::new().fg_color(Some(Color::from(StarbaseStyle::Caution.ansi_color()))),
                 )
-        },
+        }
         "monochrome" => {
             Styles::default()
                 .header(Style::new().bold()) // Bold headers
                 .usage(Style::new().bold()) // Bold usage line
                 .error(Style::new().bold()) // Bold errors
             // literal, placeholder, valid, invalid remain default (no special styling)
-        },
+        }
         "none" => {
             // Completely plain text
             Styles::default()
-        },
+        }
         _ => {
             // Default fallback - completely plain text
             Styles::default()
-        },
+        }
     }
 }
 
@@ -170,7 +170,7 @@ pub fn set_theme_from_env_with_prefix(app_prefix: &str) {
             "light" => unsafe { std::env::set_var("STARBASE_THEME", "light") },
             "dark" => unsafe { std::env::set_var("STARBASE_THEME", "dark") },
             "auto" => unsafe { std::env::remove_var("STARBASE_THEME") },
-            _ => {}, // ignore invalid values
+            _ => {} // ignore invalid values
         }
     }
 }

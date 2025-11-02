@@ -113,9 +113,7 @@ stages:
 # Detect affected crates
 detect:affected:
   stage: detect
-  image: 
-    name: ${CI_IMAGE_FALLBACK}  # Variables work at job level
-    entrypoint: [""]  # Override entrypoint to fix GitLab runner issue
+  image: ${CI_IMAGE_FALLBACK}
   extends: .setup_moon
   script:
     # Fetch full history for proper comparison
@@ -151,9 +149,7 @@ detect:affected:
 # Generate dynamic child pipeline configuration
 generate:pipeline:
   stage: generate
-  image:
-    name: ${CI_IMAGE_FALLBACK}  # Variables work at job level
-    entrypoint: [""]  # Override entrypoint to fix GitLab runner issue
+  image: ${CI_IMAGE_FALLBACK}
   needs:
     - job: detect:affected
       artifacts: true

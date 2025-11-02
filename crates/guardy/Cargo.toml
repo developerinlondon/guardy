@@ -1,6 +1,6 @@
 [package]
 name = "guardy"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 description = "Fast, secure git hooks in Rust with secret scanning and protected file synchronization"
 license = "MIT"

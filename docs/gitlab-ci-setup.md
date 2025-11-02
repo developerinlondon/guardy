@@ -4,6 +4,8 @@
 
 This GitLab CI/CD configuration provides equivalent functionality to the GitHub Actions workflow, with dynamic parallel job generation based on affected crates detected by Moon.
 
+**Maintainer:** Nayeem Syed <info@deepbrain.space>
+
 ## Key Features
 
 - **Dynamic job generation**: Only runs CI for affected crates using Moon's change detection
@@ -55,11 +57,31 @@ To speed up CI runs, build and use the custom Docker image:
 
 #### Manual Build:
 
+Using the Makefile (recommended):
+```bash
+# Login to GitLab Container Registry
+docker login registry.gitlab.com
+
+# Build and push using buildx (no deprecated warnings)
+make docker-ci
+
+# Or build without cache if needed
+make docker-ci-fresh
+
+# Test the image locally
+make docker-test
+```
+
+Or manually:
 ```bash
 # Build locally and push to GitLab Container Registry
 docker login registry.gitlab.com
-docker build -f Dockerfile.ci -t registry.gitlab.com/<your-group>/guardy/ci:latest .
-docker push registry.gitlab.com/<your-group>/guardy/ci:latest
+docker buildx build -f Dockerfile.ci \
+  -t registry.gitlab.com/deepbrain.space/guardy/ci:latest \
+  -t registry.gitlab.com/deepbrain.space/guardy/ci:1.89 \
+  --platform linux/amd64 --load .
+docker push registry.gitlab.com/deepbrain.space/guardy/ci:latest
+docker push registry.gitlab.com/deepbrain.space/guardy/ci:1.89
 ```
 
 #### To trigger image rebuild:
@@ -103,7 +125,9 @@ glab ci trace <job-id>
 ```
 .gitlab-ci.yml                 # Main pipeline configuration
 .gitlab-ci-build-image.yml     # Docker image build pipeline
-Dockerfile.ci                  # Custom CI Docker image definition
+Dockerfile.ci                  # Custom CI Docker image definition (Rust 1.89)
+Makefile                       # Build automation with docker-ci targets
+docs/gitlab-ci-setup.md        # This documentation
 ```
 
 ## Optimizations
@@ -141,10 +165,23 @@ git fetch origin main:main
 
 ## Performance Comparison
 
-| Setup Type | Initial Setup Time | Subsequent Runs |
-|---|---|---|
-| rust:1.88-slim + install | ~5 min | ~5 min |
-| rust:1.88 (non-slim) | ~2 min | ~2 min |
-| Custom image (pre-built) | ~10 sec | ~10 sec |
+| Setup Type | Initial Setup Time | Subsequent Runs | Image Size |
+|---|---|---|---|
+| rust:1.89 + install | ~3 min | ~3 min | ~1.5GB |
+| rust:1.89-slim + install | ~5 min | ~5 min | ~600MB |
+| Custom image (pre-built) | ~10 sec | ~10 sec | ~1.2GB |
 
 The custom image provides the best performance with all tools pre-installed.
+
+## Makefile Targets
+
+The project includes convenient Makefile targets for Docker operations:
+
+| Target | Description |
+|---|---|
+| `make docker-build` | Build the CI image with buildx |
+| `make docker-push` | Push all image tags to registry |
+| `make docker-ci` | Build and push (complete workflow) |
+| `make docker-ci-fresh` | Build without cache and push |
+| `make docker-test` | Test the image locally |
+| `make ci-validate` | Validate GitLab CI configuration |

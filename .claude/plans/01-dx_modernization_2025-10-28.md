@@ -1,8 +1,43 @@
 # Guardy DX Modernization Plan
 
 **Date**: 2025-10-28
-**Status**: Planning
+**Status**: In Progress (Phase 2 Complete, Testing Phase 3)
 **Goal**: Modernize DX architecture by migrating from Proto to Mise, simplifying tooling, and dogfooding Guardy
+
+---
+
+## **Work Completed** ✅
+
+### **Phase 1: Version Management Consolidation** (Completed)
+- ✅ Updated `.mise.toml` to use Rust 1.89.0 (latest stable, user preference)
+- ✅ Kept Moon at 1.39.3 (1.39.4 has build compatibility issues)
+- ✅ Updated `rust-toolchain.toml` to match Mise (1.89.0)
+- ✅ Deleted `.prototools` (replaced by Mise)
+- ✅ Verified tool installation works with `mise install`
+
+### **Phase 2: Makefile Simplification** (Completed)
+- ✅ Simplified Makefile from 88 lines to 43 lines
+- ✅ Makefile now only bootstraps Mise installation
+- ✅ Added `sure` target that installs Mise + runs setup
+- ✅ Eliminated code duplication (sure depends on install)
+- ✅ All Docker and CI tasks moved to `.mise.toml`
+- ✅ Tested `make sure` command successfully
+
+### **Moon Configuration Updates** (Completed)
+- ✅ Updated `.moon/toolchain.yml` to use Rust 1.89.0
+- ✅ Changed comment from "proto" to "Mise"
+- ✅ All configuration files now aligned (Mise, Moon, rust-toolchain)
+
+### **Testing Status** (In Progress)
+- ✅ `make sure` tested and working
+- 🔄 Moon tasks testing (next step)
+- ⏳ Mise task delegation (pending)
+- ⏳ Moon affected crate detection (pending)
+
+### **Decision Log**
+1. **Rust Version**: Chose 1.89.0 (latest stable) instead of 1.88.0 (user preference for latest)
+2. **Moon Version**: Kept 1.39.3 due to 1.39.4 build compatibility issues
+3. **Makefile Strategy**: Minimal bootstrap only (install Mise, then Mise handles rest)
 
 ---
 

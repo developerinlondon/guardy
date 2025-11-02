@@ -1,6 +1,13 @@
 # GitLab CI/CD Configuration for SuperConfig Monorepo
 # Uses dynamic child pipeline generation for parallel execution
 
+# Temporarily disabled due to GitLab Runner 18.4.0 infrastructure issue
+# Error: /entrypoint: line 21: exec: gitlab-runner-build: not found
+# Will re-enable after 0.2.0 release and GitLab fixes their runners
+workflow:
+  rules:
+    - when: never
+
 # Global settings
 variables:
   CARGO_TERM_COLOR: always

@@ -21,7 +21,7 @@ variables:
   # Subsequent runs: Uses the custom image from registry
   # Image URL format: ${CI_REGISTRY_IMAGE}/ci:latest
   CI_IMAGE: "${CI_REGISTRY_IMAGE}/ci:latest"
-  CI_IMAGE_FALLBACK: "rust:1.89"
+  CI_IMAGE_FALLBACK: "debian:bookworm-slim"
 
 # Default Docker image
 # Note: default.image doesn't support variables, so we set it per job

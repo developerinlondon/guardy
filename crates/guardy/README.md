@@ -26,7 +26,7 @@ cargo install guardy
 ### From source
 
 ```bash
-git clone https://github.com/deepbrainspace/guardy
+git clone https://gitlab.com/deepbrain.space/guardy
 cd guardy
 cargo build --release
 ```
@@ -92,10 +92,10 @@ Keep files synchronized from upstream repositories:
 sync:
   repos:
     - name: "shared-configs"
-      repo: "https://github.com/your-org/shared-configs"
+      repo: "https://gitlab.com/your-org/shared-configs"
       version: "v1.0.0"  # Can be tag, branch, or commit
-      source_path: ".github"
-      dest_path: "./.github"
+      source_path: ".gitlab"
+      dest_path: "./.gitlab"
       include: ["**/*"]
       exclude: ["*.md"]
 ```
@@ -193,7 +193,7 @@ hooks:
 sync:
   repos:
     - name: "shared-configs"
-      repo: "https://github.com/yourorg/shared-configs"
+      repo: "https://gitlab.com/yourorg/shared-configs"
       version: "main"
       source_path: "."
       dest_path: "."
@@ -321,7 +321,7 @@ guardy sync                 # Interactive update with diffs
 guardy sync --force         # Apply all changes automatically
 
 # Bootstrap from a repository
-guardy sync --repo=https://github.com/org/configs --version=main
+guardy sync --repo=https://gitlab.com/org/configs --version=main
 ```
 
 ### Automating Sync with Hooks
@@ -333,10 +333,10 @@ Integrate sync into your git workflow to ensure files stay synchronized:
 sync:
   repos:
     - name: "shared-configs"
-      repo: "https://github.com/org/shared-configs"
+      repo: "https://gitlab.com/org/shared-configs"
       version: "v1.0.0"
-      source_path: ".github"
-      dest_path: "./.github"
+      source_path: ".gitlab"
+      dest_path: "./.gitlab"
       include: ["**/*"]
 
 hooks:
@@ -396,7 +396,7 @@ hooks:
 sync:
   repos:
     - name: "eslint-config"
-      repo: "https://github.com/company/eslint-configs"
+      repo: "https://gitlab.com/company/eslint-configs"
       version: "v2.1.0"
       source_path: "configs"
       dest_path: "."
@@ -457,5 +457,5 @@ Contributions welcome! Please see [CONTRIBUTING.md](../../CONTRIBUTING.md) for g
 ## Support
 
 - 📚 [Documentation](https://docs.rs/guardy)
-- 🐛 [Issues](https://github.com/deepbrainspace/guardy/issues)
-- 💬 [Discussions](https://github.com/deepbrainspace/guardy/discussions)
+- 🐛 [Issues](https://gitlab.com/deepbrain.space/guardy/-/issues)
+- 💬 [Discussions](https://gitlab.com/deepbrain.space/guardy/-/issues)

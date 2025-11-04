@@ -65,15 +65,15 @@ pub async fn execute(args: HooksArgs) -> Result<()> {
     match args.command {
         Some(HooksCommands::Install { hooks, force }) => {
             crate::hooks::install::install_hooks(force, hooks).await
-        },
+        }
         Some(HooksCommands::Uninstall { hooks, yes }) => {
             crate::hooks::uninstall::uninstall_hooks(hooks, yes).await
-        },
+        }
         Some(HooksCommands::Run { hook, args }) => {
             use crate::hooks::HookExecutor;
             let executor = HookExecutor::new();
             executor.execute(&hook, &args).await
-        },
+        }
         Some(HooksCommands::Status) => crate::hooks::status::hooks_status().await,
         Some(HooksCommands::Dump { format, lefthook }) => {
             if lefthook {
@@ -81,14 +81,14 @@ pub async fn execute(args: HooksArgs) -> Result<()> {
             } else {
                 crate::hooks::dump::dump_hooks_config(format).await
             }
-        },
+        }
         Some(HooksCommands::Validate) => {
             // TODO: Implement hooks validate functionality
             crate::hooks::validate::validate_hooks_config().await
-        },
+        }
         None => {
             // Default to hooks status if no subcommand provided
             crate::hooks::status::hooks_status().await
-        },
+        }
     }
 }

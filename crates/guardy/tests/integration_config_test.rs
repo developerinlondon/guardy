@@ -71,7 +71,7 @@ fn test_env_var_precedence_boolean_fields() {
 
     // Most importantly: Verify it affected the final configuration
     assert!(
-        logs.contains("Scanner config check") && logs.contains("show=true"),
+        logs.contains("scanner config check") && logs.contains("show: true"),
         "Environment variable should override default in final scanner config. Output: {logs}"
     );
 
@@ -93,7 +93,7 @@ fn test_env_var_precedence_boolean_fields() {
     );
 
     assert!(
-        logs.contains("sensitive=true"),
+        logs.contains("sensitive: true"),
         "GUARDY_SCAN_SENSITIVE should override default. Output: {logs}"
     );
 
@@ -111,7 +111,7 @@ fn test_env_var_precedence_boolean_fields() {
     let logs = format!("{stdout}{stderr}");
 
     assert!(
-        logs.contains("show=true") && logs.contains("sensitive=true"),
+        logs.contains("show: true") && logs.contains("sensitive: true"),
         "Both environment variables should work together. Output: {logs}"
     );
 }
@@ -151,7 +151,7 @@ fn test_env_var_boolean_parsing() {
         let stdout = String::from_utf8_lossy(&output.stdout);
         let logs = format!("{stdout}{stderr}");
         assert!(
-            logs.contains("show=true"),
+            logs.contains("show: true"),
             "Value '{truthy_val}' should be parsed as true. Output: {logs}"
         );
     }
@@ -169,7 +169,7 @@ fn test_env_var_boolean_parsing() {
         let stdout = String::from_utf8_lossy(&output.stdout);
         let logs = format!("{stdout}{stderr}");
         assert!(
-            logs.contains("show=false"),
+            logs.contains("show: false"),
             "Value '{falsy_val}' should be parsed as false. Output: {logs}"
         );
     }

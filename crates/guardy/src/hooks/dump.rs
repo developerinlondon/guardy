@@ -59,17 +59,17 @@ pub async fn dump_hooks_config(format: Option<String>) -> Result<()> {
             let json_output = serde_json::to_string_pretty(hooks_config)
                 .map_err(|e| anyhow::anyhow!("Failed to serialize to JSON: {}", e))?;
             apply_syntax_highlighting(&json_output, "json")?
-        },
+        }
         "yaml" => {
             let yaml_output = serde_yaml_bw::to_string(hooks_config)
                 .map_err(|e| anyhow::anyhow!("Failed to serialize to YAML: {}", e))?;
             apply_syntax_highlighting(&yaml_output, "yaml")?
-        },
+        }
         "toml" => {
             let toml_output = toml::to_string_pretty(hooks_config)
                 .map_err(|e| anyhow::anyhow!("Failed to serialize to TOML: {}", e))?;
             apply_syntax_highlighting(&toml_output, "toml")?
-        },
+        }
         _ => {
             styled!(
                 "{} Unsupported format: {}",
@@ -81,7 +81,7 @@ pub async fn dump_hooks_config(format: Option<String>) -> Result<()> {
                 "Unsupported output format: {}",
                 output_format
             ));
-        },
+        }
     };
 
     println!("{output}");

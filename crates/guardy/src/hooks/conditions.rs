@@ -40,7 +40,7 @@ impl ConditionEvaluator {
                     }
                 }
                 Ok(false)
-            },
+            }
         }
     }
 
@@ -188,7 +188,7 @@ pub fn should_skip(
         _ => {
             // Has "only" conditions - skip if none match
             Ok(!evaluator.evaluate(only)?)
-        },
+        }
     }
 }
 

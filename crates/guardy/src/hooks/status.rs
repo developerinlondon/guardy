@@ -19,7 +19,7 @@ pub async fn hooks_status_at(repo_path: Option<&std::path::Path>) -> Result<()> 
             Ok(repo) => {
                 styled!("{} Git repository detected", ("✅", "success_symbol"));
                 repo
-            },
+            }
             Err(_) => {
                 styled!(
                     "{} Not a git repository: {}",
@@ -27,18 +27,18 @@ pub async fn hooks_status_at(repo_path: Option<&std::path::Path>) -> Result<()> 
                     (path.display().to_string(), "path")
                 );
                 return Ok(());
-            },
+            }
         },
         None => match GitRepo::discover() {
             Ok(repo) => {
                 styled!("{} Git repository detected", ("✅", "success_symbol"));
                 repo
-            },
+            }
             Err(_) => {
                 styled!("{} Not in a git repository", ("❌", "error_symbol"));
                 styled!("Run this command from within a git repository");
                 return Ok(());
-            },
+            }
         },
     };
 

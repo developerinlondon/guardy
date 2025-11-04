@@ -36,11 +36,11 @@ pub async fn execute(_args: StatusArgs) -> Result<()> {
             let branch = repo.current_branch()?;
             styled!("  Current branch: {}", (branch, "branch"));
             repo
-        },
+        }
         Err(_) => {
             styled!("{} Not in a git repository", ("❌", "error_symbol"));
             return Ok(());
-        },
+        }
     };
 
     // Show configuration details (CONFIG is always valid)

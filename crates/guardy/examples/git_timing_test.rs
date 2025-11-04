@@ -90,11 +90,11 @@ fn get_staged_files_gix(repo: &gix::Repository) -> Result<Vec<PathBuf>> {
                     // Different content = staged change
                     staged_files.push(workdir.join(path.to_path_lossy().as_ref()));
                 }
-            },
+            }
             Ok(None) | Err(_) => {
                 // File doesn't exist in HEAD tree = newly added (staged)
                 staged_files.push(workdir.join(path.to_path_lossy().as_ref()));
-            },
+            }
         }
     }
 

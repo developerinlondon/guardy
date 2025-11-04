@@ -170,7 +170,7 @@ macro_rules! config_build {
                     .get(&section_name)
                     .unwrap_or(&serde_json::Value::Null);
 
-                Self {
+                let config = Self {
                     $(
                         $field: config_build!(@resolve_value
                             $field,
@@ -185,7 +185,12 @@ macro_rules! config_build {
                             $(, $cli_expr)?
                         ),
                     )*
-                }
+                };
+
+                // Log the final configuration for debugging
+                tracing::debug!("{} config check: {:?}", section_name, config);
+
+                config
             }
         }
     };

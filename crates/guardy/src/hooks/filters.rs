@@ -176,7 +176,7 @@ fn matches_file_types(file: &str, types: &[String]) -> Result<bool> {
         Err(_) => {
             tracing::warn!("Cannot access file metadata for: {}", file);
             return Ok(false);
-        },
+        }
     };
 
     let is_symlink = metadata.file_type().is_symlink();
@@ -188,35 +188,35 @@ fn matches_file_types(file: &str, types: &[String]) -> Result<bool> {
                 if is_executable && !is_symlink {
                     return Ok(true);
                 }
-            },
+            }
             "not executable" => {
                 if !is_executable || is_symlink {
                     return Ok(true);
                 }
-            },
+            }
             "symlink" => {
                 if is_symlink {
                     return Ok(true);
                 }
-            },
+            }
             "not symlink" => {
                 if !is_symlink {
                     return Ok(true);
                 }
-            },
+            }
             "text" => {
                 if !is_symlink && metadata.is_file() && is_text_file(path)? {
                     return Ok(true);
                 }
-            },
+            }
             "binary" => {
                 if !is_symlink && metadata.is_file() && !is_text_file(path)? {
                     return Ok(true);
                 }
-            },
+            }
             _ => {
                 tracing::warn!("Unknown file type filter: {}", file_type);
-            },
+            }
         }
     }
 

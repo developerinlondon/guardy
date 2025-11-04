@@ -50,11 +50,11 @@ impl GitRepo {
                         // Different content = staged change
                         staged_files.push(self.path.join(path.to_path_lossy().as_ref()));
                     }
-                },
+                }
                 Ok(None) | Err(_) => {
                     // File doesn't exist in HEAD tree = newly added (staged)
                     staged_files.push(self.path.join(path.to_path_lossy().as_ref()));
-                },
+                }
             }
         }
 

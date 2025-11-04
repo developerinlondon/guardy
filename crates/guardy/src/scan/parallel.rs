@@ -5,17 +5,12 @@ use std::sync::Arc;
 // AtomicUsize and Ordering moved to counters module
 
 use anyhow::Result;
-use crossbeam::channel::{bounded, Sender, Receiver};
-
+use crossbeam::channel::{Receiver, Sender, bounded};
 
 /// Run work items in parallel using worker threads with optimized configuration
-/// 
+///
 /// Workers process files and stream output directly - no accumulation.
-pub fn run<F>(
-    work_items: Vec<PathBuf>,
-    processor: F,
-    num_workers: usize,
-) -> Result<()>
+pub fn run<F>(work_items: Vec<PathBuf>, processor: F, num_workers: usize) -> Result<()>
 where
     F: Fn(&PathBuf) + Send + Sync + 'static,
 {
@@ -24,16 +19,16 @@ where
     }
 
     let actual_workers = std::cmp::min(num_workers, work_items.len());
-    
+
     // Use configurable channel buffer size for better performance
     let buffer_multiplier = crate::config::CONFIG.scanner.channel_buffer_multiplier as usize;
     let buffer_size = (actual_workers * buffer_multiplier).max(64);
     let (work_tx, work_rx): (Sender<PathBuf>, Receiver<PathBuf>) = bounded(buffer_size);
     let processor = Arc::new(processor);
-    
+
     // Get stack size from config (convert MB to bytes)
     let stack_size_bytes = crate::config::CONFIG.scanner.stack_size_mb as usize * 1024 * 1024;
-    
+
     tracing::debug!(
         "Starting {} workers with {}MB stack size, channel buffer: {}",
         actual_workers,
@@ -56,12 +51,16 @@ where
                     while let Ok(work_item) = work_rx.recv() {
                         file_count += 1;
                         // Memory check before processing
-                        if file_count % 100 == 0 {
-                            if let Ok(status) = std::fs::read_to_string("/proc/self/status") {
-                                if let Some(line) = status.lines().find(|l| l.starts_with("VmRSS:")) {
-                                    tracing::debug!("Worker {} after {} files: {}", worker_id, file_count, line);
-                                }
-                            }
+                        if file_count % 100 == 0
+                            && let Ok(status) = std::fs::read_to_string("/proc/self/status")
+                            && let Some(line) = status.lines().find(|l| l.starts_with("VmRSS:"))
+                        {
+                            tracing::debug!(
+                                "Worker {} after {} files: {}",
+                                worker_id,
+                                file_count,
+                                line
+                            );
                         }
                         processor(&work_item);
                     }

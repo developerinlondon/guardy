@@ -1,3 +1,3 @@
 pub mod core;
 
-pub use core::{ReportWriter, AtomicHandle};
+pub use core::{AtomicHandle, ReportWriter};

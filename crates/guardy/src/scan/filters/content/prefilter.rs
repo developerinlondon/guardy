@@ -173,9 +173,18 @@ impl Filter for ContextPrefilter {
     fn get_stats(&self) -> SmallVec<[(String, String); 8]> {
         let stats = Self::stats();
         smallvec::smallvec![
-            ("Total patterns".to_string(), stats.total_patterns.to_string()),
-            ("Total keywords".to_string(), stats.total_keywords.to_string()),
-            ("Avg patterns per keyword".to_string(), format!("{:.2}", stats.avg_patterns_per_keyword)),
+            (
+                "Total patterns".to_string(),
+                stats.total_patterns.to_string()
+            ),
+            (
+                "Total keywords".to_string(),
+                stats.total_keywords.to_string()
+            ),
+            (
+                "Avg patterns per keyword".to_string(),
+                format!("{:.2}", stats.avg_patterns_per_keyword)
+            ),
         ]
     }
 }
@@ -213,7 +222,9 @@ mod tests {
     fn test_no_matches() {
         let prefilter = ContextPrefilter::new();
         let result = prefilter
-            .filter(&Arc::new("The quick brown fox jumps over the lazy dog".to_string()))
+            .filter(&Arc::new(
+                "The quick brown fox jumps over the lazy dog".to_string(),
+            ))
             .unwrap();
         // Should return empty since no keywords match
         assert!(result.is_empty());

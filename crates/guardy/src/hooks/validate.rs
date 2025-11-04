@@ -217,7 +217,7 @@ async fn validate_hook_definition(
                 warnings
                     .push("pre-commit: Hook is enabled but has no commands or scripts".to_string());
             }
-        },
+        }
         "commit-msg" => {
             let has_msg_validation = hook_def.commands.values().any(|cmd| {
                 cmd.run.contains("conventional")
@@ -228,8 +228,8 @@ async fn validate_hook_definition(
             if !has_msg_validation {
                 warnings.push("commit-msg: Consider adding commit message validation".to_string());
             }
-        },
-        _ => {},
+        }
+        _ => {}
     }
 }
 

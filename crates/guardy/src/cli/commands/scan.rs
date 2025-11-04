@@ -1,10 +1,18 @@
-use std::path::PathBuf;
+use std::{path::PathBuf, time::Instant};
 
 use anyhow::Result;
 use clap::Args;
 use serde::Serialize;
 
-use crate::scan::{Scanner, types::ScanMode};
+use crate::{
+    cli::output,
+    config::CONFIG,
+    scan::{
+        Scanner,
+        types::ScanMode,
+    },
+    shared::time::format_time,
+};
 
 #[derive(Args, Clone, Serialize)]
 pub struct ScanArgs {
@@ -89,9 +97,13 @@ pub struct ScanArgs {
     /// Enable TTY progress bars (default: true, use --tty=false to disable)
     #[arg(long)]
     pub tty: Option<bool>,
+
+    /// Use plain output (disable colors and emojis)
+    #[arg(long)]
+    pub plain: bool,
 }
 
-#[derive(Clone, Debug, clap::ValueEnum, serde::Serialize)]
+#[derive(Clone, Debug, clap::ValueEnum, serde::Serialize, PartialEq)]
 pub enum OutputFormat {
     /// Human-readable text output
     Text,
@@ -104,26 +116,185 @@ pub enum OutputFormat {
 }
 
 pub async fn execute(args: ScanArgs, verbose_level: u8) -> Result<()> {
+    use crate::scan::static_data::patterns::get_pattern_library;
+
+    // Get the global pattern library
+    let pattern_lib = get_pattern_library();
+
+    // Handle --list-patterns flag
+    if args.list_patterns.unwrap_or(false) {
+        output::styled!(
+            "{} Available Secret Detection Patterns ({} total):",
+            ("📋", "info_symbol"),
+            (pattern_lib.count().to_string(), "property")
+        );
+        println!();
+
+        for pattern in pattern_lib.patterns() {
+            if verbose_level > 0 {
+                output::styled!(
+                    "📋 {} - {}",
+                    (pattern.name.clone(), "property"),
+                    (pattern.description.clone(), "symbol")
+                );
+            } else {
+                output::styled!("  - {}", (pattern.name.clone(), "property"));
+            }
+        }
+        return Ok(());
+    }
+
+    // Create scanner using global CONFIG (includes CLI overrides)
     let scanner = Scanner::new()?;
-    let stats = scanner.scan(&args.paths)?;
-    
-    // Show summary stats based on verbosity level
-    match verbose_level {
-        0 => {}, // No extra output for default level
-        1 => {
-            // Basic summary
-            println!("\n📊 Files: {} scanned, {} matches found", stats.files_scanned, stats.total_matches);
-        },
-        _ => {
-            // Detailed summary for -vv and above
-            println!("\n📊 Detailed Scan Summary:");
-            println!("  Files scanned: {}", stats.files_scanned);
-            println!("  Files skipped: {}", stats.files_skipped);
-            println!("  Processing errors: {}", stats.processing_errors);
-            println!("  Total matches: {}", stats.total_matches);
-            println!("  Duration: {}ms", stats.scan_duration_ms);
+
+    println!();
+    output::styled!("{} Starting security scan...", ("ℹ", "info_symbol"));
+    let start_time = Instant::now();
+
+    // Determine paths to scan
+    let scan_paths = if args.paths.is_empty() {
+        vec![PathBuf::from(".")]
+    } else {
+        args.paths.clone()
+    };
+
+    // Scan all paths
+    let stats = scanner.scan(&scan_paths)?;
+    let elapsed = start_time.elapsed();
+
+    // For now, we don't have access to individual matches in the new streaming architecture
+    // So we'll show a summary based on stats
+    let total_files = stats.files_scanned;
+    let total_skipped = stats.files_skipped;
+    let total_matches = stats.total_matches;
+    let processing_errors = stats.processing_errors;
+
+    // Handle count-only mode
+    if args.count_only.unwrap_or(false) {
+        println!("{}", total_matches);
+        if total_matches > 0 {
+            std::process::exit(1);
+        }
+        return Ok(());
+    }
+
+    // Handle different output formats
+    match args.format {
+        OutputFormat::Text => {
+            print_text_summary(total_files, total_skipped, total_matches, processing_errors, elapsed, &args)?;
+        }
+        OutputFormat::Json => {
+            println!(
+                "{{\"files_scanned\":{},\"files_skipped\":{},\"matches\":{},\"duration_ms\":{}}}",
+                total_files,
+                total_skipped,
+                total_matches,
+                elapsed.as_millis()
+            );
+        }
+        OutputFormat::Csv => {
+            println!("files_scanned,files_skipped,matches,duration_ms");
+            println!(
+                "{},{},{},{}",
+                total_files,
+                total_skipped,
+                total_matches,
+                elapsed.as_millis()
+            );
+        }
+        OutputFormat::Files => {
+            // In streaming mode, we don't have file list readily available
+            // This would require architecture changes
+            println!("Files-only output not yet supported in streaming mode");
         }
     }
-    
+
+    // Exit with error code if secrets found
+    if total_matches > 0 {
+        std::process::exit(1);
+    }
+
+    Ok(())
+}
+
+fn print_text_summary(
+    total_files: usize,
+    total_skipped: usize,
+    total_matches: usize,
+    processing_errors: usize,
+    elapsed: std::time::Duration,
+    args: &ScanArgs,
+) -> Result<()> {
+    if total_matches == 0 {
+        println!();
+        output::styled!("{} No secrets detected!", ("✔", "success_symbol"));
+
+        // Print statistics if requested or by default
+        if args.stats || args.format == OutputFormat::Text {
+            println!();
+            output::styled!(
+                "{} {}",
+                ("📊", "info_symbol"),
+                ("Scan Statistics", "property")
+            );
+            output::styled!("  Files scanned: {}", (total_files.to_string(), "symbol"));
+            if total_skipped > 0 {
+                output::styled!("  Files skipped: {}", (total_skipped.to_string(), "symbol"));
+            }
+            if processing_errors > 0 {
+                output::styled!("  Processing errors: {}", (processing_errors.to_string(), "error"));
+            }
+            output::styled!("  Secrets found: {}", ("0", "symbol"));
+            output::styled!("  Scan time: {}", (format_time(elapsed), "symbol"));
+        }
+
+        return Ok(());
+    }
+
+    // If secrets were found, show summary
+    println!();
+    output::styled!(
+        "{} {} potential secrets found!",
+        ("⚠️", "warning_symbol"),
+        (total_matches.to_string(), "error")
+    );
+
+    if CONFIG.scanner.show {
+        output::styled!(
+            "{}",
+            (
+                "   Use --show flag to see detailed findings (already enabled)",
+                "muted"
+            )
+        );
+    } else {
+        output::styled!(
+            "{}",
+            ("   Use --show flag to see detailed findings", "muted")
+        );
+    }
+
+    // Print statistics
+    if args.stats || args.format == OutputFormat::Text {
+        println!();
+        output::styled!(
+            "{} {}",
+            ("📊", "info_symbol"),
+            ("Scan Statistics", "property")
+        );
+        output::styled!("  Files scanned: {}", (total_files.to_string(), "symbol"));
+        if total_skipped > 0 {
+            output::styled!("  Files skipped: {}", (total_skipped.to_string(), "symbol"));
+        }
+        if processing_errors > 0 {
+            output::styled!("  Processing errors: {}", (processing_errors.to_string(), "error"));
+        }
+        output::styled!(
+            "  Secrets found: {}",
+            (total_matches.to_string(), "error")
+        );
+        output::styled!("  Scan time: {}", (format_time(elapsed), "symbol"));
+    }
+
     Ok(())
 }

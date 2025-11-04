@@ -43,7 +43,7 @@ pub async fn execute(
                         "Unsupported format: {}. Use json, toml, or yaml",
                         format
                     ));
-                },
+                }
             };
 
             // Use the highlighted export if terminal supports it, otherwise plain
@@ -54,7 +54,7 @@ pub async fn execute(
             };
 
             println!("{output}");
-        },
+        }
     }
 
     Ok(())

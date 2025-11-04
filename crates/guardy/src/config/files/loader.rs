@@ -224,11 +224,11 @@ impl ConfigFileLoader {
                     // Merge using serde: serialize merged + deserialize over file config
                     merged_config = self.merge_configs(merged_config, file_config)?;
                     tracing::debug!("✅ Merged config from: {}", path.display());
-                },
+                }
                 Err(e) => {
                     tracing::warn!("⚠️  Failed to load config file {}: {}", path.display(), e);
                     // Continue with other files rather than failing completely
-                },
+                }
             }
         }
 
@@ -266,18 +266,18 @@ impl ConfigFileLoader {
                         Some(base_value) => {
                             // Recursively merge nested objects
                             Self::merge_json_values(base_value, value);
-                        },
+                        }
                         None => {
                             // Insert new key-value pair
                             base_map.insert(key, value);
-                        },
+                        }
                     }
                 }
-            },
+            }
             (base_ref, override_val) => {
                 // For non-objects, override completely
                 *base_ref = override_val;
-            },
+            }
         }
     }
 }

@@ -4,6 +4,18 @@
 pre-commit:
   parallel: true
   commands:
+    # Validate git-crypt encryption
+    git-crypt-check:
+      run: |
+        if git-crypt status -e | grep -E 'not encrypted'; then
+          echo "✗ Found unencrypted files that should be encrypted:"
+          git-crypt status -e
+          exit 1
+        fi
+      skip:
+        - merge
+        - rebase
+
     # Fix whitespace issues using Moon task
     whitespace-fix:
       glob: "*.{rs,toml,yml,yaml,md,txt,json}"
@@ -53,6 +65,15 @@ pre-commit:
     # Comprehensive formatting with dprint (Rust-based, fast)
     dprint-fmt:
       glob: "*.{md,yml,yaml,json,toml}"
+      run: dprint fmt {staged_files} --allow-no-files
+      stage_fixed: true
+      skip:
+        - merge
+        - rebase
+
+    # YAML formatting for CI configs
+    yaml-fmt:
+      glob: "*.{yml,yaml}"
       run: dprint fmt {staged_files} --allow-no-files
       stage_fixed: true
       skip:

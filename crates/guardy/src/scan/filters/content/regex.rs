@@ -61,7 +61,7 @@ impl RegexExecutor {
                             e
                         );
                         continue;
-                    },
+                    }
                 };
                 // Execute regex on content
                 let regex_matches = regex.find_iter(content);
@@ -87,7 +87,7 @@ impl RegexExecutor {
 
                     // Create SecretMatch with shared Arc<PathBuf>
                     let secret_match = SecretMatch {
-                        file_path: file_path.clone(),  // Cheap Arc clone
+                        file_path: file_path.clone(), // Cheap Arc clone
                         line_number,
                         line_content: line.to_string(),
                         matched_text: regex_match.as_str().to_string(),
@@ -124,7 +124,7 @@ impl Filter for RegexExecutor {
     fn filter(&self, input: &Self::Input) -> Result<Vec<SecretMatch>> {
         self.execute_patterns(
             &input.content,
-            input.file_path.clone(),  // Pass Arc<PathBuf> through
+            input.file_path.clone(), // Pass Arc<PathBuf> through
             input.active_patterns.clone(),
         )
         .context("Failed to execute regex patterns")
@@ -136,9 +136,10 @@ impl Filter for RegexExecutor {
 
     fn get_stats(&self) -> SmallVec<[(String, String); 8]> {
         let pattern_lib = get_pattern_library();
-        smallvec::smallvec![
-            ("Available patterns".to_string(), pattern_lib.count().to_string()),
-        ]
+        smallvec::smallvec![(
+            "Available patterns".to_string(),
+            pattern_lib.count().to_string()
+        ),]
     }
 }
 

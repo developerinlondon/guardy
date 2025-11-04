@@ -256,7 +256,7 @@ impl HookExecutor {
         let result = match &exec.exec_type {
             ExecutableType::Builtin(builtin) => {
                 HookExecutor::run_builtin(builtin, &exec.hook_name, &exec.args).await
-            },
+            }
             ExecutableType::Command => {
                 let cmd = exec
                     .command
@@ -264,7 +264,7 @@ impl HookExecutor {
                     .ok_or_else(|| anyhow!("Missing command"))?;
                 HookExecutor::run_command(cmd, &exec.hook_name, &exec.file_cache, precomputed_files)
                     .await
-            },
+            }
             ExecutableType::Script => {
                 let script = exec
                     .script
@@ -272,7 +272,7 @@ impl HookExecutor {
                     .ok_or_else(|| anyhow!("Missing script"))?;
                 HookExecutor::run_script(&exec.name, script, &exec.hook_name, precomputed_files)
                     .await
-            },
+            }
         };
 
         tracing::trace!("⚡ Executable '{}' time: {:?}", exec.name, start.elapsed());
@@ -446,17 +446,17 @@ impl HookExecutor {
                     return Ok(());
                 }
                 HookExecutor::scan_secrets().await
-            },
+            }
             "validate_commit_msg" => {
                 if hook_name != "commit-msg" || args.is_empty() {
                     return Ok(());
                 }
                 HookExecutor::validate_commit_msg(&args[0]).await
-            },
+            }
             unknown => {
                 output::warning!(&format!("Unknown builtin command: {unknown}"));
                 Ok(())
-            },
+            }
         }
     }
 
@@ -530,7 +530,7 @@ impl HookExecutor {
                 }
 
                 Ok(())
-            },
+            }
             Err(e) => {
                 output::error!(&format!("❌ Invalid conventional commit format: {e}"));
                 output::info!("Expected format: <type>(<scope>): <description>");
@@ -541,7 +541,7 @@ impl HookExecutor {
                 Err(anyhow!(
                     "Commit message does not follow conventional commits format"
                 ))
-            },
+            }
         }
     }
 
@@ -583,7 +583,7 @@ impl HookExecutor {
                     tracing::trace!("Executing custom files command: {}", files_cmd);
                     let custom_files = HookExecutor::get_files_from_command(&files_cmd)?;
                     Some(custom_files.into())
-                },
+                }
                 _ => None,
             }
         } else {

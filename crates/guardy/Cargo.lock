@@ -1793,7 +1793,7 @@ dependencies = [
 
 [[package]]
 name = "guardy"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "aho-corasick",
  "anyhow",
@@ -3084,9 +3084,9 @@ checksum = "7da8b5736845d9f2fcb837ea5d9e2628564b3b043a70948a3f0b778838c5fb4f"
 
 [[package]]
 name = "supercli"
-version = "0.1.0"
+version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e0f538e64074012b77cc30a2d803dcef391fc9edd1d3fcdbc186117120b5ec36"
+checksum = "d5caf0f3b2b922041a293b91ce890989d32e12eb7eddd5a101cd47130d38a912"
 dependencies = [
  "clap",
  "is-terminal",
@@ -3187,9 +3187,9 @@ dependencies = [
 
 [[package]]
 name = "system-profile"
-version = "0.1.0"
+version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "dbe57589af6cbfcc7999c7af144c4c37a6e7b85d4628ad55dadf5d38cb80d005"
+checksum = "901361ff105573b10b8325942fbb24dce59112fca6f7e7f8c724b89603091793"
 dependencies = [
  "num_cpus",
  "sysinfo 0.32.1",

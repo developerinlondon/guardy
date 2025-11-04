@@ -157,8 +157,8 @@ impl Scanner {
             all_files.len()
         );
 
-        // 3. Initialize progress display based on run mode
-        let show_progress = CONFIG.scanner.tty && run_mode != RunMode::Sequential;
+        // 3. Initialize progress display (show for all modes when TTY enabled)
+        let show_progress = CONFIG.scanner.tty;
         let progress = super::progress::ProgressDisplay::new(show_progress);
         let progress_handle = if show_progress {
             Some(progress.start_background_updates())
@@ -428,9 +428,9 @@ impl Scanner {
 
         let memory_delta = memory_after as i64 - memory_before as i64;
 
-        // Log if this file caused significant memory increase (>10MB)
+        // Log if this file caused significant memory increase (>10MB) - only at debug level
         if !(-10_000..=10_000).contains(&memory_delta) {
-            tracing::warn!(
+            tracing::debug!(
                 "🚨 MEMORY: {} processed {} ({} bytes) - Memory: {} KB → {} KB (Δ{:+} KB) matches: {}",
                 thread_name,
                 file_path.display(),

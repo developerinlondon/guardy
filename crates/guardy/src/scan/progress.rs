@@ -17,9 +17,12 @@ impl ProgressDisplay {
             let pb = ProgressBar::new_spinner();
             pb.set_style(
                 ProgressStyle::default_spinner()
-                    .template("📊 Scanning... [{elapsed}] {msg}")
-                    .expect("Invalid template"),
+                    .template("🔍 [{elapsed_precise}] {spinner} {msg}")
+                    .expect("Invalid template")
+                    .tick_strings(&["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"]),
             );
+            // Enable continuous animation even when processing is slow
+            pb.enable_steady_tick(Duration::from_millis(100));
             pb
         } else {
             ProgressBar::hidden()
@@ -45,9 +48,30 @@ impl ProgressDisplay {
 
                 let total_skipped = binary_filtered + size_filtered + path_filtered;
 
-                let message = format!(
-                    "Files: {files_processed} scanned | {total_skipped} skipped ({binary_filtered} binary, {size_filtered} size, {path_filtered} path) | {processing_failed} errors | 🔍 {matches_found} matches"
-                );
+                // Format message with clear visual separation and emphasis
+                let message = if matches_found > 0 {
+                    if processing_failed > 0 {
+                        format!(
+                            "Scanning... {} files | {} skipped | {} errors | ⚠️  {} MATCHES FOUND",
+                            files_processed, total_skipped, processing_failed, matches_found
+                        )
+                    } else {
+                        format!(
+                            "Scanning... {} files | {} skipped | ⚠️  {} MATCHES FOUND",
+                            files_processed, total_skipped, matches_found
+                        )
+                    }
+                } else if processing_failed > 0 {
+                    format!(
+                        "Scanning... {} files | {} skipped | ⚠️  {} errors | ✓ No secrets yet",
+                        files_processed, total_skipped, processing_failed
+                    )
+                } else {
+                    format!(
+                        "Scanning... {} files | {} skipped | ✓ No secrets yet",
+                        files_processed, total_skipped
+                    )
+                };
 
                 pb.set_message(message);
                 pb.tick();
@@ -57,16 +81,18 @@ impl ProgressDisplay {
         })
     }
 
-    /// Finish the progress display and show final stats
+    /// Finish the progress display and print final stats
     pub fn finish(&self, stats: &super::types::ScanStats) {
+        // Stop the progress bar and clear it
+        self.progress_bar.finish_and_clear();
+
+        // Print completion message that persists (won't be overwritten by later output)
         let duration = std::time::Duration::from_millis(stats.scan_duration_ms);
         let formatted_time = crate::shared::time::format_time(duration);
 
-        let message = format!(
-            "✅ Completed: {} files scanned, {} skipped, {} matches found in {}",
+        println!(
+            "✅ Scan complete: {} files scanned | {} skipped | {} matches | {}",
             stats.files_scanned, stats.files_skipped, stats.total_matches, formatted_time
         );
-
-        self.progress_bar.finish_with_message(message);
     }
 }

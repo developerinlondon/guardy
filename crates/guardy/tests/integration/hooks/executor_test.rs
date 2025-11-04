@@ -29,6 +29,7 @@ async fn test_executor_basic_command() {
         skip: false,
         commands,
         scripts: HashMap::new(),
+        ..Default::default()
     };
 
     // Verify hook structure
@@ -149,6 +150,7 @@ async fn test_priority_based_execution() {
         skip: false,
         commands,
         scripts: HashMap::new(),
+        ..Default::default()
     };
 
     // Verify all commands are in the hook
@@ -258,6 +260,7 @@ async fn test_script_configuration() {
         skip: false,
         commands: HashMap::new(),
         scripts,
+        ..Default::default()
     };
 
     assert_eq!(hook.scripts.len(), 2);
@@ -418,6 +421,7 @@ fn test_parallel_execution_configuration() {
         skip: false,
         commands: HashMap::new(),
         scripts: HashMap::new(),
+        ..Default::default()
     };
 
     let sequential_hook = HookDefinition {
@@ -425,6 +429,7 @@ fn test_parallel_execution_configuration() {
         skip: false,
         commands: HashMap::new(),
         scripts: HashMap::new(),
+        ..Default::default()
     };
 
     assert!(parallel_hook.parallel);

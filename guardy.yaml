@@ -23,15 +23,7 @@ hooks:
         priority: 3
 
   commit-msg:
-    commands:
-      conventional-commit:
-        run: |
-          if ! grep -qE "^(feat|fix|docs|style|refactor|test|chore|perf|ci|build|revert)(\(.+\))?: .{1,}" "$1"; then
-            echo "❌ Commit message must follow Conventional Commits format!"
-            echo "   Format: type(scope): description"
-            echo "   Example: feat(scanner): add new detection patterns"
-            exit 1
-          fi
+    builtin: ["validate_commit_msg"]
 
   pre-push:
     parallel: true

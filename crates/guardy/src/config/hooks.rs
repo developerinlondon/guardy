@@ -69,6 +69,10 @@ pub struct HookDefinition {
     #[serde(default)]
     pub skip: bool,
 
+    /// Built-in actions to run (e.g., ["scan_secrets", "validate_commit_msg"])
+    #[serde(default)]
+    pub builtin: Vec<String>,
+
     /// Individual commands to run
     #[serde(default)]
     pub commands: HashMap<String, HookCommand>,

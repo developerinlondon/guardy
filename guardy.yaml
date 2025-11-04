@@ -5,33 +5,37 @@ hooks:
   pre-commit:
     parallel: true
     commands:
+      # Prevent direct commits to main branch
+      protect-main:
+        run: |
+          branch=$(git symbolic-ref --short HEAD)
+          if [ "$branch" = "main" ]; then
+            echo "❌ Direct commits to main branch are not allowed!"
+            echo "   Please create a feature branch and submit a PR/MR."
+            echo "   Example: git checkout -b feat/your-feature"
+            exit 1
+          fi
+        priority: 0
+
       # Format Rust code and remove trailing whitespace
       format-rust:
         run: cargo fmt --all
         glob: "*.rs"
         priority: 1
-        
+
       # Run clippy for linting
       clippy-check:
         run: cargo clippy -- -D warnings
         glob: "*.rs"
         priority: 2
-        
+
       # Security scan for secrets
       secret-scan:
         run: guardy scan --show true
         priority: 3
 
   commit-msg:
-    commands:
-      conventional-commit:
-        run: |
-          if ! grep -qE "^(feat|fix|docs|style|refactor|test|chore|perf|ci|build|revert)(\(.+\))?: .{1,}" "$1"; then
-            echo "❌ Commit message must follow Conventional Commits format!"
-            echo "   Format: type(scope): description"
-            echo "   Example: feat(scanner): add new detection patterns"
-            exit 1
-          fi
+    builtin: ["validate_commit_msg"]
 
   pre-push:
     parallel: true
@@ -39,11 +43,13 @@ hooks:
       # Run tests before push
       test-all:
         run: cargo test
+        root: "./crates/guardy"
         priority: 1
-        
+
       # Check documentation
       doc-check:
         run: cargo doc --no-deps
+        root: "./crates/guardy"
         priority: 2
         
   post_checkout:

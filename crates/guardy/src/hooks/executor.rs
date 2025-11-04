@@ -188,6 +188,20 @@ impl HookExecutor {
         // Create a single ConditionEvaluator with the cached repo for efficiency
         let evaluator = conditions::ConditionEvaluator::with_repo(file_cache.repo.clone());
 
+        // Collect builtin commands from the builtin field
+        for (idx, builtin_name) in hook.builtin.iter().enumerate() {
+            executables.push(Executable {
+                name: builtin_name.clone(),
+                exec_type: ExecutableType::Builtin(builtin_name.clone()),
+                priority: -(idx as i32) - 100, // Negative priority so builtins run before other commands
+                command: None,
+                script: None,
+                hook_name: hook_name.to_string(),
+                args: args.to_vec(),
+                file_cache: file_cache.clone(),
+            });
+        }
+
         // Collect commands
         for (name, cmd) in &hook.commands {
             // Check skip/only conditions
@@ -627,6 +641,12 @@ impl HookExecutor {
         let exec_start = std::time::Instant::now();
         let mut command = Command::new("sh");
         command.arg("-c").arg(&command_str);
+
+        // Set working directory if root is specified
+        if let Some(root_dir) = &cmd.root {
+            command.current_dir(root_dir);
+            tracing::trace!("Setting working directory to: {}", root_dir);
+        }
 
         // Set environment variables with placeholder substitution
         for (key, value) in &cmd.env {

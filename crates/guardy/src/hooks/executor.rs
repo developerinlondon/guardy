@@ -642,6 +642,12 @@ impl HookExecutor {
         let mut command = Command::new("sh");
         command.arg("-c").arg(&command_str);
 
+        // Set working directory if root is specified
+        if let Some(root_dir) = &cmd.root {
+            command.current_dir(root_dir);
+            tracing::trace!("Setting working directory to: {}", root_dir);
+        }
+
         // Set environment variables with placeholder substitution
         for (key, value) in &cmd.env {
             let substituted_value = HookExecutor::substitute_placeholders(

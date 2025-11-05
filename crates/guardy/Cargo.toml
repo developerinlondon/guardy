@@ -5,7 +5,7 @@ edition = "2024"
 description = "Fast, secure git hooks in Rust with secret scanning and protected file synchronization"
 license = "MIT"
 authors = ["Nayeem Syed <nayeem@deepbrain.space>"]
-repository = "https://gitlab.com/deepbrain.space/guardy"
+repository = "https://github.com/deepbrainspace/guardy"
 homepage = "https://gitlab.com/deepbrain.space/guardy"
 readme = "README.md"
 keywords = ["git", "hooks", "security", "scanning", "sync"]
@@ -104,3 +104,8 @@ codegen-units = 1    # Single codegen unit for maximum optimization
 panic = "abort"      # Use abort instead of unwind for smaller binary
 strip = true         # Strip symbols from binary
 opt-level = "s"      # Size-optimized but with better performance than "z"
+
+# The profile that 'dist' will build with
+[profile.dist]
+inherits = "release"
+lto = "thin"

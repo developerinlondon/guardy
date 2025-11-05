@@ -19,13 +19,13 @@ hooks:
 
       # Format Rust code and remove trailing whitespace
       format-rust:
-        run: cargo fmt --all
+        run: moon run --affected :format
         glob: "*.rs"
         priority: 1
 
       # Run clippy for linting
       clippy-check:
-        run: cargo clippy -- -D warnings
+        run: moon run --affected :lint
         glob: "*.rs"
         priority: 2
 
@@ -42,14 +42,14 @@ hooks:
     commands:
       # Run tests before push
       test-all:
-        run: cargo test
-        root: "./crates/guardy"
+        run: moon run --affected :test
+        glob: "*.rs"
         priority: 1
 
       # Check documentation
       doc-check:
-        run: cargo doc --no-deps
-        root: "./crates/guardy"
+        run: moon run --affected :doc
+        glob: "*.rs"
         priority: 2
         
   post_checkout:

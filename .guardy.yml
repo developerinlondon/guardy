@@ -32,7 +32,7 @@ hooks:
 
       # Fix whitespace issues using Moon task
       whitespace-fix:
-        run: moon run --affected :whitespace-fix
+        run: mise exec -- moon run --affected :whitespace-fix
         glob: "*.{rs,toml,yml,yaml,md,txt,json}"
         stage_fixed: true
         skip: ["merge", "rebase"]
@@ -40,14 +40,14 @@ hooks:
 
       # Rust formatting using Moon tasks
       rust-format:
-        run: moon run --affected :format
+        run: mise exec -- moon run --affected :format
         glob: "*.rs"
         stage_fixed: true
         priority: 3
 
       # Rust linting
       rust-lint:
-        run: moon run --affected :lint
+        run: mise exec -- moon run --affected :lint
         glob: "*.rs"
         priority: 4
 
@@ -107,7 +107,7 @@ hooks:
       check-clean-and-sync:
         run: |
           # Run affected checks to ensure Cargo.lock is up to date
-          moon run --affected :check
+          mise exec -- moon run --affected :check
           # Then check for any uncommitted changes (including updated lock files)
           if output="$(git status --porcelain)" && [ -n "$output" ]; then
             echo "✗ Repository has uncommitted changes. Please commit them before pushing:"
@@ -118,25 +118,25 @@ hooks:
 
       # Ensure clean formatting using Moon
       rust-format-check:
-        run: moon run --affected :format-check
+        run: mise exec -- moon run --affected :format-check
         glob: "*.rs"
         priority: 2
 
       # Run tests for affected projects
       rust-test:
-        run: moon run --affected :test
+        run: mise exec -- moon run --affected :test
         glob: "*.rs"
         priority: 3
 
       # Check documentation
       doc-check:
-        run: moon run --affected :doc
+        run: mise exec -- moon run --affected :doc
         glob: "*.rs"
         priority: 4
 
       # Check for outdated dependencies
       rust-outdated:
-        run: moon run --affected :outdated
+        run: mise exec -- moon run --affected :outdated
         glob: "*.rs"
         priority: 5
 

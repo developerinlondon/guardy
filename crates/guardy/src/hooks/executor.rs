@@ -277,7 +277,7 @@ impl HookExecutor {
     }
 
     /// Execute a single executable with precomputed files for efficiency
-    async fn run(exec: &Executable, precomputed_files: &PrecomputedFiles) -> Result<()> {
+    async fn run(exec: &Executable, precomputed_files: &PrecomputedFiles) -> CommandResult {
         let start = std::time::Instant::now();
         tracing::trace!(
             "▶️ Executing: {} ({})",
@@ -291,35 +291,61 @@ impl HookExecutor {
 
         let result = match &exec.exec_type {
             ExecutableType::Builtin(builtin) => {
-                HookExecutor::run_builtin(builtin, &exec.hook_name, &exec.args).await
+                let builtin_result =
+                    HookExecutor::run_builtin(builtin, &exec.hook_name, &exec.args).await;
+                CommandResult {
+                    name: exec.name.clone(),
+                    success: builtin_result.is_ok(),
+                    skipped: false,
+                    duration: start.elapsed(),
+                }
             }
             ExecutableType::Command => {
-                let cmd = exec
-                    .command
-                    .as_ref()
-                    .ok_or_else(|| anyhow!("Missing command"))?;
-                let cmd_result = HookExecutor::run_command(
+                let cmd = match exec.command.as_ref() {
+                    Some(cmd) => cmd,
+                    None => {
+                        return CommandResult {
+                            name: exec.name.clone(),
+                            success: false,
+                            skipped: false,
+                            duration: start.elapsed(),
+                        };
+                    }
+                };
+                HookExecutor::run_command(
                     &exec.name,
                     cmd,
                     &exec.hook_name,
                     &exec.file_cache,
                     precomputed_files,
                 )
-                .await;
-                // Store result for summary (we'll collect these)
-                if cmd_result.success {
-                    Ok(())
-                } else {
-                    Err(anyhow!("failed"))
-                }
+                .await
             }
             ExecutableType::Script => {
-                let script = exec
-                    .script
-                    .as_ref()
-                    .ok_or_else(|| anyhow!("Missing script"))?;
-                HookExecutor::run_script(&exec.name, script, &exec.hook_name, precomputed_files)
-                    .await
+                let script = match exec.script.as_ref() {
+                    Some(script) => script,
+                    None => {
+                        return CommandResult {
+                            name: exec.name.clone(),
+                            success: false,
+                            skipped: false,
+                            duration: start.elapsed(),
+                        };
+                    }
+                };
+                let script_result = HookExecutor::run_script(
+                    &exec.name,
+                    script,
+                    &exec.hook_name,
+                    precomputed_files,
+                )
+                .await;
+                CommandResult {
+                    name: exec.name.clone(),
+                    success: script_result.is_ok(),
+                    skipped: false,
+                    duration: start.elapsed(),
+                }
             }
         };
 
@@ -344,6 +370,7 @@ impl HookExecutor {
 
         for exec in &group {
             if let Some(cmd) = &exec.command {
+                // Check for file placeholders in command
                 if cmd.run.contains("{staged_files}") {
                     needs_staged_files = true;
                 }
@@ -352,6 +379,24 @@ impl HookExecutor {
                 }
                 if cmd.run.contains("{push_files}") {
                     needs_push_files = true;
+                }
+
+                // Check for glob patterns that need file filtering
+                // Determine what file list they would need based on hook type
+                if !cmd.glob.is_empty() {
+                    match exec.hook_name.as_str() {
+                        "pre-commit" | "commit-msg" => {
+                            needs_staged_files = true;
+                        }
+                        "pre-push" => {
+                            needs_push_files = true;
+                        }
+                        _ => {
+                            if cmd.all_files {
+                                needs_all_files = true;
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -400,22 +445,13 @@ impl HookExecutor {
         let mut handles = Vec::new();
 
         for exec in group {
-            let exec_name = exec.name.clone();
             let results = results.clone();
             let precomputed_files = precomputed_files.clone();
             let permit = semaphore.clone().acquire_owned().await?;
 
             let handle = tokio::spawn(async move {
-                let start_time = std::time::Instant::now();
-                let result = HookExecutor::run(&exec, &precomputed_files).await;
+                let cmd_result = HookExecutor::run(&exec, &precomputed_files).await;
                 drop(permit);
-
-                let cmd_result = CommandResult {
-                    name: exec_name,
-                    success: result.is_ok(),
-                    skipped: false,
-                    duration: start_time.elapsed(),
-                };
 
                 let mut res = results.lock().await;
                 res.push(cmd_result);
@@ -690,6 +726,28 @@ impl HookExecutor {
             Vec::new()
         };
 
+        // Skip command if glob patterns or file placeholders are specified but no files matched
+        let has_file_requirement = !cmd.glob.is_empty()
+            || cmd.run.contains("{staged_files}")
+            || cmd.run.contains("{files}");
+
+        if has_file_requirement && filtered_files.is_empty() {
+            use supercli::starbase_styles::color::owo::OwoColorize;
+            println!(
+                "{}  {} {} {}",
+                "┃".cyan(),
+                description.cyan(),
+                "○".dimmed(),
+                "(skipped)".dimmed()
+            );
+            return CommandResult {
+                name: description,
+                success: true,
+                skipped: true,
+                duration: cmd_start.elapsed(),
+            };
+        }
+
         // Build command with file substitution
         let subst_start = std::time::Instant::now();
         let command_str = match HookExecutor::substitute_placeholders(
@@ -764,9 +822,9 @@ impl HookExecutor {
 
         // Show status indicator based on exit code
         if status.success() {
-            println!(" {}", "✔".bright_green());
+            println!(" {} {}", "✔".bright_green(), "(passed)".bright_green());
         } else {
-            println!(" {}", "✗".bright_red());
+            println!(" {} {}", "✗".bright_red(), "(failed)".bright_red());
         }
 
         let success = status.success();
@@ -896,23 +954,22 @@ impl HookExecutor {
         // Print results
         for result in results {
             let duration_secs = result.duration.as_secs_f64();
-            if result.success {
-                if result.skipped {
-                    println!(
-                        "🛡️  {} {}",
-                        result.name.dimmed(),
-                        format!("({:.2} seconds)", duration_secs).dimmed()
-                    );
-                } else {
-                    println!(
-                        "✔️  {} {}",
-                        result.name.green(),
-                        format!("({:.2} seconds)", duration_secs).dimmed()
-                    );
-                }
+            if result.skipped {
+                println!(
+                    "○  {} {} {}",
+                    result.name.dimmed(),
+                    "(skipped)".dimmed(),
+                    format!("({:.2} seconds)", duration_secs).dimmed()
+                );
+            } else if result.success {
+                println!(
+                    "✔  {} {}",
+                    result.name.green(),
+                    format!("({:.2} seconds)", duration_secs).dimmed()
+                );
             } else {
                 println!(
-                    "🛡️  {} {}",
+                    "✗  {} {}",
                     result.name.red(),
                     format!("({:.2} seconds)", duration_secs).dimmed()
                 );

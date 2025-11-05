@@ -19,13 +19,13 @@ hooks:
 
       # Format Rust code and remove trailing whitespace
       format-rust:
-        run: moon run --affected :format
+        run: mise exec -- moon run --affected :format
         glob: "*.rs"
         priority: 1
 
       # Run clippy for linting
       clippy-check:
-        run: moon run --affected :lint
+        run: mise exec -- moon run --affected :lint
         glob: "*.rs"
         priority: 2
 
@@ -42,13 +42,13 @@ hooks:
     commands:
       # Run tests before push
       test-all:
-        run: moon run --affected :test
+        run: mise exec -- moon run --affected :test
         glob: "*.rs"
         priority: 1
 
       # Check documentation
       doc-check:
-        run: moon run --affected :doc
+        run: mise exec -- moon run --affected :doc
         glob: "*.rs"
         priority: 2
 

@@ -44,7 +44,8 @@ pub async fn hooks_status_at(repo_path: Option<&std::path::Path>) -> Result<()> 
 
     // Show hooks configuration from global CONFIG
     let hooks_config = &CONFIG.hooks;
-    styled!("{} Hooks configuration", ("📋", "info_symbol"));
+    styled!("");
+    styled!("{} {}:", ("📋", "info_symbol"), ("Settings", "branch"));
     styled!(
         "  Skip all: {}",
         (hooks_config.skip_all.to_string(), "property")
@@ -115,7 +116,8 @@ pub async fn hooks_status_at(repo_path: Option<&std::path::Path>) -> Result<()> 
 
     // Show hook configuration details for each installed hook
     if installed_count > 0 {
-        styled!("{} Hook configurations", ("⚙️", "info_symbol"));
+        styled!("");
+        styled!("{} {}:", ("⚙️ ", "info_symbol"), ("Hooks", "branch"));
         let verbose = CONFIG.general.verbose;
 
         // Show pre-commit configuration

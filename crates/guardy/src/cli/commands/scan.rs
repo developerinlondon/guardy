@@ -7,10 +7,7 @@ use serde::Serialize;
 use crate::{
     cli::output,
     config::CONFIG,
-    scan::{
-        Scanner,
-        types::ScanMode,
-    },
+    scan::{Scanner, types::ScanMode},
     shared::time::format_time,
 };
 
@@ -181,7 +178,14 @@ pub async fn execute(args: ScanArgs, verbose_level: u8) -> Result<()> {
     // Handle different output formats
     match args.format {
         OutputFormat::Text => {
-            print_text_summary(total_files, total_skipped, total_matches, processing_errors, elapsed, &args)?;
+            print_text_summary(
+                total_files,
+                total_skipped,
+                total_matches,
+                processing_errors,
+                elapsed,
+                &args,
+            )?;
         }
         OutputFormat::Json => {
             println!(
@@ -242,7 +246,10 @@ fn print_text_summary(
                 output::styled!("  Files skipped: {}", (total_skipped.to_string(), "symbol"));
             }
             if processing_errors > 0 {
-                output::styled!("  Processing errors: {}", (processing_errors.to_string(), "error"));
+                output::styled!(
+                    "  Processing errors: {}",
+                    (processing_errors.to_string(), "error")
+                );
             }
             output::styled!("  Secrets found: {}", ("0", "symbol"));
             output::styled!("  Scan time: {}", (format_time(elapsed), "symbol"));
@@ -287,12 +294,12 @@ fn print_text_summary(
             output::styled!("  Files skipped: {}", (total_skipped.to_string(), "symbol"));
         }
         if processing_errors > 0 {
-            output::styled!("  Processing errors: {}", (processing_errors.to_string(), "error"));
+            output::styled!(
+                "  Processing errors: {}",
+                (processing_errors.to_string(), "error")
+            );
         }
-        output::styled!(
-            "  Secrets found: {}",
-            (total_matches.to_string(), "error")
-        );
+        output::styled!("  Secrets found: {}", (total_matches.to_string(), "error"));
         output::styled!("  Scan time: {}", (format_time(elapsed), "symbol"));
     }
 

@@ -1,4 +1,4 @@
-use std::{process::Command, sync::Arc};
+use std::{process::Command, sync::Arc, time::Duration};
 
 use anyhow::{Context, Result, anyhow};
 
@@ -14,6 +14,14 @@ use crate::{
     hooks::conditions,
     scan::Scanner,
 };
+
+#[derive(Debug, Clone)]
+struct CommandResult {
+    name: String,
+    success: bool,
+    skipped: bool,
+    duration: Duration,
+}
 
 #[derive(Default)]
 pub struct HookExecutor;
@@ -67,7 +75,8 @@ impl HookExecutor {
             return Ok(());
         }
 
-        output::info!(&format!("Executing {hook_name} hook..."));
+        // Print banner
+        Self::print_banner(hook_name);
 
         // TRACE: Print hook configuration
         tracing::trace!(
@@ -132,8 +141,11 @@ impl HookExecutor {
         }
         tracing::trace!("⚡ Grouping time: {:?}", group_start.elapsed());
 
-        // Execute each priority group
+        // Execute each priority group and collect results
         let execution_start = std::time::Instant::now();
+        let mut all_results = Vec::new();
+        let mut has_failures = false;
+
         for (group_idx, group) in priority_groups.iter().enumerate() {
             if group.is_empty() {
                 continue;
@@ -155,14 +167,18 @@ impl HookExecutor {
                 max_concurrent,
                 group.len()
             );
-            self.execute_group(
-                group.clone(),
-                hook_name,
-                &file_cache,
-                max_concurrent,
-                group_idx,
-            )
-            .await?;
+            match self
+                .execute_group(group.clone(), &file_cache, max_concurrent, group_idx)
+                .await
+            {
+                Ok(results) => {
+                    all_results.extend(results);
+                }
+                Err(_) => {
+                    has_failures = true;
+                    // Continue to next group even if this one failed
+                }
+            }
             tracing::trace!(
                 "⚡ Group {} execution time: {:?}",
                 group_idx,
@@ -171,8 +187,14 @@ impl HookExecutor {
         }
         tracing::trace!("⚡ Total execution time: {:?}", execution_start.elapsed());
 
-        output::success!("Hook execution completed!");
+        // Print summary with results
+        Self::print_summary_with_results(total_start.elapsed(), &all_results);
         tracing::trace!("🏁 Total hook time: {:?}", total_start.elapsed());
+
+        if has_failures {
+            return Err(anyhow!("Hook failed"));
+        }
+
         Ok(())
     }
 
@@ -276,8 +298,20 @@ impl HookExecutor {
                     .command
                     .as_ref()
                     .ok_or_else(|| anyhow!("Missing command"))?;
-                HookExecutor::run_command(cmd, &exec.hook_name, &exec.file_cache, precomputed_files)
-                    .await
+                let cmd_result = HookExecutor::run_command(
+                    &exec.name,
+                    cmd,
+                    &exec.hook_name,
+                    &exec.file_cache,
+                    precomputed_files,
+                )
+                .await;
+                // Store result for summary (we'll collect these)
+                if cmd_result.success {
+                    Ok(())
+                } else {
+                    Err(anyhow!("failed"))
+                }
             }
             ExecutableType::Script => {
                 let script = exec
@@ -296,11 +330,10 @@ impl HookExecutor {
     async fn execute_group(
         &self,
         group: Vec<Executable>,
-        hook_name: &str,
         file_cache: &Arc<HookFileCache>,
         max_concurrent: usize,
         group_idx: usize,
-    ) -> Result<()> {
+    ) -> Result<Vec<CommandResult>> {
         use tokio::sync::Mutex;
 
         // Analyze what file types are actually needed by commands in this group
@@ -361,29 +394,31 @@ impl HookExecutor {
             precompute_start.elapsed()
         );
 
-        output::info!(&format!(
-            "Running {} {} commands with max {max_concurrent} concurrent",
-            group.len(),
-            hook_name
-        ));
-
-        let errors = Arc::new(Mutex::new(Vec::new()));
+        let results = Arc::new(Mutex::new(Vec::new()));
         let semaphore = Arc::new(tokio::sync::Semaphore::new(max_concurrent));
         let precomputed_files = Arc::new(precomputed_files);
         let mut handles = Vec::new();
 
         for exec in group {
-            let errors = errors.clone();
+            let exec_name = exec.name.clone();
+            let results = results.clone();
             let precomputed_files = precomputed_files.clone();
             let permit = semaphore.clone().acquire_owned().await?;
 
             let handle = tokio::spawn(async move {
+                let start_time = std::time::Instant::now();
                 let result = HookExecutor::run(&exec, &precomputed_files).await;
                 drop(permit);
-                if let Err(e) = result {
-                    let mut errs = errors.lock().await;
-                    errs.push(e);
-                }
+
+                let cmd_result = CommandResult {
+                    name: exec_name,
+                    success: result.is_ok(),
+                    skipped: false,
+                    duration: start_time.elapsed(),
+                };
+
+                let mut res = results.lock().await;
+                res.push(cmd_result);
             });
 
             handles.push(handle);
@@ -394,18 +429,16 @@ impl HookExecutor {
             handle.await?;
         }
 
-        // Check if there were any errors
-        let errs = errors.lock().await;
-        if !errs.is_empty() {
-            let error_msg = errs
-                .iter()
-                .map(|e| e.to_string())
-                .collect::<Vec<_>>()
-                .join("\n");
-            return Err(anyhow!("Parallel execution failed:\n{}", error_msg));
+        // Extract results
+        let results = results.lock().await.clone();
+
+        // Check if any failed
+        let has_failures = results.iter().any(|r| !r.success);
+        if has_failures {
+            return Err(anyhow!("Some commands failed"));
         }
 
-        Ok(())
+        Ok(results)
     }
 
     async fn run_script(
@@ -561,27 +594,40 @@ impl HookExecutor {
 
     /// Execute command using precomputed files to avoid redundant operations
     async fn run_command(
+        cmd_name: &str,
         cmd: &HookCommand,
         hook_name: &str,
         _file_cache: &Arc<HookFileCache>,
         precomputed_files: &PrecomputedFiles,
-    ) -> Result<()> {
+    ) -> CommandResult {
         let cmd_start = std::time::Instant::now();
 
+        // Use description if provided, otherwise use the command name from YAML
         let description = if !cmd.description.is_empty() {
             cmd.description.clone()
         } else {
-            cmd.run.clone()
+            cmd_name.to_string()
         };
 
-        output::info!(&description);
-
+        // Show command status - will be updated based on result
         // Determine file discovery method and use precomputed files when available
         let discovery_method = FileDiscoveryMethod::from_hook_command(cmd, hook_name);
 
         if discovery_method.should_skip() {
-            output::warning!("(skip) no files for inspection");
-            return Ok(());
+            use supercli::starbase_styles::color::owo::OwoColorize;
+            println!(
+                "{}  {} {} {}",
+                "│".cyan(),
+                description.cyan(),
+                "(skip)".dimmed(),
+                "no matching files".yellow()
+            );
+            return CommandResult {
+                name: description,
+                success: true,
+                skipped: true,
+                duration: cmd_start.elapsed(),
+            };
         }
 
         let files: Option<Arc<[String]>> = if discovery_method.needs_files() {
@@ -595,8 +641,18 @@ impl HookExecutor {
                     .or_else(|| precomputed_files.staged_files.clone()),
                 FileDiscoveryMethod::CustomCommand(files_cmd) => {
                     tracing::trace!("Executing custom files command: {}", files_cmd);
-                    let custom_files = HookExecutor::get_files_from_command(&files_cmd)?;
-                    Some(custom_files.into())
+                    match HookExecutor::get_files_from_command(&files_cmd) {
+                        Ok(custom_files) => Some(custom_files.into()),
+                        Err(e) => {
+                            tracing::error!("Failed to get files from command: {}", e);
+                            return CommandResult {
+                                name: description,
+                                success: false,
+                                skipped: false,
+                                duration: cmd_start.elapsed(),
+                            };
+                        }
+                    }
                 }
                 _ => None,
             }
@@ -616,21 +672,44 @@ impl HookExecutor {
                 file_types: &cmd.file_types,
             };
 
-            let filtered = apply_file_filters(&arc_files, filter_params)?;
-            tracing::trace!("After filtering: {} files", filtered.len());
-            filtered
+            match apply_file_filters(&arc_files, filter_params) {
+                Ok(filtered) => {
+                    tracing::trace!("After filtering: {} files", filtered.len());
+                    filtered
+                }
+                Err(e) => {
+                    tracing::error!("Failed to apply filters: {}", e);
+                    return CommandResult {
+                        name: description,
+                        success: false,
+                        skipped: false,
+                        duration: cmd_start.elapsed(),
+                    };
+                }
+            }
         } else {
             Vec::new()
         };
 
         // Build command with file substitution
         let subst_start = std::time::Instant::now();
-        let command_str = HookExecutor::substitute_placeholders(
+        let command_str = match HookExecutor::substitute_placeholders(
             &cmd.run,
             precomputed_files,
             &filtered_files,
             hook_name,
-        )?;
+        ) {
+            Ok(cmd_str) => cmd_str,
+            Err(e) => {
+                tracing::error!("Failed to substitute placeholders: {}", e);
+                return CommandResult {
+                    name: description,
+                    success: false,
+                    skipped: false,
+                    duration: cmd_start.elapsed(),
+                };
+            }
+        };
         tracing::trace!(
             "⚡ Placeholder substitution time: {:?}",
             subst_start.elapsed()
@@ -650,35 +729,49 @@ impl HookExecutor {
 
         // Set environment variables with placeholder substitution
         for (key, value) in &cmd.env {
-            let substituted_value = HookExecutor::substitute_placeholders(
+            let substituted_value = match HookExecutor::substitute_placeholders(
                 value,
                 precomputed_files,
                 &filtered_files,
                 hook_name,
-            )?;
+            ) {
+                Ok(val) => val,
+                Err(e) => {
+                    tracing::error!("Failed to substitute env var placeholder: {}", e);
+                    return CommandResult {
+                        name: description,
+                        success: false,
+                        skipped: false,
+                        duration: cmd_start.elapsed(),
+                    };
+                }
+            };
             command.env(key, substituted_value);
         }
 
-        let output = command.output()?;
+        // Show command execution indicator before running (lefthook style)
+        use supercli::starbase_styles::color::owo::OwoColorize;
+        println!("{}  {} {}", "┃".cyan(), description.cyan(), "❯".dimmed());
+        println!(); // Empty line before output
+
+        // Stream output in real-time (like lefthook)
+        let status = command.status().unwrap_or_else(|e| {
+            tracing::error!("Failed to execute command: {}", e);
+            std::process::ExitStatus::default()
+        });
         tracing::trace!("⚡ Command execution time: {:?}", exec_start.elapsed());
 
-        if output.status.success() {
-            let stdout = String::from_utf8_lossy(&output.stdout);
-            if !stdout.trim().is_empty() {
-                println!("{}", stdout.trim());
-            }
-            output::success!(&format!("✓ {description}"));
-        } else {
-            let stderr = String::from_utf8_lossy(&output.stderr);
-            output::error!(&format!("✗ {description}"));
-            if !stderr.trim().is_empty() {
-                eprintln!("{}", stderr.trim());
-            }
-            return Err(anyhow!("Command failed with exit code: {}", output.status));
-        }
+        println!(); // Empty line after output
 
+        let success = status.success();
         tracing::trace!("⚡ Total command time: {:?}", cmd_start.elapsed());
-        Ok(())
+
+        CommandResult {
+            name: description,
+            success,
+            skipped: false,
+            duration: cmd_start.elapsed(),
+        }
     }
 
     /// Substitute placeholders using precomputed files (optimized for parallel execution)
@@ -760,6 +853,65 @@ impl HookExecutor {
 
         tracing::trace!("Files command returned {} files", files.len());
         Ok(files)
+    }
+
+    fn print_banner(hook_name: &str) {
+        use console::measure_text_width;
+        use supercli::starbase_styles::color::owo::OwoColorize;
+
+        // "🛡️  guardy hook: pre-push" with styling
+        let formatted_text = format!(
+            " 🛡️  {} hook: {} ",
+            "guardy".cyan(),
+            hook_name.yellow().bold()
+        );
+
+        // Calculate width by stripping ANSI codes (like lipgloss does)
+        let text_width = measure_text_width(&formatted_text);
+        let border = "─".repeat(text_width - 1);
+
+        // Print with dimmed box borders, but not dimmed content
+        println!("{}{}{}", "╭".dimmed(), border.dimmed(), "╮".dimmed());
+        println!("{}{}{}", "│".dimmed(), formatted_text, "│".dimmed());
+        println!("{}{}{}", "╰".dimmed(), border.dimmed(), "╯".dimmed());
+    }
+
+    /// Print summary at the end
+    fn print_summary_with_results(duration: std::time::Duration, results: &[CommandResult]) {
+        use supercli::starbase_styles::color::owo::OwoColorize;
+        let secs = duration.as_secs_f64();
+        println!("  {}", "─".repeat(35).dimmed());
+        println!(
+            "{} {}",
+            "summary:".cyan(),
+            format!("(done in {:.2} seconds)", secs).dimmed()
+        );
+
+        // Print results
+        for result in results {
+            let duration_secs = result.duration.as_secs_f64();
+            if result.success {
+                if result.skipped {
+                    println!(
+                        "🛡️  {} {}",
+                        result.name.dimmed(),
+                        format!("({:.2} seconds)", duration_secs).dimmed()
+                    );
+                } else {
+                    println!(
+                        "✔️  {} {}",
+                        result.name.green(),
+                        format!("({:.2} seconds)", duration_secs).dimmed()
+                    );
+                }
+            } else {
+                println!(
+                    "🛡️  {} {}",
+                    result.name.red(),
+                    format!("({:.2} seconds)", duration_secs).dimmed()
+                );
+            }
+        }
     }
 }
 

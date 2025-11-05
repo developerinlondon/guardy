@@ -72,7 +72,13 @@ pub async fn execute(args: HooksArgs) -> Result<()> {
         Some(HooksCommands::Run { hook, args }) => {
             use crate::hooks::HookExecutor;
             let executor = HookExecutor::new();
-            executor.execute(&hook, &args).await
+            match executor.execute(&hook, &args).await {
+                Ok(()) => Ok(()),
+                Err(_) => {
+                    // Hook already printed error details, just exit with error code
+                    std::process::exit(1);
+                }
+            }
         }
         Some(HooksCommands::Status) => crate::hooks::status::hooks_status().await,
         Some(HooksCommands::Dump { format, lefthook }) => {

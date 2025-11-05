@@ -4,6 +4,41 @@ use serde::{Deserialize, Serialize};
 
 use crate::config_build;
 
+// Custom deserializer to accept both string and array for glob field
+fn deserialize_string_or_vec<'de, D>(deserializer: D) -> Result<Arc<Vec<String>>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    use serde::de::{self, Deserialize};
+
+    struct StringOrVec;
+
+    impl<'de> serde::de::Visitor<'de> for StringOrVec {
+        type Value = Arc<Vec<String>>;
+
+        fn expecting(&self, formatter: &mut std::fmt::Formatter) -> std::fmt::Result {
+            formatter.write_str("string or array of strings")
+        }
+
+        fn visit_str<E>(self, value: &str) -> Result<Self::Value, E>
+        where
+            E: de::Error,
+        {
+            Ok(Arc::new(vec![value.to_string()]))
+        }
+
+        fn visit_seq<A>(self, seq: A) -> Result<Self::Value, A::Error>
+        where
+            A: de::SeqAccess<'de>,
+        {
+            let vec = Vec::<String>::deserialize(de::value::SeqAccessDeserializer::new(seq))?;
+            Ok(Arc::new(vec))
+        }
+    }
+
+    deserializer.deserialize_any(StringOrVec)
+}
+
 // Complete hooks configuration with runtime settings + file-loaded hook definitions
 config_build! {
     HooksConfig<crate::cli::commands::hooks::HooksArgs> {
@@ -60,6 +95,7 @@ config_build! {
 
 // Lefthook-style hook definitions loaded from file
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(rename_all = "kebab-case")]
 pub struct HookDefinition {
     /// Run commands in parallel for this hook
     #[serde(default)]
@@ -83,6 +119,7 @@ pub struct HookDefinition {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(rename_all = "kebab-case")]
 pub struct HookCommand {
     /// The command to run
     pub run: String,
@@ -100,7 +137,7 @@ pub struct HookCommand {
     pub all_files: bool,
 
     /// File glob patterns to match
-    #[serde(default)]
+    #[serde(default, deserialize_with = "deserialize_string_or_vec")]
     pub glob: Arc<Vec<String>>,
 
     /// File types to include

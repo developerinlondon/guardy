@@ -31,7 +31,7 @@ hooks:
 
       # Security scan for secrets
       secret-scan:
-        run: guardy scan --show true
+        run: guardy scan --show true {staged_files}
         priority: 3
 
   commit-msg:
@@ -51,8 +51,8 @@ hooks:
         run: moon run --affected :doc
         glob: "*.rs"
         priority: 2
-        
-  post_checkout:
+
+  post-checkout:
     commands:
       # Clean build artifacts after branch switch
       clean-artifacts:

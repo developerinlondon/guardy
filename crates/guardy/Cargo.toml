@@ -42,6 +42,8 @@ syntect = "5.2.0"
 two-face = "0.4.3"
 is-terminal = "0.4.12"
 supercli = { version = "0.1.1", features = ["clap"] }
+unicode-width = "0.2"
+console = "0.15"
 which = "8.0.0"
 uuid = { version = "1.17.0", features = ["v4"] }
 

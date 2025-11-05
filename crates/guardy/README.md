@@ -157,7 +157,70 @@ guardy sync
 
 ## Configuration
 
-Guardy supports multiple configuration formats (YAML, TOML, JSON):
+Guardy supports multiple configuration formats (YAML, TOML, JSON) with automatic discovery and merging.
+
+### Configuration File Discovery
+
+Guardy automatically searches for configuration files in the following locations (highest to lowest priority):
+
+1. **Current directory**: `./.guardy.{json,yaml,yml,toml}` or `./guardy.{json,yaml,yml,toml}`
+2. **Parent directories**: Searches up to git root or filesystem root
+3. **User config**: `~/.config/.guardy.{json,yaml,yml,toml}` or `~/.config/guardy.{json,yaml,yml,toml}`
+4. **System config**: `/etc/.guardy.{json,yaml,yml,toml}` or `/etc/guardy.{json,yaml,yml,toml}`
+
+**Priority Rules:**
+- Dot-prefixed files (`.guardy.*`) take priority over non-prefixed files (`guardy.*`)
+- JSON format takes priority over YAML, which takes priority over TOML
+- Closer directories (current dir) override farther ones (system config)
+
+**Automatic Merging:**
+Guardy automatically merges all discovered config files with higher priority configs overriding lower priority ones. This allows you to:
+- Set organization-wide defaults in `/etc/.guardy.yaml`
+- Override with personal preferences in `~/.config/.guardy.yaml`
+- Customize per-project in `./.guardy.yaml`
+
+**Example Merge Behavior:**
+
+If you have:
+```yaml
+# /etc/guardy.yaml (lowest priority)
+hooks:
+  pre-commit:
+    parallel: false
+    commands:
+      format-rust:
+        run: cargo fmt
+```
+
+```yaml
+# ~/.config/.guardy.yaml (medium priority)
+hooks:
+  pre-commit:
+    parallel: true  # Overrides system config
+```
+
+```yaml
+# ./.guardy.yaml (highest priority)
+hooks:
+  pre-commit:
+    commands:
+      format-rust:
+        run: mise exec -- moon run :format  # Overrides system config
+      clippy-check:  # Adds new command
+        run: cargo clippy
+```
+
+The final merged configuration will be:
+```yaml
+hooks:
+  pre-commit:
+    parallel: true  # From user config
+    commands:
+      format-rust:
+        run: mise exec -- moon run :format  # From project config
+      clippy-check:  # From project config
+        run: cargo clippy
+```
 
 ### Basic Configuration (guardy.yaml)
 

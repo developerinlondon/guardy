@@ -609,7 +609,6 @@ impl HookExecutor {
             cmd_name.to_string()
         };
 
-        // Show command status - will be updated based on result
         // Determine file discovery method and use precomputed files when available
         let discovery_method = FileDiscoveryMethod::from_hook_command(cmd, hook_name);
 
@@ -749,19 +748,26 @@ impl HookExecutor {
             command.env(key, substituted_value);
         }
 
-        // Show command execution indicator before running (lefthook style)
+        // Show command execution indicator before running
         use supercli::starbase_styles::color::owo::OwoColorize;
-        println!("{}  {} {}", "┃".cyan(), description.cyan(), "❯".dimmed());
-        println!(); // Empty line before output
+        print!("{}  {} {}", "┃".cyan(), description.cyan(), "❯".dimmed());
 
-        // Stream output in real-time (like lefthook)
+        use std::io::{self, Write};
+        io::stdout().flush().unwrap();
+
+        // Stream output in real-time
         let status = command.status().unwrap_or_else(|e| {
             tracing::error!("Failed to execute command: {}", e);
             std::process::ExitStatus::default()
         });
         tracing::trace!("⚡ Command execution time: {:?}", exec_start.elapsed());
 
-        println!(); // Empty line after output
+        // Show status indicator based on exit code
+        if status.success() {
+            println!(" {}", "✔".bright_green());
+        } else {
+            println!(" {}", "✗".bright_red());
+        }
 
         let success = status.success();
         tracing::trace!("⚡ Total command time: {:?}", cmd_start.elapsed());

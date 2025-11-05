@@ -82,7 +82,7 @@ pub async fn execute(_args: StatusArgs) -> Result<()> {
         if hook_path.exists() {
             // Check if it's a guardy hook
             if let Ok(content) = std::fs::read_to_string(&hook_path) {
-                if content.contains("guardy run") {
+                if content.contains("guardy hooks run") || content.contains("# Guardy hook") {
                     installed_hooks.push(*hook_name);
                 } else {
                     styled!(

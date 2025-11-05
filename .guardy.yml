@@ -1,0 +1,152 @@
+# Guardy hook configuration for the SuperConfig monorepo
+# Fast git hooks using Moon build system with conditional execution
+
+hooks:
+  parallel: true
+
+  pre-commit:
+    parallel: true
+    commands:
+      # Prevent direct commits to main branch
+      protect-main:
+        run: |
+          branch=$(git symbolic-ref --short HEAD)
+          if [ "$branch" = "main" ]; then
+            echo "❌ Direct commits to main branch are not allowed!"
+            echo "   Please create a feature branch and submit a PR/MR."
+            echo "   Example: git checkout -b feat/your-feature"
+            exit 1
+          fi
+        priority: 0
+
+      # Validate git-crypt encryption
+      git-crypt-check:
+        run: |
+          if git-crypt status -e | grep -E 'not encrypted'; then
+            echo "✗ Found unencrypted files that should be encrypted:"
+            git-crypt status -e
+            exit 1
+          fi
+        skip: ["merge", "rebase"]
+        priority: 1
+
+      # Fix whitespace issues using Moon task
+      whitespace-fix:
+        run: moon run --affected :whitespace-fix
+        glob: "*.{rs,toml,yml,yaml,md,txt,json}"
+        stage_fixed: true
+        skip: ["merge", "rebase"]
+        priority: 2
+
+      # Rust formatting using Moon tasks
+      rust-format:
+        run: moon run --affected :format
+        glob: "*.rs"
+        stage_fixed: true
+        priority: 3
+
+      # Rust linting
+      rust-lint:
+        run: moon run --affected :lint
+        glob: "*.rs"
+        priority: 4
+
+      # Python formatting - only changed files
+      python-fmt:
+        run: python -m black {staged_files}
+        glob: "*.py"
+        exclude: ["crates-archive/**/*"]
+        stage_fixed: true
+        skip: ["merge", "rebase"]
+        priority: 5
+
+      # Python linting - only changed files
+      python-lint:
+        run: python -m ruff check {staged_files}
+        glob: "*.py"
+        exclude: ["crates-archive/**/*"]
+        skip: ["merge", "rebase"]
+        priority: 6
+
+      # Node.js/JavaScript formatting - only changed files
+      js-fmt:
+        run: npx prettier --write {staged_files}
+        glob: "*.{js,jsx,ts,tsx,json}"
+        stage_fixed: true
+        skip: ["merge", "rebase"]
+        priority: 7
+
+      # Comprehensive formatting with dprint (Rust-based, fast)
+      dprint-fmt:
+        run: dprint fmt {staged_files} --allow-no-files
+        glob: "*.{md,yml,yaml,json,toml}"
+        stage_fixed: true
+        skip: ["merge", "rebase"]
+        priority: 8
+
+      # YAML formatting for CI configs
+      yaml-fmt:
+        run: dprint fmt {staged_files} --allow-no-files
+        glob: "*.{yml,yaml}"
+        stage_fixed: true
+        skip: ["merge", "rebase"]
+        priority: 9
+
+      # Security scan for secrets
+      secret-scan:
+        run: guardy scan --show true {staged_files}
+        priority: 10
+
+  commit-msg:
+    builtin: ["validate_commit_msg"]
+
+  pre-push:
+    parallel: true
+    commands:
+      # Ensure repo is clean and Cargo.lock is in sync
+      check-clean-and-sync:
+        run: |
+          # Run affected checks to ensure Cargo.lock is up to date
+          moon run --affected :check
+          # Then check for any uncommitted changes (including updated lock files)
+          if output="$(git status --porcelain)" && [ -n "$output" ]; then
+            echo "✗ Repository has uncommitted changes. Please commit them before pushing:"
+            echo "$output"
+            exit 1
+          fi
+        priority: 1
+
+      # Ensure clean formatting using Moon
+      rust-format-check:
+        run: moon run --affected :format-check
+        glob: "*.rs"
+        priority: 2
+
+      # Run tests for affected projects
+      rust-test:
+        run: moon run --affected :test
+        glob: "*.rs"
+        priority: 3
+
+      # Check documentation
+      doc-check:
+        run: moon run --affected :doc
+        glob: "*.rs"
+        priority: 4
+
+      # Check for outdated dependencies
+      rust-outdated:
+        run: moon run --affected :outdated
+        glob: "*.rs"
+        priority: 5
+
+  post-checkout:
+    commands:
+      # Clean build artifacts after branch switch
+      clean-artifacts:
+        run: |
+          if [ "$3" = "1" ]; then
+            echo "Branch switched, cleaning build artifacts..."
+            cargo clean
+          fi
+        description: "Clean build artifacts after branch switch"

@@ -116,6 +116,7 @@ pub async fn hooks_status_at(repo_path: Option<&std::path::Path>) -> Result<()> 
     // Show hook configuration details for each installed hook
     if installed_count > 0 {
         styled!("{} Hook configurations", ("⚙️", "info_symbol"));
+        let verbose = CONFIG.general.verbose;
 
         // Show pre-commit configuration
         if hook_status.get("pre-commit") == Some(&"installed") {
@@ -126,16 +127,26 @@ pub async fn hooks_status_at(repo_path: Option<&std::path::Path>) -> Result<()> 
                 "    Parallel: {}",
                 (pre_commit.parallel.to_string(), "property")
             );
-            styled!(
-                "    Commands: {}",
-                (pre_commit.commands.len().to_string(), "number")
-            );
 
-            for (name, command) in &pre_commit.commands {
+            if verbose > 0 {
+                // Verbose: Show count and full command details
                 styled!(
-                    "      {}: {}",
-                    (name, "property"),
-                    (&command.run, "command")
+                    "    Commands: {}",
+                    (pre_commit.commands.len().to_string(), "number")
+                );
+                for (name, command) in &pre_commit.commands {
+                    styled!(
+                        "      {}: {}",
+                        (name, "property"),
+                        (&command.run, "command")
+                    );
+                }
+            } else {
+                // Default: Show command names only
+                let command_names: Vec<&str> = pre_commit.commands.keys().map(|s| s.as_str()).collect();
+                styled!(
+                    "    Commands: {}",
+                    (command_names.join(", "), "property")
                 );
             }
         }
@@ -145,16 +156,92 @@ pub async fn hooks_status_at(repo_path: Option<&std::path::Path>) -> Result<()> 
             let commit_msg = &hooks_config.commit_msg;
             styled!("  commit-msg:");
             styled!("    Skip: {}", (commit_msg.skip.to_string(), "property"));
+
+            if verbose > 0 {
+                // Verbose: Show count and full command details
+                styled!(
+                    "    Commands: {}",
+                    (commit_msg.commands.len().to_string(), "number")
+                );
+                for (name, command) in &commit_msg.commands {
+                    styled!(
+                        "      {}: {}",
+                        (name, "property"),
+                        (&command.run, "command")
+                    );
+                }
+            } else {
+                // Default: Show command names only
+                let command_names: Vec<&str> = commit_msg.commands.keys().map(|s| s.as_str()).collect();
+                if command_names.is_empty() {
+                    styled!("    Commands: (builtin only)", ("property", "property"));
+                } else {
+                    styled!(
+                        "    Commands: {}",
+                        (command_names.join(", "), "property")
+                    );
+                }
+            }
+        }
+
+        // Show pre-push configuration
+        if hook_status.get("pre-push") == Some(&"installed") {
+            let pre_push = &hooks_config.pre_push;
+            styled!("  pre-push:");
+            styled!("    Skip: {}", (pre_push.skip.to_string(), "property"));
             styled!(
-                "    Commands: {}",
-                (commit_msg.commands.len().to_string(), "number")
+                "    Parallel: {}",
+                (pre_push.parallel.to_string(), "property")
             );
 
-            for (name, command) in &commit_msg.commands {
+            if verbose > 0 {
+                // Verbose: Show count and full command details
                 styled!(
-                    "      {}: {}",
-                    (name, "property"),
-                    (&command.run, "command")
+                    "    Commands: {}",
+                    (pre_push.commands.len().to_string(), "number")
+                );
+                for (name, command) in &pre_push.commands {
+                    styled!(
+                        "      {}: {}",
+                        (name, "property"),
+                        (&command.run, "command")
+                    );
+                }
+            } else {
+                // Default: Show command names only
+                let command_names: Vec<&str> = pre_push.commands.keys().map(|s| s.as_str()).collect();
+                styled!(
+                    "    Commands: {}",
+                    (command_names.join(", "), "property")
+                );
+            }
+        }
+
+        // Show post-checkout configuration
+        if hook_status.get("post-checkout") == Some(&"installed") {
+            let post_checkout = &hooks_config.post_checkout;
+            styled!("  post-checkout:");
+            styled!("    Skip: {}", (post_checkout.skip.to_string(), "property"));
+
+            if verbose > 0 {
+                // Verbose: Show count and full command details
+                styled!(
+                    "    Commands: {}",
+                    (post_checkout.commands.len().to_string(), "number")
+                );
+                for (name, command) in &post_checkout.commands {
+                    styled!(
+                        "      {}: {}",
+                        (name, "property"),
+                        (&command.run, "command")
+                    );
+                }
+            } else {
+                // Default: Show command names only
+                let command_names: Vec<&str> = post_checkout.commands.keys().map(|s| s.as_str()).collect();
+                styled!(
+                    "    Commands: {}",
+                    (command_names.join(", "), "property")
                 );
             }
         }

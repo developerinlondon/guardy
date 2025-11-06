@@ -101,11 +101,23 @@ echo "📡 Publishing to crates.io..."
 cd "crates/$PROJECT_NAME"
 cargo publish
 
-echo "🌐 Pushing tag to origin..."
+echo "🌐 Pushing tag to GitLab (origin)..."
 cd ../..
 git push origin "$PROJECT_NAME-v$VERSION"
+
+echo "🚀 Pushing tag to GitHub (triggers cargo-dist for binary builds)..."
+if git remote get-url github >/dev/null 2>&1; then
+    git push github "$PROJECT_NAME-v$VERSION"
+    echo "✅ Tag pushed to GitHub - cargo-dist will build binaries automatically"
+    echo "📊 Monitor progress: https://github.com/wizardsupreme/guardy/actions"
+else
+    echo "⚠️  GitHub remote not found - skipping binary distribution"
+    echo "   To enable binary distribution, add GitHub remote:"
+    echo "   git remote add github git@github.com:wizardsupreme/guardy.git"
+fi
 
 echo ""
 echo "✅ Successfully released $PROJECT_NAME v$VERSION"
 echo "🔗 Tag: $PROJECT_NAME-v$VERSION"
 echo "📦 Published to: https://crates.io/crates/$PROJECT_NAME"
+echo "🎯 GitHub Release: https://github.com/wizardsupreme/guardy/releases/tag/$PROJECT_NAME-v$VERSION"

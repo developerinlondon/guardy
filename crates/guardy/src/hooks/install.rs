@@ -80,6 +80,7 @@ pub async fn install_hooks_at(
     // Install each hook
     let mut installed_count = 0;
     let mut already_installed_count = 0;
+    let total_hooks = hooks_to_install.len();
 
     for hook_name in hooks_to_install {
         let hook_path = hooks_dir.join(&hook_name);
@@ -136,7 +137,7 @@ pub async fn install_hooks_at(
 
     if installed_count > 0 {
         success!("Hook installation completed!");
-    } else if already_installed_count > 0 {
+    } else if already_installed_count > 0 && already_installed_count == total_hooks {
         success!(&format!(
             "{} {}",
             "All hooks".yellow(),

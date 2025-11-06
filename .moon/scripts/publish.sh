@@ -69,9 +69,9 @@ echo "📦 Running pre-release checks..."
 
 # Run all checks
 moon run "$PROJECT_NAME:build-release"
-moon run "$PROJECT_NAME:test" 
-moon run "$PROJECT_NAME:clippy"
-moon run "$PROJECT_NAME:fmt-check"
+moon run "$PROJECT_NAME:test"
+moon run "$PROJECT_NAME:lint"
+moon run "$PROJECT_NAME:format-check"
 
 echo "🧪 Running dry run..."
 cd "crates/$PROJECT_NAME"

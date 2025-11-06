@@ -1,4 +1,4 @@
-use owo_colors::OwoColorize;
+use supercli::starbase_styles::color::owo::OwoColorize;
 
 fn main() {
     println!("\n🎨 Guardy Color Options Demo\n");

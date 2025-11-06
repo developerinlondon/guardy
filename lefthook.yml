@@ -110,10 +110,15 @@ pre-push:
           exit 1
         fi
 
-    # Optional: Run tests only for affected projects (comment out if too slow)
-    # rust-test:
-    #   glob: "*.rs"
-    #   run: mise exec -- moon run --affected :test
+    # Run tests for affected projects
+    rust-test:
+      glob: "*.rs"
+      run: mise exec -- moon run --affected :test
+
+    # Check documentation builds
+    doc-check:
+      glob: "*.rs"
+      run: mise exec -- moon run --affected :doc-check
 
     # Ensure clean formatting using Moon
     rust-format-check:

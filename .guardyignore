@@ -1,0 +1,14 @@
+# Guardy ignore patterns - hierarchical like .gitignore
+# Patterns are applied relative to the directory containing .guardyignore
+
+# Test fixtures that contain intentional secrets for testing
+**/tests/fixtures/**
+**/test/fixtures/**
+
+# Build artifacts that may contain false positives
+**/target/**
+**/node_modules/**
+**/dist/**
+
+# Claude Code plans and documentation (may contain example secrets)
+.claude/**

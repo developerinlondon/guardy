@@ -1,7 +1,3 @@
-use std::{process::Command, sync::Arc, time::Duration};
-
-use anyhow::{Context, Result, anyhow};
-
 use super::{
     cache::{HookFileCache, get_cached_git_repo},
     file_discovery::FileDiscoveryMethod,
@@ -14,7 +10,8 @@ use crate::{
     hooks::conditions,
     scan::Scanner,
 };
-
+use anyhow::{Context, Result, anyhow};
+use std::{process::Command, sync::Arc, time::Duration};
 #[derive(Debug, Clone)]
 struct CommandResult {
     name: String,
@@ -22,26 +19,20 @@ struct CommandResult {
     skipped: bool,
     duration: Duration,
 }
-
 #[derive(Default)]
 pub struct HookExecutor;
-
 impl HookExecutor {
     pub fn new() -> Self {
         Self
     }
-
     pub async fn execute(&self, hook_name: &str, args: &[String]) -> Result<()> {
         let total_start = std::time::Instant::now();
         tracing::trace!("🚀 Hook execution starting: {}", hook_name);
-
         use crate::config::CONFIG;
-
         // Access hooks config directly from CONFIG
         let config_start = std::time::Instant::now();
         let hooks_config = &CONFIG.hooks;
         tracing::trace!("⚡ Config access time: {:?}", config_start.elapsed());
-
         // TRACE: Check if config is being loaded
         tracing::trace!(
             "Hooks config loaded: skip_all={}, parallel={}",
@@ -52,13 +43,11 @@ impl HookExecutor {
             "Pre-commit commands: {}",
             hooks_config.pre_commit.commands.len()
         );
-
         // Check global skip
         if hooks_config.skip_all {
             output::info!("All hooks are skipped (skip_all=true)");
             return Ok(());
         }
-
         // Get the specific hook config based on hook name
         let hook = match hook_name {
             "pre-commit" => &hooks_config.pre_commit,
@@ -69,15 +58,12 @@ impl HookExecutor {
             "post-merge" => &hooks_config.post_merge,
             _ => return Err(anyhow!("Hook '{}' not found in configuration", hook_name)),
         };
-
         if hook.skip {
             output::info!(&format!("Hook '{hook_name}' is skipped"));
             return Ok(());
         }
-
         // Print banner
         Self::print_banner(hook_name);
-
         // TRACE: Print hook configuration
         tracing::trace!(
             "Hook configuration: commands={}, scripts={}",
@@ -87,20 +73,16 @@ impl HookExecutor {
         for (name, cmd) in &hook.commands {
             tracing::trace!("Command '{}': run='{}'", name, cmd.run);
         }
-
         // OPTIMIZATION: Use cached git repo and create lazy file cache
         let file_cache_start = std::time::Instant::now();
         let repo = get_cached_git_repo()?;
         let file_cache = Arc::new(HookFileCache::new(repo, hook_name));
-
         // Start parallel git precomputation (like lefthook) - now starts even earlier!
         file_cache.precompute();
-
         tracing::trace!(
             "⚡ File cache initialization time: {:?}",
             file_cache_start.elapsed()
         );
-
         // Collect all commands and scripts with their priorities
         let collect_start = std::time::Instant::now();
         let mut executables = self.collect_executables(hook, hook_name, args, &file_cache)?;
@@ -108,7 +90,6 @@ impl HookExecutor {
             "⚡ Executable collection time: {:?}",
             collect_start.elapsed()
         );
-
         // TRACE: Print collected executables
         tracing::trace!("Collected {} executables", executables.len());
         for exec in &executables {
@@ -119,17 +100,14 @@ impl HookExecutor {
                 exec.priority
             );
         }
-
         // Sort by priority (lower numbers run first)
         let sort_start = std::time::Instant::now();
         executables.sort_by_key(|e| e.priority);
         tracing::trace!("⚡ Sort time: {:?}", sort_start.elapsed());
-
         // Group by priority for parallel execution within priority groups
         let group_start = std::time::Instant::now();
         let mut priority_groups: Vec<Vec<Executable>> = Vec::new();
         let mut current_priority = None;
-
         for exec in executables {
             if current_priority != Some(exec.priority) {
                 priority_groups.push(Vec::new());
@@ -140,27 +118,22 @@ impl HookExecutor {
             }
         }
         tracing::trace!("⚡ Grouping time: {:?}", group_start.elapsed());
-
         // Execute each priority group and collect results
         let execution_start = std::time::Instant::now();
         let mut all_results = Vec::new();
         let mut has_failures = false;
-
         for (group_idx, group) in priority_groups.iter().enumerate() {
             if group.is_empty() {
                 continue;
             }
-
             let group_exec_start = std::time::Instant::now();
             // Use hook-level or global parallel setting
             let parallel = hook.parallel || hooks_config.parallel;
-
             let max_concurrent = if parallel && group.len() > 1 {
                 std::cmp::min(group.len(), system_profile::SYSTEM.recommended_cpu_workers)
             } else {
                 1 // Sequential execution = parallel with concurrency 1
             };
-
             tracing::trace!(
                 "🔀 Executing group {} with max {} concurrent ({} commands)",
                 group_idx,
@@ -186,18 +159,14 @@ impl HookExecutor {
             );
         }
         tracing::trace!("⚡ Total execution time: {:?}", execution_start.elapsed());
-
         // Print summary with results
         Self::print_summary_with_results(total_start.elapsed(), &all_results);
         tracing::trace!("🏁 Total hook time: {:?}", total_start.elapsed());
-
         if has_failures {
             return Err(anyhow!("Hook failed"));
         }
-
         Ok(())
     }
-
     fn collect_executables(
         &self,
         hook: &HookDefinition,
@@ -206,10 +175,8 @@ impl HookExecutor {
         file_cache: &Arc<HookFileCache>,
     ) -> Result<Vec<Executable>> {
         let mut executables = Vec::new();
-
         // Create a single ConditionEvaluator with the cached repo for efficiency
         let evaluator = conditions::ConditionEvaluator::with_repo(file_cache.repo.clone());
-
         // Collect builtin commands from the builtin field
         for (idx, builtin_name) in hook.builtin.iter().enumerate() {
             executables.push(Executable {
@@ -223,7 +190,6 @@ impl HookExecutor {
                 file_cache: file_cache.clone(),
             });
         }
-
         // Collect commands
         for (name, cmd) in &hook.commands {
             // Check skip/only conditions
@@ -231,7 +197,6 @@ impl HookExecutor {
                 output::info!(&format!("Skipping command '{name}' due to conditions"));
                 continue;
             }
-
             // Handle builtin commands
             if cmd.run.starts_with("guardy_builtin:") {
                 let builtin = cmd.run.strip_prefix("guardy_builtin:").unwrap();
@@ -258,7 +223,6 @@ impl HookExecutor {
                 });
             }
         }
-
         // Collect scripts
         for (name, script) in &hook.scripts {
             executables.push(Executable {
@@ -272,10 +236,8 @@ impl HookExecutor {
                 file_cache: file_cache.clone(),
             });
         }
-
         Ok(executables)
     }
-
     /// Execute a single executable with precomputed files for efficiency
     async fn run(exec: &Executable, precomputed_files: &PrecomputedFiles) -> CommandResult {
         let start = std::time::Instant::now();
@@ -288,7 +250,6 @@ impl HookExecutor {
                 ExecutableType::Script => "script",
             }
         );
-
         let result = match &exec.exec_type {
             ExecutableType::Builtin(builtin) => {
                 let builtin_result =
@@ -349,11 +310,9 @@ impl HookExecutor {
                 }
             }
         };
-
         tracing::trace!("⚡ Executable '{}' time: {:?}", exec.name, start.elapsed());
         result
     }
-
     async fn execute_group(
         &self,
         group: Vec<Executable>,
@@ -362,13 +321,11 @@ impl HookExecutor {
         group_idx: usize,
     ) -> Result<Vec<CommandResult>> {
         use tokio::sync::Mutex;
-
         // Analyze what file types are actually needed by commands in this group
         let precompute_start = std::time::Instant::now();
         let mut needs_staged_files = false;
         let mut needs_all_files = false;
         let mut needs_push_files = false;
-
         for exec in &group {
             if let Some(cmd) = &exec.command {
                 // Check for file placeholders in command
@@ -381,7 +338,6 @@ impl HookExecutor {
                 if cmd.run.contains("{push_files}") {
                     needs_push_files = true;
                 }
-
                 // Check for glob patterns that need file filtering
                 // Determine what file list they would need based on hook type
                 if !cmd.glob.is_empty() {
@@ -401,10 +357,8 @@ impl HookExecutor {
                 }
             }
         }
-
         // Pre-compute only the file lists that are actually used
         let mut precomputed_files = PrecomputedFiles::default();
-
         if needs_staged_files {
             let staged_files: Vec<String> = file_cache
                 .get_staged_files()
@@ -414,7 +368,6 @@ impl HookExecutor {
             precomputed_files.staged_files = Some(staged_files.into());
             tracing::trace!("Pre-computed staged_files for group {}", group_idx);
         }
-
         if needs_all_files {
             let all_files: Vec<String> = file_cache
                 .get_all_files()
@@ -424,7 +377,6 @@ impl HookExecutor {
             precomputed_files.all_files = Some(all_files.into());
             tracing::trace!("Pre-computed all_files for group {}", group_idx);
         }
-
         if needs_push_files {
             let push_files: Vec<String> = file_cache
                 .get_push_files()
@@ -434,50 +386,39 @@ impl HookExecutor {
             precomputed_files.push_files = Some(push_files.into());
             tracing::trace!("Pre-computed push_files for group {}", group_idx);
         }
-
         tracing::trace!(
             "⚡ File precomputation time: {:?}",
             precompute_start.elapsed()
         );
-
         let results = Arc::new(Mutex::new(Vec::new()));
         let semaphore = Arc::new(tokio::sync::Semaphore::new(max_concurrent));
         let precomputed_files = Arc::new(precomputed_files);
         let mut handles = Vec::new();
-
         for exec in group {
             let results = results.clone();
             let precomputed_files = precomputed_files.clone();
             let permit = semaphore.clone().acquire_owned().await?;
-
             let handle = tokio::spawn(async move {
                 let cmd_result = HookExecutor::run(&exec, &precomputed_files).await;
                 drop(permit);
-
                 let mut res = results.lock().await;
                 res.push(cmd_result);
             });
-
             handles.push(handle);
         }
-
         // Wait for all tasks to complete
         for handle in handles {
             handle.await?;
         }
-
         // Extract results
         let results = results.lock().await.clone();
-
         // Check if any failed
         let has_failures = results.iter().any(|r| !r.success);
         if has_failures {
             return Err(anyhow!("Some commands failed"));
         }
-
         Ok(results)
     }
-
     async fn run_script(
         name: &str,
         script: &HookScript,
@@ -485,18 +426,14 @@ impl HookExecutor {
         precomputed_files: &PrecomputedFiles,
     ) -> Result<()> {
         output::info!(&format!("Running script: {name}"));
-
         // Build script path
         let script_path = format!(".guardy/scripts/{hook_name}/{name}");
-
         if !std::path::Path::new(&script_path).exists() {
             return Err(anyhow!("Script file not found: {}", script_path));
         }
-
         // Build command based on runner
         let mut command = Command::new(&script.runner);
         command.arg(&script_path);
-
         // Add environment variables with placeholder substitution
         for (key, value) in &script.env {
             // For scripts, we don't have filtered_files, so use all available files
@@ -517,19 +454,15 @@ impl HookExecutor {
             )?;
             command.env(key, substituted_value);
         }
-
         let output = command.output()?;
-
         if !output.status.success() {
             let stderr = String::from_utf8_lossy(&output.stderr);
             output::error!(&format!("✗ Script '{name}' failed"));
             return Err(anyhow!("Script failed: {}", stderr));
         }
-
         output::success!(&format!("✓ Script '{name}' completed"));
         Ok(())
     }
-
     async fn run_builtin(builtin: &str, hook_name: &str, args: &[String]) -> Result<()> {
         match builtin {
             "scan_secrets" => {
@@ -550,47 +483,36 @@ impl HookExecutor {
             }
         }
     }
-
     async fn scan_secrets() -> Result<()> {
         output::info!("Scanning for secrets...");
-
         let repo = GitRepo::discover()?;
         let staged_files = repo.get_staged_files()?;
-
         if staged_files.is_empty() {
             output::info!("No staged files to check");
             return Ok(());
         }
-
         let scanner = Scanner::new()?;
         let stats = scanner.scan(&staged_files)?;
-
         if stats.total_matches > 0 {
             output::error!(&format!(
                 "❌ Found {} secrets in staged files",
                 stats.total_matches
             ));
-
             // With streaming output, matches are already displayed during scan
             output::info!("See above for detailed match information.");
-
             println!("\nCommit aborted. Remove secrets before committing.");
             return Err(anyhow!("Secrets detected in staged files"));
         }
-
         output::success!(&format!(
             "✅ Scanned {} files - no secrets found",
             stats.files_scanned
         ));
         Ok(())
     }
-
     async fn validate_commit_msg(commit_file: &str) -> Result<()> {
         output::info!("Validating commit message format...");
-
         let commit_msg =
             std::fs::read_to_string(commit_file).context("Failed to read commit message file")?;
-
         // Remove comments and trailing whitespace
         let commit_msg = commit_msg
             .lines()
@@ -599,27 +521,22 @@ impl HookExecutor {
             .join("\n")
             .trim()
             .to_string();
-
         if commit_msg.is_empty() {
             return Err(anyhow!("Empty commit message"));
         }
-
         // Use git-conventional to parse and validate
         match git_conventional::Commit::parse(&commit_msg) {
             Ok(commit) => {
                 let scope_str = commit.scope().map(|s| s.as_str()).unwrap_or("no scope");
-
                 output::success!(&format!(
                     "✅ Valid conventional commit: {} ({})",
                     commit.type_(),
                     scope_str
                 ));
-
                 // Optional: Add custom validation rules
                 if commit.type_() == git_conventional::Type::FEAT && commit.scope().is_none() {
                     output::warning!("Consider adding a scope to feat commits");
                 }
-
                 Ok(())
             }
             Err(e) => {
@@ -635,7 +552,6 @@ impl HookExecutor {
             }
         }
     }
-
     /// Execute command using precomputed files to avoid redundant operations
     async fn run_command(
         cmd_name: &str,
@@ -646,17 +562,14 @@ impl HookExecutor {
         precomputed_files: &PrecomputedFiles,
     ) -> CommandResult {
         let cmd_start = std::time::Instant::now();
-
         // Use description if provided, otherwise use the command name from YAML
         let description = if !cmd.description.is_empty() {
             cmd.description.clone()
         } else {
             cmd_name.to_string()
         };
-
         // Determine file discovery method and use precomputed files when available
         let discovery_method = FileDiscoveryMethod::from_hook_command(cmd, hook_name);
-
         if discovery_method.should_skip() {
             use supercli::starbase_styles::color::owo::OwoColorize;
             println!(
@@ -673,7 +586,6 @@ impl HookExecutor {
                 duration: cmd_start.elapsed(),
             };
         }
-
         // Compute filtered_staged_files for {staged_files} placeholder (lefthook-compatible)
         // This applies glob/exclude/file_types filters to staged files
         let filtered_staged_files = if let Some(staged_files) = &precomputed_files.staged_files {
@@ -683,7 +595,6 @@ impl HookExecutor {
                 root: cmd.root.as_deref(),
                 file_types: &cmd.file_types,
             };
-
             match apply_file_filters(staged_files, filter_params) {
                 Ok(filtered) => {
                     tracing::trace!("Filtered staged_files: {} files", filtered.len());
@@ -702,7 +613,6 @@ impl HookExecutor {
         } else {
             Vec::new()
         };
-
         // Compute filtered_custom_files for {files} placeholder (lefthook-compatible)
         // This runs the custom `files:` command and applies filters
         let filtered_custom_files = if let Some(files_cmd) = &cmd.files {
@@ -715,7 +625,6 @@ impl HookExecutor {
                         root: cmd.root.as_deref(),
                         file_types: &cmd.file_types,
                     };
-
                     match apply_file_filters(&custom_files, filter_params) {
                         Ok(filtered) => {
                             tracing::trace!("Filtered custom files: {} files", filtered.len());
@@ -745,15 +654,12 @@ impl HookExecutor {
         } else {
             Vec::new()
         };
-
         // Skip command if glob patterns or file placeholders are specified but no files matched
         let has_file_requirement = !cmd.glob.is_empty()
             || cmd.run.contains("{staged_files}")
             || cmd.run.contains("{files}");
-
         let has_matching_files =
             !filtered_staged_files.is_empty() || !filtered_custom_files.is_empty();
-
         if has_file_requirement && !has_matching_files {
             use supercli::starbase_styles::color::owo::OwoColorize;
             println!(
@@ -770,7 +676,6 @@ impl HookExecutor {
                 duration: cmd_start.elapsed(),
             };
         }
-
         // Build command with file substitution
         let subst_start = std::time::Instant::now();
         let command_str = match HookExecutor::substitute_placeholders(
@@ -797,19 +702,16 @@ impl HookExecutor {
             "⚡ Placeholder substitution time: {:?}",
             subst_start.elapsed()
         );
-
         // Execute the command
         tracing::trace!("🔧 Executing command: {}", command_str);
         let exec_start = std::time::Instant::now();
         let mut command = Command::new("sh");
         command.arg("-c").arg(&command_str);
-
         // Set working directory if root is specified
         if let Some(root_dir) = &cmd.root {
             command.current_dir(root_dir);
             tracing::trace!("Setting working directory to: {}", root_dir);
         }
-
         // Set environment variables with placeholder substitution
         for (key, value) in &cmd.env {
             let substituted_value = match HookExecutor::substitute_placeholders(
@@ -834,31 +736,33 @@ impl HookExecutor {
             };
             command.env(key, substituted_value);
         }
-
         // Show command execution indicator before running
         use supercli::starbase_styles::color::owo::OwoColorize;
-        print!("{}  {} {}", "┃".cyan(), description.cyan(), "❯".dimmed());
-
-        use std::io::{self, Write};
-        io::stdout().flush().unwrap();
-
+        println!("{}  {} {}", "┃".cyan(), description.cyan(), "❯".dimmed());
         // Stream output in real-time
         let status = command.status().unwrap_or_else(|e| {
             tracing::error!("Failed to execute command: {}", e);
             std::process::ExitStatus::default()
         });
         tracing::trace!("⚡ Command execution time: {:?}", exec_start.elapsed());
-
-        // Show status indicator based on exit code
+        // Show status indicator on same line with command name
         if status.success() {
-            println!(" {} {}", "✔".bright_green(), "(passed)".bright_green());
+            println!(
+                " {} {} {}",
+                "✔".bright_green(),
+                description.cyan(),
+                "(passed)".bright_green()
+            );
         } else {
-            println!(" {} {}", "✗".bright_red(), "(failed)".bright_red());
+            println!(
+                " {} {} {}",
+                "✗".bright_red(),
+                description.cyan(),
+                "(failed)".bright_red()
+            );
         }
-
         let success = status.success();
         tracing::trace!("⚡ Total command time: {:?}", cmd_start.elapsed());
-
         CommandResult {
             name: description,
             success,
@@ -866,7 +770,6 @@ impl HookExecutor {
             duration: cmd_start.elapsed(),
         }
     }
-
     /// Substitute placeholders using precomputed files (optimized for parallel execution)
     fn substitute_placeholders(
         command: &str,
@@ -878,21 +781,18 @@ impl HookExecutor {
         command_name: &str,
     ) -> Result<String> {
         let mut result = command.to_string();
-
         // Substitute {staged_files} placeholder - use filtered staged files (lefthook-compatible)
         // This respects glob patterns, unlike the old behavior
         if result.contains("{staged_files}") {
             let files_str = filtered_staged_files.join(" ");
             result = result.replace("{staged_files}", &files_str);
         }
-
         // Substitute {files} placeholder - use filtered custom files (lefthook-compatible)
         // Requires a custom `files:` command in the configuration
         if result.contains("{files}") {
             let files_str = filtered_custom_files.join(" ");
             result = result.replace("{files}", &files_str);
         }
-
         // Substitute {all_files} placeholder
         if result.contains("{all_files}")
             && let Some(all_files) = &precomputed_files.all_files
@@ -900,7 +800,6 @@ impl HookExecutor {
             let files_str = all_files.join(" ");
             result = result.replace("{all_files}", &files_str);
         }
-
         // Substitute {push_files} placeholder
         if result.contains("{push_files}")
             && hook_name == "pre-push"
@@ -909,23 +808,19 @@ impl HookExecutor {
             let files_str = push_files.join(" ");
             result = result.replace("{push_files}", &files_str);
         }
-
         // Substitute {cmd} placeholder - the command itself
         if result.contains("{cmd}") {
             result = result.replace("{cmd}", command);
         }
-
         // Substitute {guardy_job_name} placeholder - current command name
         if result.contains("{guardy_job_name}") {
             result = result.replace("{guardy_job_name}", command_name);
         }
-
         // Substitute {0} - all hook arguments as a single space-joined string
         if result.contains("{0}") {
             let args_str = hook_args.join(" ");
             result = result.replace("{0}", &args_str);
         }
-
         // Substitute {N} - Nth hook argument (1-indexed like lefthook)
         for (idx, arg) in hook_args.iter().enumerate() {
             let placeholder = format!("{{{}}}", idx + 1);
@@ -933,14 +828,11 @@ impl HookExecutor {
                 result = result.replace(&placeholder, arg);
             }
         }
-
         Ok(result)
     }
-
     /// Execute a custom files command and return the list of files
     fn get_files_from_command(files_cmd: &str) -> Result<Vec<String>> {
         tracing::trace!("Executing files command: {}", files_cmd);
-
         let output = if cfg!(target_os = "windows") {
             Command::new("cmd")
                 .args(["/C", files_cmd])
@@ -952,27 +844,22 @@ impl HookExecutor {
                 .output()
                 .with_context(|| format!("Failed to execute files command: {files_cmd}"))?
         };
-
         if !output.status.success() {
             let stderr = String::from_utf8_lossy(&output.stderr);
             return Err(anyhow!("Files command failed: {}", stderr));
         }
-
         let stdout = String::from_utf8_lossy(&output.stdout);
         let files: Vec<String> = stdout
             .lines()
             .map(|line| line.trim().to_string())
             .filter(|line| !line.is_empty())
             .collect();
-
         tracing::trace!("Files command returned {} files", files.len());
         Ok(files)
     }
-
     fn print_banner(hook_name: &str) {
         use console::measure_text_width;
         use supercli::starbase_styles::color::owo::OwoColorize;
-
         // "🛡️  guardy v0.2.1  hook: pre-push" with styling
         const VERSION: &str = env!("CARGO_PKG_VERSION");
         let formatted_text = format!(
@@ -981,17 +868,14 @@ impl HookExecutor {
             format!("v{}", VERSION).dimmed(),
             hook_name.yellow().bold()
         );
-
         // Calculate width by stripping ANSI codes (like lipgloss does)
         let text_width = measure_text_width(&formatted_text);
         let border = "─".repeat(text_width - 1);
-
         // Print with dimmed box borders, but not dimmed content
         println!("{}{}{}", "╭".dimmed(), border.dimmed(), "╮".dimmed());
         println!("{}{}{}", "│".dimmed(), formatted_text, "│".dimmed());
         println!("{}{}{}", "╰".dimmed(), border.dimmed(), "╯".dimmed());
     }
-
     /// Print summary at the end
     fn print_summary_with_results(duration: std::time::Duration, results: &[CommandResult]) {
         use supercli::starbase_styles::color::owo::OwoColorize;
@@ -1002,7 +886,6 @@ impl HookExecutor {
             "summary:".cyan(),
             format!("(done in {:.2} seconds)", secs).dimmed()
         );
-
         // Print results
         for result in results {
             let duration_secs = result.duration.as_secs_f64();
@@ -1029,7 +912,6 @@ impl HookExecutor {
         }
     }
 }
-
 // Optimized file storage for group-level precomputation
 // Arc<[String]> is more efficient than Arc<Vec<String>> (no capacity field)
 #[derive(Default)]
@@ -1038,7 +920,6 @@ struct PrecomputedFiles {
     all_files: Option<Arc<[String]>>,
     push_files: Option<Arc<[String]>>,
 }
-
 // Structures for organizing executables
 #[derive(Clone)]
 struct Executable {
@@ -1051,7 +932,6 @@ struct Executable {
     args: Vec<String>,
     file_cache: Arc<HookFileCache>,
 }
-
 #[derive(Clone, Debug)]
 enum ExecutableType {
     Builtin(String),

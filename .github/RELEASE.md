@@ -4,7 +4,8 @@ This document describes the release process for the SuperConfig monorepo.
 
 ## Manual Release Workflow
 
-Releases are triggered manually through GitHub Actions with built-in approval gates and safety checks.
+Releases are triggered manually through GitHub Actions with built-in approval gates and safety
+checks.
 
 ### How to Release
 
@@ -86,9 +87,8 @@ Add these secrets in **Settings** → **Secrets and variables** → **Actions**:
 # Package: superconfig
 # Version Level: patch
 # Dry Run: true
-
 # Actual minor release (after testing)
-# Go to Actions → Release → Run workflow  
+# Go to Actions → Release → Run workflow
 # Package: superconfig
 # Version Level: minor
 # Dry Run: false
@@ -110,21 +110,13 @@ While not automated yet, following conventional commit format helps with changel
 
 - Check if the version was already published to crates.io
 - Use different version level or wait for next release cycle
-- Use `force_publish: true` only if certain the version should be overridden
-
-**Tests fail during release**:
-
+- Use `force_publish: true` only if certain the version should be overridden **Tests fail during
+  release**:
 - Fix the failing tests on the main branch first
 - Never skip tests or use force flags
-- Re-run the release workflow after fixes are merged
-
-**Approval required but no reviewers**:
-
+- Re-run the release workflow after fixes are merged **Approval required but no reviewers**:
 - Set up the `release` environment with required reviewers
-- Or temporarily remove environment protection for testing
-
-**Cargo publish fails**:
-
+- Or temporarily remove environment protection for testing **Cargo publish fails**:
 - Verify `CARGO_REGISTRY_TOKEN` is set correctly
 - Check crates.io status and rate limits
 - Ensure all dependencies are published and available

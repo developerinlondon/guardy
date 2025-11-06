@@ -5,7 +5,7 @@ use std::{
 };
 
 use anyhow::{Context, Result};
-use ignore::WalkBuilder;
+use ignore::{WalkBuilder, gitignore::GitignoreBuilder};
 
 use super::types::{ScanStats, Scanner, SecretMatch};
 use crate::config::CONFIG;
@@ -15,6 +15,52 @@ use crate::config::CONFIG;
 enum RunMode {
     Sequential,
     Parallel { workers: usize },
+}
+
+/// Check if a file should be ignored according to .guardyignore patterns
+fn should_ignore_file(path: &Path) -> bool {
+    // Find the repository root (where .guardyignore should be)
+    let current_dir = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+    let guardyignore_path = current_dir.join(".guardyignore");
+
+    tracing::trace!(
+        "Checking .guardyignore for: {} (current_dir: {}, guardyignore_exists: {})",
+        path.display(),
+        current_dir.display(),
+        guardyignore_path.exists()
+    );
+
+    if !guardyignore_path.exists() {
+        return false;
+    }
+
+    // Build gitignore matcher from .guardyignore file
+    let mut builder = GitignoreBuilder::new(&current_dir);
+    if let Some(e) = builder.add(&guardyignore_path) {
+        tracing::warn!("Failed to load .guardyignore: {}", e);
+        return false;
+    }
+
+    let gitignore = match builder.build() {
+        Ok(gi) => gi,
+        Err(e) => {
+            tracing::warn!("Failed to build gitignore matcher: {}", e);
+            return false;
+        }
+    };
+
+    // Check if path matches any ignore patterns
+    let matched = gitignore.matched(path, path.is_dir());
+    let is_ignored = matched.is_ignore();
+
+    tracing::trace!(
+        "Path {} matched: {:?}, is_ignored: {}",
+        path.display(),
+        matched,
+        is_ignored
+    );
+
+    is_ignored
 }
 
 // ============================================================================
@@ -70,7 +116,8 @@ impl Scanner {
             .git_global(true) // Respect global gitignore
             .git_exclude(true) // Respect .git/info/exclude
             .hidden(false) // Don't ignore hidden files by default
-            .parents(true); // Check parent directories for .gitignore
+            .parents(true) // Check parent directories for .gitignore
+            .add_custom_ignore_filename(".guardyignore"); // Respect .guardyignore files (hierarchical)
 
         // Create fast directory filtering using static data
         let path_filter = self.path_filter.clone();
@@ -126,6 +173,13 @@ impl Scanner {
         let mut all_files = Vec::new();
         for path in paths {
             if path.is_file() {
+                // Check .guardyignore patterns for directly specified files
+                if should_ignore_file(path) {
+                    tracing::debug!("Ignoring file per .guardyignore: {}", path.display());
+                    super::counters::COUNT_DISCOVERY_PATH_FILTERED
+                        .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                    continue;
+                }
                 all_files.push(path.clone());
             } else if path.is_dir() {
                 let mut dir_files = self.collect_files_from_directory(path)?;

@@ -1,13 +1,10 @@
 name: CI
-
 on:
   pull_request:
-    branches: [ main ]
-
+    branches: [main]
 env:
   CARGO_TERM_COLOR: always
   MOON_BASE: origin/main
-
 jobs:
   # Detect which crates are affected by changes
   detect-affected:
@@ -16,36 +13,28 @@ jobs:
     outputs:
       affected-crates: ${{ steps.affected.outputs.crates }}
       has-changes: ${{ steps.affected.outputs.has-changes }}
-    
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-
       - name: Setup Moon build system
         uses: ./.github/actions/setup-moon
         with:
           git-crypt-key: ${{ secrets.GIT_CRYPT_KEY }}
-
       - name: Detect affected projects
         id: affected
         run: |
           # Get affected projects from Moon with proper base comparison
           AFFECTED_JSON=$(moon query projects --affected --json)
-          
           # Extract just the project IDs from Moon's JSON structure
           CRATES=$(echo "$AFFECTED_JSON" | jq -r '.projects[].id' | jq -R -s -c 'split("\n")[:-1]')
-          
           echo "crates=$CRATES" >> $GITHUB_OUTPUT
-          
           # Check if we have any affected crates
           HAS_CHANGES=$(echo "$CRATES" | jq -r 'length > 0')
           echo "has-changes=$HAS_CHANGES" >> $GITHUB_OUTPUT
-          
           echo "Affected crates: $CRATES"
           echo "Has changes: $HAS_CHANGES"
-
   # Per-crate jobs that run in parallel for affected crates only
   build:
     name: Build (${{ matrix.crate }})
@@ -55,28 +44,23 @@ jobs:
     strategy:
       matrix:
         crate: ${{ fromJson(needs.detect-affected.outputs.affected-crates) }}
-
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-
       - name: Setup Moon build system for ${{ matrix.crate }}
         uses: ./.github/actions/setup-moon
         with:
           crate-name: ${{ matrix.crate }}
           git-crypt-key: ${{ secrets.GIT_CRYPT_KEY }}
-          
       - name: Build ${{ matrix.crate }} (release)
         run: moon run ${{ matrix.crate }}:build-release
-
       - name: Save build artifacts for ${{ matrix.crate }}
         uses: actions/cache/save@v4
         with:
           path: crates/${{ matrix.crate }}/target/
           key: cargo-target-${{ matrix.crate }}-${{ runner.os }}-${{ hashFiles('.prototools') }}-${{ hashFiles('crates/${{ matrix.crate }}/Cargo.lock', 'crates/${{ matrix.crate }}/Cargo.toml') }}
-
   test:
     name: Test (${{ matrix.crate }})
     runs-on: ubuntu-latest
@@ -85,23 +69,19 @@ jobs:
     strategy:
       matrix:
         crate: ${{ fromJson(needs.detect-affected.outputs.affected-crates) }}
-
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-
       - name: Setup Moon build system for ${{ matrix.crate }}
         uses: ./.github/actions/setup-moon
         with:
           crate-name: ${{ matrix.crate }}
           fail-on-cache-miss: true
           git-crypt-key: ${{ secrets.GIT_CRYPT_KEY }}
-          
       - name: Run tests for ${{ matrix.crate }} (release)
         run: moon run ${{ matrix.crate }}:test
-
   quality:
     name: QA (${{ matrix.crate }})
     runs-on: ubuntu-latest
@@ -110,28 +90,21 @@ jobs:
     strategy:
       matrix:
         crate: ${{ fromJson(needs.detect-affected.outputs.affected-crates) }}
-
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-
       - name: Setup Moon build system for ${{ matrix.crate }}
         uses: ./.github/actions/setup-moon
         with:
           git-crypt-key: ${{ secrets.GIT_CRYPT_KEY }}
-
       - name: Check formatting for ${{ matrix.crate }}
         run: moon run ${{ matrix.crate }}:format-check
-
       - name: Run linting for ${{ matrix.crate }}
         run: moon run ${{ matrix.crate }}:lint
-
       - name: Check for outdated dependencies for ${{ matrix.crate }}
         run: moon run ${{ matrix.crate }}:outdated
-
-
   security:
     name: Security (${{ matrix.crate }})
     runs-on: ubuntu-latest
@@ -140,21 +113,17 @@ jobs:
     strategy:
       matrix:
         crate: ${{ fromJson(needs.detect-affected.outputs.affected-crates) }}
-
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-
       - name: Setup Moon build system for ${{ matrix.crate }}
         uses: ./.github/actions/setup-moon
         with:
           git-crypt-key: ${{ secrets.GIT_CRYPT_KEY }}
-
       - name: Run security audit for ${{ matrix.crate }}
         run: moon run ${{ matrix.crate }}:security-audit
-
   compliance:
     name: Compliance (${{ matrix.crate }})
     runs-on: ubuntu-latest
@@ -163,21 +132,17 @@ jobs:
     strategy:
       matrix:
         crate: ${{ fromJson(needs.detect-affected.outputs.affected-crates) }}
-
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-
       - name: Setup Moon build system for ${{ matrix.crate }}
         uses: ./.github/actions/setup-moon
         with:
           git-crypt-key: ${{ secrets.GIT_CRYPT_KEY }}
-
       - name: Run compliance checks for ${{ matrix.crate }}
         run: moon run ${{ matrix.crate }}:deny
-
   coverage:
     name: Code Coverage (${{ matrix.crate }})
     runs-on: ubuntu-latest
@@ -186,23 +151,19 @@ jobs:
     strategy:
       matrix:
         crate: ${{ fromJson(needs.detect-affected.outputs.affected-crates) }}
-
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-
       - name: Setup Moon build system for ${{ matrix.crate }}
         uses: ./.github/actions/setup-moon
         with:
           crate-name: ${{ matrix.crate }}
           fail-on-cache-miss: true
           git-crypt-key: ${{ secrets.GIT_CRYPT_KEY }}
-
       - name: Generate coverage report for ${{ matrix.crate }}
         run: moon run ${{ matrix.crate }}:coverage
-
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@v4
         with:

@@ -1,6 +1,5 @@
 # Guardy hook configuration for the SuperConfig monorepo
 # Fast git hooks using Moon build system with conditional execution
-
 hooks:
   pre-commit:
     commands:
@@ -15,7 +14,6 @@ hooks:
             echo "   Example: git checkout -b feat/your-feature"
             exit 1
           fi
-
       # Validate git-crypt encryption
       git-crypt-check:
         run: |
@@ -25,25 +23,15 @@ hooks:
             exit 1
           fi
         skip: ["merge", "rebase"]
-
-      # Fix whitespace issues using Moon task
-      whitespace-fix:
-        run: mise exec -- moon run --affected :whitespace-fix
-        glob: ["*.rs", "*.toml", "*.yml", "*.yaml", "*.md", "*.txt", "*.json"]
-        stage_fixed: true
-        skip: ["merge", "rebase"]
-
       # Rust formatting using Moon tasks
       rust-format:
         run: mise exec -- moon run --affected :format
         glob: "*.rs"
         stage_fixed: true
-
       # Rust linting
       rust-lint:
         run: mise exec -- moon run --affected :lint
         glob: "*.rs"
-
       # Python formatting - only changed files
       python-fmt:
         run: python -m black {staged_files}
@@ -51,42 +39,29 @@ hooks:
         exclude: ["crates-archive/**/*"]
         stage_fixed: true
         skip: ["merge", "rebase"]
-
       # Python linting - only changed files
       python-lint:
         run: python -m ruff check {staged_files}
         glob: "*.py"
         exclude: ["crates-archive/**/*"]
         skip: ["merge", "rebase"]
-
       # Node.js/JavaScript formatting - only changed files
       js-fmt:
         run: npx prettier --write {staged_files}
         glob: ["*.js", "*.jsx", "*.ts", "*.tsx", "*.json"]
         stage_fixed: true
         skip: ["merge", "rebase"]
-
       # Comprehensive formatting with dprint (Rust-based, fast)
+      # If this fails, run: moon :format-fix
       dprint-fmt:
-        run: dprint fmt {staged_files} --allow-no-files
+        run: dprint check {staged_files} --allow-no-files
         glob: ["*.md", "*.yml", "*.yaml", "*.json", "*.toml"]
-        stage_fixed: true
         skip: ["merge", "rebase"]
-
-      # YAML formatting for CI configs
-      yaml-fmt:
-        run: dprint fmt {staged_files} --allow-no-files
-        glob: ["*.yml", "*.yaml"]
-        stage_fixed: true
-        skip: ["merge", "rebase"]
-
       # Security scan for secrets
       secret-scan:
         run: guardy scan --show true {staged_files}
-
   commit-msg:
     builtin: ["validate_commit_msg"]
-
   pre-push:
     commands:
       # All commands run in parallel
@@ -101,27 +76,22 @@ hooks:
             echo "$output"
             exit 1
           fi
-
       # Ensure clean formatting using Moon
       rust-format-check:
         run: mise exec -- moon run --affected :format-check
         glob: "*.rs"
-
       # Run tests for affected projects
       rust-test:
         run: mise exec -- moon run --affected :test
         glob: "*.rs"
-
       # Check documentation
       doc-check:
         run: mise exec -- moon run --affected :doc
         glob: "*.rs"
-
       # Check for outdated dependencies
       rust-outdated:
         run: mise exec -- moon run --affected :outdated
         glob: "*.rs"
-
   post-checkout:
     commands:
       # Clean build artifacts after branch switch

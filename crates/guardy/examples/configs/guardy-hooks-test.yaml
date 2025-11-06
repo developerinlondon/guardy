@@ -1,10 +1,8 @@
 # Guardy configuration for testing hooks
 # Step 1: Start with minimal configuration
-
 general:
   debug: false
   color: true
-
 # Hook configuration - testing custom commands first
 hooks:
   # Custom hook for testing
@@ -17,7 +15,6 @@ hooks:
       - command: "date"
         description: "Show current date"
         fail_on_error: false
-
   # Pre-commit hook with custom command
   pre-commit:
     enabled: true
@@ -25,8 +22,7 @@ hooks:
       - command: "echo '= Running pre-commit checks...'"
         description: "Pre-commit header"
         fail_on_error: false
-    builtin: ["scan_secrets"]  # Enable secret scanning
-
+    builtin: ["scan_secrets"] # Enable secret scanning
   # Commit-msg hook - testing conventional commits
   commit-msg:
     enabled: true
@@ -35,12 +31,10 @@ hooks:
       - command: "echo 'Validating commit message...'"
         description: "Commit message validation header"
         fail_on_error: false
-
 # Scanner configuration (commented out for now)
 # scanner:
 #   enabled: true
 #   mode: auto
-
 # Sync configuration (commented out for now)
 # sync:
 #   repos: []

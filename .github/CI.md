@@ -1,23 +1,29 @@
 # CI/CD Pipeline Documentation
 
-This document explains the Continuous Integration workflow for the Guardy project and how to work with it effectively.
+This document explains the Continuous Integration workflow for the Guardy project and how to work
+with it effectively.
 
 ## Architecture Decision: Independent Crates vs Cargo Workspace
 
-**CRITICAL**: This project uses **independent crates** instead of a Cargo workspace. This decision affects CI configuration and caching.
+**CRITICAL**: This project uses **independent crates** instead of a Cargo workspace. This decision
+affects CI configuration and caching.
 
 ### Why Independent Crates?
 
 We initially used a Cargo workspace but encountered significant CI issues:
 
 #### Problems with Cargo Workspace:
-- **Cache Path Mismatch**: Workspace builds to shared `target/` but CI expected `crates/{crate}/target/`
-- **Path Validation Failures**: GitHub Actions cache failed because expected directories don't exist in workspace mode
+
+- **Cache Path Mismatch**: Workspace builds to shared `target/` but CI expected
+  `crates/{crate}/target/`
+- **Path Validation Failures**: GitHub Actions cache failed because expected directories don't exist
+  in workspace mode
 - **Build Artifact Conflicts**: Matrix builds conflicted over shared workspace target directory
 - **Test Job Failures**: Cache keys didn't match between build artifact save and restore operations
 
 #### Benefits of Independent Crates:
-- ✅ Each crate builds to its own `crates/{crate}/target/` directory  
+
+- ✅ Each crate builds to its own `crates/{crate}/target/` directory
 - ✅ CI cache paths work correctly with matrix strategy
 - ✅ True parallelism with no cache conflicts
 - ✅ Easier future extraction to separate repositories
@@ -27,19 +33,19 @@ We initially used a Cargo workspace but encountered significant CI issues:
 
 ### `GIT_CRYPT_KEY`
 
-Our repository contains encrypted files managed by `git-crypt`. The CI pipeline requires a secret key, `GIT_CRYPT_KEY`, to decrypt these files before running build and test jobs.
+Our repository contains encrypted files managed by `git-crypt`. The CI pipeline requires a secret
+key, `GIT_CRYPT_KEY`, to decrypt these files before running build and test jobs.
 
 #### How to Generate the Key
 
-To generate the base64-encoded key from a machine that has access to the unlocked repository, run the following command:
+To generate the base64-encoded key from a machine that has access to the unlocked repository, run
+the following command:
 
 ```bash
 # Export the symmetric key to a file
 git-crypt export-key /tmp/git-crypt-key
-
 # Encode the key to base64, removing newlines
 cat /tmp/git-crypt-key | base64 -w 0 > /tmp/git-crypt-key.base64
-
 # Verify the base64-encoded key
 cat /tmp/git-crypt-key.base64
 ```
@@ -47,21 +53,28 @@ cat /tmp/git-crypt-key.base64
 ## Critical CI Requirements
 
 ### 1. Moon Version Constraint
+
 **NEVER upgrade to Moon 1.39.4** - it has build compatibility issues.
+
 ```toml
 # .prototools - MUST remain at this version
-moon = "1.39.3"  # DO NOT upgrade to 1.39.4
+moon = "1.39.3" # DO NOT upgrade to 1.39.4
 ```
 
-### 2. Gix Performance Requirement  
+### 2. Gix Performance Requirement
+
 **ALWAYS use max-performance** features for the `gix` crate:
+
 ```toml
 gix = { version = "0.73.0", features = ["max-performance"] }
 ```
+
 This enables SIMD operations and optimized algorithms critical for CI performance.
 
 ### 3. Cache Key Patterns
+
 With independent crates, cache keys MUST reference per-crate files:
+
 ```yaml
 key: cargo-target-${{ matrix.crate }}-${{ runner.os }}-${{ hashFiles('.prototools') }}-${{ hashFiles('crates/${{ matrix.crate }}/Cargo.lock', 'crates/${{ matrix.crate }}/Cargo.toml') }}
 path: crates/${{ matrix.crate }}/target/
@@ -69,7 +82,8 @@ path: crates/${{ matrix.crate }}/target/
 
 ## Overview
 
-Our CI pipeline is designed with an **optimized build→test structure** that eliminates redundant builds while maintaining clear visual separation and fast feedback.
+Our CI pipeline is designed with an **optimized build→test structure** that eliminates redundant
+builds while maintaining clear visual separation and fast feedback.
 
 ## CI Pipeline Flow
 
@@ -148,7 +162,6 @@ You can run the same checks locally using Moon:
 # Quality checks (example with guardy crate)
 moon run guardy:format-check   # Format validation
 moon run guardy:lint           # Linting
-
 # Security checks
 moon run guardy:audit      # Security audit
 moon run guardy:deny       # Policy checks
@@ -216,25 +229,33 @@ The CI uses multiple layers of caching for optimal performance:
 ## Troubleshooting
 
 ### Cache Path Validation Errors
+
 If you see "Path(s) specified in the action for caching do(es) not exist":
+
 - Verify you're using independent crates, not workspace mode
 - Check that build creates `crates/{crate}/target/` directory
 - Ensure cache path matches actual build output location
 
-### Missing Build Artifacts  
+### Missing Build Artifacts
+
 If test jobs fail with "Build artifacts not found":
+
 - Verify cache keys match exactly between save and restore operations
 - Check build job completed successfully
 - Ensure using per-crate Cargo.lock files in cache key
 
 ### Moon Version Issues
+
 If Moon behaves unexpectedly:
+
 - Verify `.prototools` has `moon = "1.39.3"`
 - Never use Moon 1.39.4 (known compatibility issues)
 - Check action defaults match `.prototools` version
 
 ### Gix Performance Issues
+
 If git operations are slow:
+
 - Verify gix uses `features = ["max-performance"]`
 - Never use custom feature selection for gix
 - Check that SIMD optimizations are enabled
@@ -244,7 +265,7 @@ If git operations are slow:
 When modifying the CI:
 
 1. Test changes locally with Moon commands
-2. Consider impact on matrix parallel execution  
+2. Consider impact on matrix parallel execution
 3. Update this documentation for significant changes
 4. Verify caching behavior for independent crates
 5. Never break the independent crate architecture

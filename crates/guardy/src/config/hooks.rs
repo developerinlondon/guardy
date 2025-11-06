@@ -105,7 +105,7 @@ pub struct HookDefinition {
     #[serde(default)]
     pub skip: bool,
 
-    /// Built-in actions to run (e.g., ["scan_secrets", "validate_commit_msg"])
+    /// Built-in actions to run (e.g., ["scan_secrets", "conventional_commits"])
     #[serde(default)]
     pub builtin: Vec<String>,
 

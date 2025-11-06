@@ -26,7 +26,7 @@ hooks:
   # Commit-msg hook - testing conventional commits
   commit-msg:
     enabled: true
-    builtin: ["validate_commit_msg"]
+    builtin: ["conventional_commits"]
     custom:
       - command: "echo 'Validating commit message...'"
         description: "Commit message validation header"

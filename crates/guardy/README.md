@@ -69,7 +69,7 @@ hooks:
 
   commit-msg:
     enabled: true
-    builtin: ["validate_commit_msg"] # Validates conventional commits format
+    builtin: ["conventional_commits"] # Validates conventional commits format
 
   pre-push:
     enabled: true
@@ -304,7 +304,7 @@ Guardy provides flexible git hook management with both built-in actions and cust
 ### Built-in Actions
 
 - `scan_secrets` - Scan staged files for secrets and credentials
-- `validate_commit_msg` - Validate commit messages using conventional commits format
+- `conventional_commits` - Validate commit messages using conventional commits format
 
 ### Hook Features
 
@@ -418,7 +418,7 @@ Ensures commit messages follow the conventional commits format using the `git-co
 hooks:
   commit-msg:
     enabled: true
-    builtin: ["validate_commit_msg"]
+    builtin: ["conventional_commits"]
 ```
 
 **Supported formats:**

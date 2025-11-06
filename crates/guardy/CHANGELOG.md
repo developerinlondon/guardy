@@ -4,7 +4,7 @@ All notable changes to this project will be documented in this file. The format 
 [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.2.2] - 2025-11-06
+## [0.2.1] - 2025-11-06
 
 ### Added
 
@@ -13,20 +13,23 @@ All notable changes to this project will be documented in this file. The format 
   - Respects patterns during directory scanning via WalkBuilder
   - Filters directly specified files (e.g., from git hooks with `{staged_files}`)
   - Allows excluding documentation, examples, and test fixtures from secret scanning
-
-## [0.2.1] - 2025-11-04
-
-### Added
-
+- Progressive parallel hook output with real-time status updates
+  - Commands display "(started)" indicator when beginning execution
+  - Results shown immediately as each command completes
+  - Clear status markers: ○ (skip), ✔ (pass), ✗ (fail)
+  - Maintains parallel execution while preventing output interleaving
+  - Similar to lefthook's progressive output behavior
 - Implemented `builtin` field in hook configuration for cleaner syntax
-  - Hooks can now use `builtin: ["validate_commit_msg"]` instead of
-    `run: "guardy_builtin:validate_commit_msg"`
+  - Hooks can now use `builtin: ["conventional_commits"]` instead of
+    `run: "guardy_builtin:conventional_commits"`
   - Builtin commands execute with negative priority (-100) to run before custom commands
   - Optional field with default empty array for backward compatibility
 
 ### Changed
 
-- Updated guardy.yaml to use new `builtin` field syntax for commit-msg hook
+- Renamed `validate_commit_msg` builtin to `conventional_commits` for better clarity
+- Updated guardy.yaml to use new `builtin` field syntax and naming
+- Updated all documentation and examples to use `conventional_commits` naming
 
 ### Fixed
 

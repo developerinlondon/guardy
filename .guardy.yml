@@ -61,7 +61,7 @@ hooks:
       secret-scan:
         run: guardy scan --show true {staged_files}
   commit-msg:
-    builtin: ["validate_commit_msg"]
+    builtin: ["conventional_commits"]
   pre-push:
     commands:
       # All commands run in parallel

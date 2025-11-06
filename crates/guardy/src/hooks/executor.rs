@@ -494,7 +494,7 @@ impl HookExecutor {
                 }
                 HookExecutor::scan_secrets().await
             }
-            "validate_commit_msg" => {
+            "conventional_commits" => {
                 if hook_name != "commit-msg" || args.is_empty() {
                     return Ok(());
                 }

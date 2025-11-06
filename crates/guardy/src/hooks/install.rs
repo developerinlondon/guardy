@@ -65,10 +65,34 @@ pub async fn install_hooks_at(
 
         // Check if hook exists and handle based on force flag
         if hook_path.exists() && !force {
-            warning!(&format!(
-                "Hook '{hook_name}' already exists. Use --force to overwrite."
-            ));
-            continue;
+            // Read existing hook to check if it's already a guardy hook
+            if let Ok(existing_content) = fs::read_to_string(&hook_path) {
+                if existing_content.contains("# Guardy hook:") {
+                    // Already a guardy hook, silently skip
+                    continue;
+                } else {
+                    // Different hook system - show what it is
+                    let first_lines: Vec<&str> = existing_content
+                        .lines()
+                        .filter(|line| !line.trim().is_empty() && !line.starts_with("#!/"))
+                        .take(2)
+                        .collect();
+                    let existing_type = if first_lines.is_empty() {
+                        "custom hook".to_string()
+                    } else {
+                        first_lines.join(" ").chars().take(60).collect::<String>()
+                    };
+                    warning!(&format!(
+                        "Hook '{hook_name}' already exists: {existing_type}... Use --force to overwrite."
+                    ));
+                    continue;
+                }
+            } else {
+                warning!(&format!(
+                    "Hook '{hook_name}' already exists. Use --force to overwrite."
+                ));
+                continue;
+            }
         }
 
         // Create hook script that calls guardy
@@ -91,7 +115,7 @@ pub async fn install_hooks_at(
     info!("Next steps:");
     println!("  - Run 'guardy status' to verify installation");
     println!("  - Run 'guardy hooks run pre-commit' to test hooks manually");
-    println!("  - Configure patterns in guardy.toml if needed");
+    println!("  - Configure patterns in .guardy.yml if needed");
 
     Ok(())
 }

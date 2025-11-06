@@ -36,8 +36,15 @@ cargo install guardy
 # Clone the repository
 git clone https://gitlab.com/deepbrain.space/guardy
 cd guardy
+
+# Set up development environment (installs node, rust, gh, glab, moon, etc.)
+mise run setup
+
+# Activate mise in your shell (or restart shell)
+eval "$(mise activate bash)"  # or mise activate fish | source
+
 # Build all crates
-mise exec -- moon guardy:build
+moon guardy:build
 ```
 
 ## 📋 Repository Structure
@@ -55,21 +62,37 @@ guardy/
 
 ### Prerequisites
 
-- Rust 1.88+ (uses 2024 edition)
-- [mise](https://mise.jdx.dev/) for tool version management
-- [moon](https://moonrepo.dev/) for workspace task management
+- [mise](https://mise.jdx.dev/) - All other tools (Rust, Node, gh, glab, moon) are installed via
+  mise
+
+### First-time Setup
+
+```bash
+# Install all development tools
+mise run setup
+
+# Activate mise in your shell (optional, for direct tool access)
+echo 'eval "$(mise activate bash)"' >> ~/.bashrc  # for bash
+echo 'mise activate fish | source' >> ~/.config/fish/config.fish  # for fish
+# Then restart your shell
+```
 
 ### Building and Testing
 
+After activating mise in your shell (see First-time Setup above):
+
 ```bash
 # Build
-mise exec -- moon guardy:build
+moon guardy:build
+
 # Run tests
-mise exec -- moon guardy:test
+moon guardy:test
+
 # Lint code
-mise exec -- moon guardy:lint
+moon guardy:lint
+
 # Format code
-mise exec -- moon guardy:format
+moon guardy:format
 ```
 
 ## 📄 License

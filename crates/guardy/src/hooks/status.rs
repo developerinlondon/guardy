@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use anyhow::Result;
 
-use crate::{cli::output::*, config::CONFIG, git::GitRepo};
+use crate::{cli::banner, cli::output::*, config::CONFIG, git::GitRepo};
 
 /// Display detailed status of hooks installation and configuration
 pub async fn hooks_status() -> Result<()> {
@@ -11,7 +11,8 @@ pub async fn hooks_status() -> Result<()> {
 
 /// Display detailed status of hooks installation and configuration at a specific path (for testing)
 pub async fn hooks_status_at(repo_path: Option<&std::path::Path>) -> Result<()> {
-    styled!("Checking {} status...", ("hooks", "primary"));
+    // Print banner without context
+    banner::print_banner(None);
 
     // Check if we're in a git repository
     let repo = match repo_path {

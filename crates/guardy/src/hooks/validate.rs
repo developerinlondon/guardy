@@ -2,10 +2,12 @@ use std::collections::HashSet;
 
 use anyhow::Result;
 
-use crate::{cli::output::*, config::CONFIG};
+use crate::{cli::banner, cli::output::*, config::CONFIG};
 
 /// Validate the hooks configuration for correctness and best practices
 pub async fn validate_hooks_config() -> Result<()> {
+    // Print banner without context
+    banner::print_banner(None);
     styled!("Validating {} configuration...", ("hooks", "primary"));
 
     let hooks_config = &CONFIG.hooks;

@@ -22,11 +22,12 @@ pub struct StatusArgs {
 
 pub async fn execute(_args: StatusArgs) -> Result<()> {
     use crate::{
-        cli::output::*, config::CONFIG, git::GitRepo,
+        cli::banner, cli::output::*, config::CONFIG, git::GitRepo,
         scan::static_data::patterns::get_pattern_library,
     };
 
-    styled!("Checking {} status...", ("guardy", "primary"));
+    // Print banner without context
+    banner::print_banner(None);
 
     // Check if we're in a git repository
     let repo = match GitRepo::discover() {

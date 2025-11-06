@@ -30,6 +30,9 @@ All notable changes to this project will be documented in this file. The format 
 - Renamed `validate_commit_msg` builtin to `conventional_commits` for better clarity
 - Updated guardy.yaml to use new `builtin` field syntax and naming
 - Updated all documentation and examples to use `conventional_commits` naming
+- Changed brand color from cyan to bright magenta to distinguish from lefthook
+- Unified banner display across all commands (version, status, hooks) with consistent styling
+- Added git commit SHA to banner display for easier version tracking
 
 ### Fixed
 

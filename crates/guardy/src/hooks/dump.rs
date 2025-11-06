@@ -7,7 +7,7 @@ use syntect::{
 };
 use two_face::{syntax, theme};
 
-use crate::{cli::output::*, config::CONFIG};
+use crate::{cli::banner, cli::output::*, config::CONFIG};
 
 /// Apply syntax highlighting to output based on format
 fn apply_syntax_highlighting(output: &str, format: &str) -> Result<String> {
@@ -51,6 +51,9 @@ fn apply_syntax_highlighting(output: &str, format: &str) -> Result<String> {
 
 /// Dump the current hooks configuration in various formats
 pub async fn dump_hooks_config(format: Option<String>) -> Result<()> {
+    // Print banner without context
+    banner::print_banner(None);
+
     let hooks_config = &CONFIG.hooks;
     let output_format = format.as_deref().unwrap_or("yaml");
 
@@ -90,6 +93,9 @@ pub async fn dump_hooks_config(format: Option<String>) -> Result<()> {
 
 /// Dump hooks configuration in lefthook-compatible format
 pub async fn dump_lefthook_config() -> Result<()> {
+    // Print banner without context
+    banner::print_banner(None);
+
     use std::collections::HashMap;
 
     let hooks_config = &CONFIG.hooks;

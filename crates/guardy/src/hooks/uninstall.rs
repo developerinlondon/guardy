@@ -2,7 +2,7 @@ use std::fs;
 
 use anyhow::Result;
 
-use crate::{cli::output::*, git::GitRepo};
+use crate::{cli::banner, cli::output::*, git::GitRepo};
 
 /// Remove guardy hooks from the current repository
 pub async fn uninstall_hooks(hooks: Option<Vec<String>>, force: bool) -> Result<()> {
@@ -15,6 +15,9 @@ pub async fn uninstall_hooks_at(
     force: bool,
     repo_path: Option<&std::path::Path>,
 ) -> Result<()> {
+    // Print banner without context
+    banner::print_banner(None);
+
     // Check if we're in a git repository
     let repo = match repo_path {
         Some(path) => match GitRepo::open(path) {

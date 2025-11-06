@@ -144,7 +144,8 @@ pub async fn execute(args: ScanArgs, verbose_level: u8) -> Result<()> {
     // Create scanner using global CONFIG (includes CLI overrides)
     let scanner = Scanner::new()?;
 
-    println!();
+    // Print banner without context
+    crate::cli::banner::print_banner(None);
     output::styled!("{} Starting security scan...", ("ℹ", "info_symbol"));
     let start_time = Instant::now();
 

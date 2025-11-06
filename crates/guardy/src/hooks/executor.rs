@@ -916,23 +916,12 @@ impl HookExecutor {
         Ok(files)
     }
     fn print_banner(hook_name: &str) {
-        use console::measure_text_width;
         use supercli::starbase_styles::color::owo::OwoColorize;
-        // "🛡️  guardy v0.2.1  hook: pre-push" with styling
-        const VERSION: &str = env!("CARGO_PKG_VERSION");
-        let formatted_text = format!(
-            " 🛡️  {} {}  hook: {} ",
-            "guardy".cyan(),
-            format!("v{}", VERSION).dimmed(),
-            hook_name.yellow().bold()
-        );
-        // Calculate width by stripping ANSI codes (like lipgloss does)
-        let text_width = measure_text_width(&formatted_text);
-        let border = "─".repeat(text_width - 1);
-        // Print with dimmed box borders, but not dimmed content
-        println!("{}{}{}", "╭".dimmed(), border.dimmed(), "╮".dimmed());
-        println!("{}{}{}", "│".dimmed(), formatted_text, "│".dimmed());
-        println!("{}{}{}", "╰".dimmed(), border.dimmed(), "╯".dimmed());
+        use crate::cli::banner;
+
+        // Format hook context with color and pass to shared banner
+        let hook_context = format!("hook: {}", hook_name.yellow().bold());
+        banner::print_banner(Some(&hook_context));
     }
     /// Print summary at the end
     fn print_summary_with_results(duration: std::time::Duration, results: &[CommandResult]) {

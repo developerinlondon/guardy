@@ -46,7 +46,7 @@ hooks:
 
       # Python formatting - only changed files
       python-fmt:
-        run: python -m black {files}
+        run: python -m black {staged_files}
         glob: "*.py"
         exclude: ["crates-archive/**/*"]
         stage_fixed: true
@@ -54,28 +54,28 @@ hooks:
 
       # Python linting - only changed files
       python-lint:
-        run: python -m ruff check {files}
+        run: python -m ruff check {staged_files}
         glob: "*.py"
         exclude: ["crates-archive/**/*"]
         skip: ["merge", "rebase"]
 
       # Node.js/JavaScript formatting - only changed files
       js-fmt:
-        run: npx prettier --write {files}
+        run: npx prettier --write {staged_files}
         glob: ["*.js", "*.jsx", "*.ts", "*.tsx", "*.json"]
         stage_fixed: true
         skip: ["merge", "rebase"]
 
       # Comprehensive formatting with dprint (Rust-based, fast)
       dprint-fmt:
-        run: dprint fmt {files} --allow-no-files
+        run: dprint fmt {staged_files} --allow-no-files
         glob: ["*.md", "*.yml", "*.yaml", "*.json", "*.toml"]
         stage_fixed: true
         skip: ["merge", "rebase"]
 
       # YAML formatting for CI configs
       yaml-fmt:
-        run: dprint fmt {files} --allow-no-files
+        run: dprint fmt {staged_files} --allow-no-files
         glob: ["*.yml", "*.yaml"]
         stage_fixed: true
         skip: ["merge", "rebase"]

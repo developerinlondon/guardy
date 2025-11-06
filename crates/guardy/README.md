@@ -318,13 +318,69 @@ Guardy automatically profiles your system and workload to determine optimal para
 - **Large workloads** (6+ commands): Full parallelism (capped at 8 concurrent commands)
 - **System-aware**: Respects available CPU cores and limits concurrency appropriately
 
+#### Template Variables (Lefthook-Compatible)
+
+Guardy supports template variables in commands and environment variables, fully compatible with Lefthook syntax:
+
+##### File Placeholders
+
+- **`{staged_files}`** - Staged files filtered by glob patterns (lefthook-compatible!)
+  ```yaml
+  commands:
+    lint:
+      run: eslint {staged_files}
+      glob: "*.js"  # Only staged .js files
+  ```
+
+- **`{files}`** - Custom files from `files:` command, filtered by glob patterns
+  ```yaml
+  commands:
+    lint:
+      run: eslint {files}
+      files: "git diff --name-only main...HEAD"  # Files changed since main
+      glob: "*.js"  # Only .js files from the diff
+  ```
+  Note: `{files}` requires a `files:` command. Without it, the command is skipped.
+
+- **`{all_files}`** - All tracked files in the repository (no filtering)
+  ```yaml
+  commands:
+    check-all:
+      run: prettier --check {all_files}
+  ```
+
+- **`{push_files}`** - Files being pushed (pre-push hook only)
+  ```yaml
+  pre-push:
+    commands:
+      test-changed:
+        run: npm test {push_files}
+  ```
+
+##### Command Placeholders
+
+- **`{cmd}`** - The command itself (useful in env vars)
+- **`{guardy_job_name}`** - Current command/job name
+
+##### Hook Argument Placeholders
+
+- **`{0}`** - All hook arguments as a single space-joined string
+- **`{1}`, `{2}`, `{3}`** - Individual hook arguments (1-indexed)
+
+```yaml
+commit-msg:
+  commands:
+    validate:
+      run: ./scripts/validate-msg.sh {1}  # First argument is commit message file
+```
+
 #### Glob Pattern Filtering
 Target specific file types with glob patterns:
 ```yaml
 custom:
-  - command: "prettier --write {files}"
+  - command: "prettier --write {staged_files}"
     glob: ["*.js", "*.css", "*.html"]
-  - command: "black {files}"
+  - command: "black {staged_files}"
     glob: ["*.py"]
 ```
 

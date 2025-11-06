@@ -316,6 +316,7 @@ impl HookExecutor {
                     &exec.name,
                     cmd,
                     &exec.hook_name,
+                    &exec.args,
                     &exec.file_cache,
                     precomputed_files,
                 )
@@ -505,8 +506,15 @@ impl HookExecutor {
                 .or(precomputed_files.all_files.as_ref())
                 .map(|f| f.as_ref())
                 .unwrap_or(&[]);
-            let substituted_value =
-                HookExecutor::substitute_placeholders(value, precomputed_files, files, hook_name)?;
+            let substituted_value = HookExecutor::substitute_placeholders(
+                value,
+                precomputed_files,
+                files, // filtered_staged_files (not actually filtered for scripts)
+                &[], // filtered_custom_files (scripts don't support custom files command)
+                hook_name,
+                &[], // hook_args (scripts don't get git hook arguments)
+                name, // command_name (script name)
+            )?;
             command.env(key, substituted_value);
         }
 
@@ -633,6 +641,7 @@ impl HookExecutor {
         cmd_name: &str,
         cmd: &HookCommand,
         hook_name: &str,
+        hook_args: &[String],
         _file_cache: &Arc<HookFileCache>,
         precomputed_files: &PrecomputedFiles,
     ) -> CommandResult {
@@ -665,21 +674,55 @@ impl HookExecutor {
             };
         }
 
-        let files: Option<Arc<[String]>> = if discovery_method.needs_files() {
-            // Use precomputed files when available (cheap Arc clone)
-            match discovery_method {
-                FileDiscoveryMethod::StagedFiles => precomputed_files.staged_files.clone(),
-                FileDiscoveryMethod::AllFiles => precomputed_files.all_files.clone(),
-                FileDiscoveryMethod::PushFiles => precomputed_files
-                    .push_files
-                    .clone()
-                    .or_else(|| precomputed_files.staged_files.clone()),
-                FileDiscoveryMethod::CustomCommand(files_cmd) => {
-                    tracing::trace!("Executing custom files command: {}", files_cmd);
-                    match HookExecutor::get_files_from_command(&files_cmd) {
-                        Ok(custom_files) => Some(custom_files.into()),
+        // Compute filtered_staged_files for {staged_files} placeholder (lefthook-compatible)
+        // This applies glob/exclude/file_types filters to staged files
+        let filtered_staged_files = if let Some(staged_files) = &precomputed_files.staged_files {
+            let filter_params = FilterParams {
+                glob: &cmd.glob,
+                exclude: &cmd.exclude,
+                root: cmd.root.as_deref(),
+                file_types: &cmd.file_types,
+            };
+
+            match apply_file_filters(staged_files, filter_params) {
+                Ok(filtered) => {
+                    tracing::trace!("Filtered staged_files: {} files", filtered.len());
+                    filtered
+                }
+                Err(e) => {
+                    tracing::error!("Failed to filter staged files: {}", e);
+                    return CommandResult {
+                        name: description,
+                        success: false,
+                        skipped: false,
+                        duration: cmd_start.elapsed(),
+                    };
+                }
+            }
+        } else {
+            Vec::new()
+        };
+
+        // Compute filtered_custom_files for {files} placeholder (lefthook-compatible)
+        // This runs the custom `files:` command and applies filters
+        let filtered_custom_files = if let Some(files_cmd) = &cmd.files {
+            tracing::trace!("Executing custom files command: {}", files_cmd);
+            match HookExecutor::get_files_from_command(files_cmd) {
+                Ok(custom_files) => {
+                    let filter_params = FilterParams {
+                        glob: &cmd.glob,
+                        exclude: &cmd.exclude,
+                        root: cmd.root.as_deref(),
+                        file_types: &cmd.file_types,
+                    };
+
+                    match apply_file_filters(&custom_files, filter_params) {
+                        Ok(filtered) => {
+                            tracing::trace!("Filtered custom files: {} files", filtered.len());
+                            filtered
+                        }
                         Err(e) => {
-                            tracing::error!("Failed to get files from command: {}", e);
+                            tracing::error!("Failed to filter custom files: {}", e);
                             return CommandResult {
                                 name: description,
                                 success: false,
@@ -689,31 +732,8 @@ impl HookExecutor {
                         }
                     }
                 }
-                _ => None,
-            }
-        } else {
-            None
-        };
-
-        // Apply command-specific filters to get the {files} placeholder content
-        let filtered_files = if let Some(arc_files) = files {
-            tracing::trace!("Using {} precomputed files", arc_files.len());
-
-            // Apply filters (still needed per command) - Arc<[String]> derefs to &[String]
-            let filter_params = FilterParams {
-                glob: &cmd.glob,
-                exclude: &cmd.exclude,
-                root: cmd.root.as_deref(),
-                file_types: &cmd.file_types,
-            };
-
-            match apply_file_filters(&arc_files, filter_params) {
-                Ok(filtered) => {
-                    tracing::trace!("After filtering: {} files", filtered.len());
-                    filtered
-                }
                 Err(e) => {
-                    tracing::error!("Failed to apply filters: {}", e);
+                    tracing::error!("Failed to get files from command: {}", e);
                     return CommandResult {
                         name: description,
                         success: false,
@@ -731,14 +751,16 @@ impl HookExecutor {
             || cmd.run.contains("{staged_files}")
             || cmd.run.contains("{files}");
 
-        if has_file_requirement && filtered_files.is_empty() {
+        let has_matching_files = !filtered_staged_files.is_empty() || !filtered_custom_files.is_empty();
+
+        if has_file_requirement && !has_matching_files {
             use supercli::starbase_styles::color::owo::OwoColorize;
             println!(
                 "{}  {} {} {}",
-                "┃".cyan(),
+                "│".cyan(),
                 description.cyan(),
-                "○".dimmed(),
-                "(skipped)".dimmed()
+                "(skip)".dimmed(),
+                "no matching files".yellow()
             );
             return CommandResult {
                 name: description,
@@ -753,8 +775,11 @@ impl HookExecutor {
         let command_str = match HookExecutor::substitute_placeholders(
             &cmd.run,
             precomputed_files,
-            &filtered_files,
+            &filtered_staged_files,
+            &filtered_custom_files,
             hook_name,
+            hook_args,
+            cmd_name,
         ) {
             Ok(cmd_str) => cmd_str,
             Err(e) => {
@@ -789,8 +814,11 @@ impl HookExecutor {
             let substituted_value = match HookExecutor::substitute_placeholders(
                 value,
                 precomputed_files,
-                &filtered_files,
+                &filtered_staged_files,
+                &filtered_custom_files,
                 hook_name,
+                hook_args,
+                cmd_name,
             ) {
                 Ok(val) => val,
                 Err(e) => {
@@ -842,23 +870,26 @@ impl HookExecutor {
     fn substitute_placeholders(
         command: &str,
         precomputed_files: &PrecomputedFiles,
-        filtered_files: &[String],
+        filtered_staged_files: &[String],
+        filtered_custom_files: &[String],
         hook_name: &str,
+        hook_args: &[String],
+        command_name: &str,
     ) -> Result<String> {
         let mut result = command.to_string();
 
-        // Substitute {files} placeholder - use filtered files (command-specific)
-        if result.contains("{files}") {
-            let files_str = filtered_files.join(" ");
-            result = result.replace("{files}", &files_str);
+        // Substitute {staged_files} placeholder - use filtered staged files (lefthook-compatible)
+        // This respects glob patterns, unlike the old behavior
+        if result.contains("{staged_files}") {
+            let files_str = filtered_staged_files.join(" ");
+            result = result.replace("{staged_files}", &files_str);
         }
 
-        // Substitute {staged_files} placeholder - use precomputed (group-wide)
-        if result.contains("{staged_files}")
-            && let Some(staged_files) = &precomputed_files.staged_files
-        {
-            let files_str = staged_files.join(" ");
-            result = result.replace("{staged_files}", &files_str);
+        // Substitute {files} placeholder - use filtered custom files (lefthook-compatible)
+        // Requires a custom `files:` command in the configuration
+        if result.contains("{files}") {
+            let files_str = filtered_custom_files.join(" ");
+            result = result.replace("{files}", &files_str);
         }
 
         // Substitute {all_files} placeholder
@@ -878,10 +909,28 @@ impl HookExecutor {
             result = result.replace("{push_files}", &files_str);
         }
 
-        // Substitute {0}, {1}, etc. for hook arguments
-        if (result.contains("{0}") || result.contains("{1}")) && hook_name == "commit-msg" {
-            result = result.replace("{0}", "");
-            result = result.replace("{1}", "");
+        // Substitute {cmd} placeholder - the command itself
+        if result.contains("{cmd}") {
+            result = result.replace("{cmd}", command);
+        }
+
+        // Substitute {guardy_job_name} placeholder - current command name
+        if result.contains("{guardy_job_name}") {
+            result = result.replace("{guardy_job_name}", command_name);
+        }
+
+        // Substitute {0} - all hook arguments as a single space-joined string
+        if result.contains("{0}") {
+            let args_str = hook_args.join(" ");
+            result = result.replace("{0}", &args_str);
+        }
+
+        // Substitute {N} - Nth hook argument (1-indexed like lefthook)
+        for (idx, arg) in hook_args.iter().enumerate() {
+            let placeholder = format!("{{{}}}", idx + 1);
+            if result.contains(&placeholder) {
+                result = result.replace(&placeholder, arg);
+            }
         }
 
         Ok(result)

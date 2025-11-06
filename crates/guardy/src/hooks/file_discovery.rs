@@ -67,11 +67,6 @@ impl FileDiscoveryMethod {
         Self::NoFiles
     }
 
-    /// Check if this method requires file discovery
-    pub fn needs_files(&self) -> bool {
-        !matches!(self, Self::NoFiles | Self::Skip)
-    }
-
     /// Check if the command should be skipped entirely
     pub fn should_skip(&self) -> bool {
         matches!(self, Self::Skip)
@@ -152,15 +147,6 @@ mod tests {
 
         let method = FileDiscoveryMethod::from_hook_command(&cmd, "pre-commit");
         assert_eq!(method, FileDiscoveryMethod::NoFiles);
-    }
-
-    #[test]
-    fn test_needs_files() {
-        assert!(!FileDiscoveryMethod::NoFiles.needs_files());
-        assert!(!FileDiscoveryMethod::Skip.needs_files());
-        assert!(FileDiscoveryMethod::StagedFiles.needs_files());
-        assert!(FileDiscoveryMethod::AllFiles.needs_files());
-        assert!(FileDiscoveryMethod::CustomCommand("test".to_string()).needs_files());
     }
 
     #[test]

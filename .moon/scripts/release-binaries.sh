@@ -76,25 +76,21 @@ if ! git ls-remote --tags github 2>&1 | grep -q "$TAG_NAME"; then
     exit 1
 fi
 
-# Check if dist is installed
-if ! command -v dist &> /dev/null; then
-    echo "📥 Installing cargo-dist..."
-    curl --proto '=https' --tlsv1.2 -LsSf https://github.com/axodotdev/cargo-dist/releases/download/v0.30.2/cargo-dist-installer.sh | sh
-fi
-
 # Determine native target for current platform
 NATIVE_TARGET=$(rustc -vV | grep host | cut -d' ' -f2)
 echo "🔨 Building for native target: $NATIVE_TARGET"
-TARGETS="--target=$NATIVE_TARGET"
 
-# Build binaries
+# Build release binary
+echo "Building: cargo build --release --target $NATIVE_TARGET"
 cd "crates/$PROJECT_NAME"
-echo "Running: dist build --tag=$TAG_NAME --artifacts=local $TARGETS"
-dist build --tag="$TAG_NAME" --artifacts=local $TARGETS
+cargo build --release --target "$NATIVE_TARGET"
 
+# Create archive
 echo ""
-echo "📦 Built artifacts:"
-find target/distrib -type f \( -name "*.tar.gz" -o -name "*.tar.xz" -o -name "*.zip" \) -ls 2>/dev/null || echo "No archives found"
+echo "📦 Creating archive..."
+ARCHIVE_NAME="$PROJECT_NAME-$TAG_NAME-$NATIVE_TARGET.tar.gz"
+tar czf "$ARCHIVE_NAME" -C "target/$NATIVE_TARGET/release" "$PROJECT_NAME"
+echo "Created: $ARCHIVE_NAME"
 
 cd ../..
 
@@ -141,36 +137,22 @@ See [crates.io](https://crates.io/crates/$PROJECT_NAME) for more details."
     RELEASE_EXISTS=true
 fi
 
-# Upload artifacts
+# Upload archive
 echo ""
-echo "📤 Uploading $OS_TYPE binaries to release..."
+echo "📤 Uploading binary archive to release..."
 cd "crates/$PROJECT_NAME"
 
-UPLOADED=0
-for artifact in target/distrib/*/*/*.{tar.gz,tar.xz,zip} 2>/dev/null; do
-    if [ -f "$artifact" ]; then
-        echo "  Uploading: $(basename "$artifact")"
-        gh release upload "$TAG_NAME" "$artifact" --repo wizardsupreme/guardy --clobber
-        UPLOADED=$((UPLOADED + 1))
-    fi
-done
-
-# Also try installers if they exist
-for installer in target/distrib/*/$PROJECT_NAME-installer.{sh,ps1} 2>/dev/null; do
-    if [ -f "$installer" ]; then
-        echo "  Uploading: $(basename "$installer")"
-        gh release upload "$TAG_NAME" "$installer" --repo wizardsupreme/guardy --clobber
-        UPLOADED=$((UPLOADED + 1))
-    fi
-done
+if [ -f "$ARCHIVE_NAME" ]; then
+    echo "  Uploading: $ARCHIVE_NAME"
+    gh release upload "$TAG_NAME" "$ARCHIVE_NAME" --repo wizardsupreme/guardy --clobber
+    echo "✅ Uploaded $ARCHIVE_NAME"
+else
+    echo "⚠️  Archive not found: $ARCHIVE_NAME"
+    cd ../..
+    exit 1
+fi
 
 cd ../..
-
-if [ $UPLOADED -eq 0 ]; then
-    echo "⚠️  No artifacts were uploaded (none found in target/distrib)"
-else
-    echo "✅ Uploaded $UPLOADED artifact(s)"
-fi
 
 echo ""
 echo "✅ Successfully processed $OS_TYPE binaries for $PROJECT_NAME v$VERSION"

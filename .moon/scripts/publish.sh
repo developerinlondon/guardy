@@ -101,23 +101,24 @@ echo "📡 Publishing to crates.io..."
 cd "crates/$PROJECT_NAME"
 cargo publish
 
-echo "🌐 Pushing tag to GitLab (origin)..."
+echo "🌐 Pushing tag to GitLab (origin) - triggers CI/CD pipeline..."
 cd ../..
 git push origin "$PROJECT_NAME-v$VERSION"
-
-echo "🚀 Pushing tag to GitHub (triggers cargo-dist for binary builds)..."
-if git remote get-url github >/dev/null 2>&1; then
-    git push github "$PROJECT_NAME-v$VERSION"
-    echo "✅ Tag pushed to GitHub - cargo-dist will build binaries automatically"
-    echo "📊 Monitor progress: https://github.com/wizardsupreme/guardy/actions"
-else
-    echo "⚠️  GitHub remote not found - skipping binary distribution"
-    echo "   To enable binary distribution, add GitHub remote:"
-    echo "   git remote add github git@github.com:wizardsupreme/guardy.git"
-fi
 
 echo ""
 echo "✅ Successfully released $PROJECT_NAME v$VERSION"
 echo "🔗 Tag: $PROJECT_NAME-v$VERSION"
 echo "📦 Published to: https://crates.io/crates/$PROJECT_NAME"
-echo "🎯 GitHub Release: https://github.com/wizardsupreme/guardy/releases/tag/$PROJECT_NAME-v$VERSION"
+echo ""
+echo "🚀 GitLab CI/CD Pipeline Started:"
+echo "   📊 Monitor pipeline: https://gitlab.com/deepbrain.space/guardy/-/pipelines"
+echo "   🔧 Linux binary: Built on local runner (runnerkit)"
+echo "   🍎 macOS binary: Built on GitLab SaaS runner (paid)"
+echo "   📦 Release: https://gitlab.com/deepbrain.space/guardy/-/releases/$PROJECT_NAME-v$VERSION"
+echo ""
+echo "💡 The CI pipeline will:"
+echo "   1. Build Linux binary (local runner)"
+echo "   2. Build macOS binary (GitLab SaaS runner)"
+echo "   3. Create GitLab release with both binaries"
+echo ""
+echo "Note: GitHub tag push skipped (GitHub Actions are blocked)"

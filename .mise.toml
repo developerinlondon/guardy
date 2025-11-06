@@ -144,6 +144,9 @@ echo ""
 echo "🌙 Setting up Moon..."
 moon setup
 echo ""
+echo "🛡️  Installing Guardy git hooks..."
+guardy hooks install
+echo ""
 echo "✅ Environment ready! Run 'mise tasks' to see available commands."
 echo ""
 mise versions

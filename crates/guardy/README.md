@@ -37,7 +37,7 @@ cargo build --release
 
 ```bash
 cd your-repo/
-guardy install
+guardy hooks install
 ```
 
 This installs git hooks and creates a default configuration.

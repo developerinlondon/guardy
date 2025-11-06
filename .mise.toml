@@ -1,6 +1,10 @@
 # Mise configuration for Guardy monorepo
 # Replaces both .prototools (version management) and Makefile (task running)
 # ============================================================================
+# SETUP - First time? Run 'mise run setup' (not just 'mise install')
+# ============================================================================
+# The setup task ensures node is installed before npm-based tools like moon
+# ============================================================================
 # VERSION SETS - Easy switching between different tool versions
 # ============================================================================
 # Use: mise use -e production   (for stable versions)
@@ -111,7 +115,10 @@ run = """
 set -euo pipefail
 echo "🚀 Setting up Guardy development environment..."
 echo ""
-echo "📦 Installing tool versions..."
+echo "📦 Installing Node.js first (required for npm tools)..."
+mise install node
+echo ""
+echo "📦 Installing remaining tool versions..."
 mise install
 echo ""
 echo "🌙 Setting up Moon..."

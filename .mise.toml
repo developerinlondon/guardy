@@ -54,7 +54,7 @@ IMAGE_VERSION = "$REGISTRY/$PROJECT_PATH/$IMAGE_NAME:$RUST_VERSION"
 [tasks.versions]
 description = "Show current tool versions"
 alias = ["v"]
-raw = true
+quiet = true
 run = """
 #!/usr/bin/env bash
 echo "📦 Current Tool Versions:"
@@ -129,7 +129,7 @@ mise versions
 """
 [tasks.setup]
 description = "Initial setup for development"
-raw = true
+quiet = true
 run = """
 #!/usr/bin/env bash
 set -euo pipefail

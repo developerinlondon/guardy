@@ -5,6 +5,23 @@ use supercli::starbase_styles::color::owo::OwoColorize;
 
 use crate::{cli::banner, cli::output::*, git::GitRepo};
 
+/// Detect what hook system is installed based on hook content
+fn detect_hook_type(content: &str) -> &'static str {
+    let content_lower = content.to_lowercase();
+
+    if content_lower.contains("lefthook") {
+        "lefthook"
+    } else if content_lower.contains("husky") {
+        "husky"
+    } else if content_lower.contains("pre-commit") && content_lower.contains("framework") {
+        "pre-commit framework"
+    } else if content_lower.contains("lint-staged") {
+        "lint-staged"
+    } else {
+        "unknown"
+    }
+}
+
 /// Install git hooks into the current repository
 pub async fn install_hooks(force: bool, hooks: Option<Vec<String>>) -> Result<()> {
     install_hooks_at(force, hooks, None).await
@@ -82,19 +99,10 @@ pub async fn install_hooks_at(
                     already_installed_count += 1;
                     continue;
                 } else {
-                    // Different hook system - show what it is
-                    let first_lines: Vec<&str> = existing_content
-                        .lines()
-                        .filter(|line| !line.trim().is_empty() && !line.starts_with("#!/"))
-                        .take(2)
-                        .collect();
-                    let existing_type = if first_lines.is_empty() {
-                        "custom hook".to_string()
-                    } else {
-                        first_lines.join(" ").chars().take(60).collect::<String>()
-                    };
+                    // Different hook system - detect what it is
+                    let hook_type = detect_hook_type(&existing_content);
                     warning!(&format!(
-                        "Hook '{hook_name}' already exists: {existing_type}... Use --force to overwrite."
+                        "Hook '{hook_name}' already exists ({hook_type}). Use --force to overwrite."
                     ));
                     continue;
                 }

@@ -45,36 +45,107 @@ cache:
     policy: pull-push
 
 stages:
-  - test
-  - publish
-  - build-linux
-  - build-macos
-  - release
+  - check # Format and lint checks
+  - build # Build release binaries
+  - test # Run tests
+  - security # Security audits
+  - quality # Code quality checks
+  - publish # Publish to crates.io (tags only)
+  - build-linux # Linux binaries (tags only)
+  - build-macos # macOS binaries (tags only)
+  - release # GitLab release (tags only)
 
-# Test job to verify CI setup (runs on any branch)
-test:dry-run:
-  stage: test
+# ============================================================================
+# CI/CD Pipeline - Runs on MRs only (main is protected)
+# ============================================================================
+
+# Format check - ensures code is properly formatted
+format-check:
+  stage: check
   script:
-    - echo "Testing CI setup..."
-    - echo "Moon version:" && moon --version
-    - echo "Cargo version:" && cargo --version
-    - echo "Rust version:" && rustc --version
-    - echo "Git branch:" && git branch -a
-    - echo "✅ CI environment is working!"
+    - echo "🎨 Checking code formatting..."
+    - moon run --affected :format-check
   rules:
-    - if: $CI_PIPELINE_SOURCE == "web"
-      when: manual
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
 
-# Run tests on affected projects (local runner)
+# Lint check - runs clippy with strict warnings
+lint:
+  stage: check
+  script:
+    - echo "🔍 Running linting checks..."
+    - moon run --affected :lint
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+
+# Build release - ensures release build succeeds
+build:
+  stage: build
+  script:
+    - echo "🔨 Building release binaries..."
+    - moon run --affected :build-release
+  artifacts:
+    paths:
+      - crates/*/target/release/
+    expire_in: 1 hour
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+
+# Test - runs all tests
 test:
   stage: test
+  needs: ["build"]
   script:
-    - echo "Running tests for affected projects..."
+    - echo "🧪 Running tests..."
     - moon run --affected :test
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
-    - if: $CI_COMMIT_TAG
+
+# Security audit - checks for vulnerabilities
+security-audit:
+  stage: security
+  script:
+    - echo "🔒 Running security audit..."
+    - moon run --affected :security-audit
+  allow_failure: true
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+
+# Cargo deny - checks licenses and advisories
+deny:
+  stage: security
+  script:
+    - echo "📋 Running cargo deny checks..."
+    - moon run --affected :deny
+  allow_failure: true
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+
+# Coverage - generates code coverage
+coverage:
+  stage: quality
+  needs: ["build"]
+  script:
+    - echo "📊 Generating code coverage..."
+    - moon run --affected :coverage
+  coverage: '/Coverage: (\d+\.\d+)%/'
+  allow_failure: true
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+
+# Check outdated dependencies
+outdated:
+  stage: quality
+  script:
+    - echo "📦 Checking for outdated dependencies..."
+    - moon run --affected :outdated
+  allow_failure: true
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      when: manual
+
+# ============================================================================
+# Release Pipeline - Only runs on tags
+# ============================================================================
 
 # Publish to crates.io and create tag (local runner)
 # Only runs when manually triggered or via moon :publish

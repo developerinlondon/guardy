@@ -10,7 +10,11 @@
 [tools]
 # Default versions (latest stable)
 rust = "1.89" # Latest stable Rust
+node = "lts" # Node.js LTS (required for moon via npm)
 "npm:@moonrepo/cli" = "1.39.3" # PINNED: 1.39.4 has build compatibility issues (see .github/CI.md)
+# Git platform CLIs
+gh = "latest" # GitHub CLI for releases and workflows
+glab = "latest" # GitLab CLI for MRs and pipelines
 # Essential development tools
 "cargo:guardy" = "0.2.1" # Dogfooding: Use guardy itself for git hooks
 "cargo:cargo-watch" = "8.5.3" # For watching file changes during development

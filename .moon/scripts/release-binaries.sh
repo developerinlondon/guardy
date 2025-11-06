@@ -82,22 +82,10 @@ if ! command -v dist &> /dev/null; then
     curl --proto '=https' --tlsv1.2 -LsSf https://github.com/axodotdev/cargo-dist/releases/download/v0.30.2/cargo-dist-installer.sh | sh
 fi
 
-# Determine targets based on platform
-TARGETS=""
-case "$OS_TYPE" in
-    linux)
-        TARGETS="--target=x86_64-unknown-linux-gnu --target=aarch64-unknown-linux-gnu"
-        echo "🔨 Building Linux binaries (x64 + ARM64)..."
-        ;;
-    macos)
-        TARGETS="--target=x86_64-apple-darwin --target=aarch64-apple-darwin"
-        echo "🔨 Building macOS binaries (Intel + Apple Silicon)..."
-        ;;
-    windows)
-        TARGETS="--target=x86_64-pc-windows-msvc"
-        echo "🔨 Building Windows binaries..."
-        ;;
-esac
+# Determine native target for current platform
+NATIVE_TARGET=$(rustc -vV | grep host | cut -d' ' -f2)
+echo "🔨 Building for native target: $NATIVE_TARGET"
+TARGETS="--target=$NATIVE_TARGET"
 
 # Build binaries
 cd "crates/$PROJECT_NAME"

@@ -10,7 +10,7 @@ on:
         default: 'superconfig'
         type: choice
         options:
-          - superconfig
+          - guardy
       version_level:
         description: 'Version bump level'
         required: true

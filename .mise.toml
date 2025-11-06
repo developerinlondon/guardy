@@ -12,7 +12,7 @@
 rust = "1.89" # Latest stable Rust
 "npm:@moonrepo/cli" = "1.39.3" # PINNED: 1.39.4 has build compatibility issues (see .github/CI.md)
 # Essential development tools
-"cargo:guardy" = "0.1.0" # Dogfooding: Use guardy itself for git hooks
+"cargo:guardy" = "0.2.1" # Dogfooding: Use guardy itself for git hooks
 "cargo:cargo-watch" = "8.5.3" # For watching file changes during development
 "cargo:cargo-outdated" = "0.17.0" # For checking outdated dependencies (important for AI assistance)
 "cargo:cargo-audit" = "0.21.2" # For security auditing dependencies

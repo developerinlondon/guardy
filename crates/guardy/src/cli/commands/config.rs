@@ -23,7 +23,8 @@ pub async fn execute(
     _verbosity_level: u8,
 ) -> Result<()> {
     use crate::{
-        cli::banner, cli::output::*,
+        cli::banner,
+        cli::output::*,
         config::{CONFIG, ConfigFormat},
     };
 

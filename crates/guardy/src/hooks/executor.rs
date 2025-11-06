@@ -916,8 +916,8 @@ impl HookExecutor {
         Ok(files)
     }
     fn print_banner(hook_name: &str) {
-        use supercli::starbase_styles::color::owo::OwoColorize;
         use crate::cli::banner;
+        use supercli::starbase_styles::color::owo::OwoColorize;
 
         // Format hook context with color and pass to shared banner
         let hook_context = format!("hook: {}", hook_name.yellow().bold());

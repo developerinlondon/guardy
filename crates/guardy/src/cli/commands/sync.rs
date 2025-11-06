@@ -2,7 +2,8 @@ use anyhow::Result;
 use clap::{Parser, Subcommand};
 
 use crate::{
-    cli::banner, cli::output,
+    cli::banner,
+    cli::output,
     sync::{
         manager::{REPOS, SyncManager},
         status::StatusDisplay,

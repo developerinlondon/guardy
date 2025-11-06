@@ -66,7 +66,7 @@ tools=(
   "Guardy:guardy:2"
   "Wrangler:wrangler:2"
   "gh:gh:3"
-  "glab:glab:3"
+  "glab:glab:2"
 )
 
 for tool in "${tools[@]}"; do

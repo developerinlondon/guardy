@@ -165,8 +165,9 @@ tasks:
     options:
       cache: false
   # Build and upload platform-specific binaries to GitHub release
+  # Auto-detects version from Cargo.toml
   release-binaries:
-    command: "../../.moon/scripts/release-binaries.sh $project $VERSION"
+    command: "../../.moon/scripts/release-binaries.sh $project"
     inputs: ["@globs(sources)", "@globs(configs)"]
     options:
       cache: false

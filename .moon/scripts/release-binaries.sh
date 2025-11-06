@@ -5,10 +5,35 @@ set -e
 PROJECT_NAME="$1"
 VERSION="$2"
 
-if [ -z "$PROJECT_NAME" ] || [ -z "$VERSION" ]; then
-    echo "❌ Usage: $0 <project-name> <version>"
-    echo "   Example: $0 guardy 0.2.2"
-    exit 1
+# Navigate to repo root first
+cd "$(git rev-parse --show-toplevel)"
+
+# Auto-detect project name from current directory if not provided
+if [ -z "$PROJECT_NAME" ]; then
+    # If we're in a crate directory, get the name from there
+    if [ -f "Cargo.toml" ]; then
+        PROJECT_NAME=$(grep '^name = ' Cargo.toml | head -1 | cut -d'"' -f2)
+    else
+        echo "❌ Could not auto-detect project name"
+        echo "   Usage: $0 <project-name> [version]"
+        echo "   Example: $0 guardy"
+        exit 1
+    fi
+fi
+
+# Auto-detect version from Cargo.toml if not provided
+if [ -z "$VERSION" ]; then
+    CARGO_TOML="crates/$PROJECT_NAME/Cargo.toml"
+    if [ ! -f "$CARGO_TOML" ]; then
+        echo "❌ Could not find $CARGO_TOML"
+        exit 1
+    fi
+    VERSION=$(grep '^version = ' "$CARGO_TOML" | head -1 | cut -d'"' -f2)
+    if [ -z "$VERSION" ]; then
+        echo "❌ Could not auto-detect version from $CARGO_TOML"
+        exit 1
+    fi
+    echo "📋 Auto-detected version: $VERSION from $CARGO_TOML"
 fi
 
 TAG_NAME="$PROJECT_NAME-v$VERSION"
@@ -18,7 +43,7 @@ echo "🏷️  Version: $VERSION"
 echo "🔗 Tag: $TAG_NAME"
 echo ""
 
-# Navigate to repo root
+# Already at repo root
 cd "$(git rev-parse --show-toplevel)"
 
 # Detect platform

@@ -73,7 +73,12 @@ pub async fn install_hooks_at(
             if let Ok(existing_content) = fs::read_to_string(&hook_path) {
                 if existing_content.contains("# Guardy hook:") {
                     // Already a guardy hook
-                    success!(&format!("{} {} {}", "Hook".green(), hook_name.yellow(), "already installed".green()));
+                    success!(&format!(
+                        "{} {} {}",
+                        "Hook".green(),
+                        hook_name.yellow(),
+                        "already installed".green()
+                    ));
                     already_installed_count += 1;
                     continue;
                 } else {
@@ -119,13 +124,20 @@ pub async fn install_hooks_at(
     if installed_count > 0 {
         success!("Hook installation completed!");
     } else if already_installed_count > 0 {
-        success!(&format!("{} {}", "All hooks".yellow(), "already installed!".green()));
+        success!(&format!(
+            "{} {}",
+            "All hooks".yellow(),
+            "already installed!".green()
+        ));
     }
 
     // Show next steps
     info!("Next steps:");
     println!("  - {} - Verify installation", "guardy status".bold());
-    println!("  - {} - Test hooks manually", "guardy hooks run pre-commit".bold());
+    println!(
+        "  - {} - Test hooks manually",
+        "guardy hooks run pre-commit".bold()
+    );
     println!("  - Configure patterns in .guardy.yml if needed");
 
     Ok(())

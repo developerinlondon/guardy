@@ -1,6 +1,7 @@
 use std::{fs, os::unix::fs::PermissionsExt};
 
 use anyhow::Result;
+use supercli::starbase_styles::color::owo::OwoColorize;
 
 use crate::{cli::banner, cli::output::*, git::GitRepo};
 
@@ -60,6 +61,9 @@ pub async fn install_hooks_at(
     });
 
     // Install each hook
+    let mut installed_count = 0;
+    let mut already_installed_count = 0;
+
     for hook_name in hooks_to_install {
         let hook_path = hooks_dir.join(&hook_name);
 
@@ -68,7 +72,9 @@ pub async fn install_hooks_at(
             // Read existing hook to check if it's already a guardy hook
             if let Ok(existing_content) = fs::read_to_string(&hook_path) {
                 if existing_content.contains("# Guardy hook:") {
-                    // Already a guardy hook, silently skip
+                    // Already a guardy hook
+                    success!(&format!("{} {} {}", "Hook".green(), hook_name.yellow(), "already installed".green()));
+                    already_installed_count += 1;
                     continue;
                 } else {
                     // Different hook system - show what it is
@@ -107,14 +113,19 @@ pub async fn install_hooks_at(
         fs::set_permissions(&hook_path, permissions)?;
 
         success!(&format!("Installed '{hook_name}' hook"));
+        installed_count += 1;
     }
 
-    success!("Hook installation completed!");
+    if installed_count > 0 {
+        success!("Hook installation completed!");
+    } else if already_installed_count > 0 {
+        success!(&format!("{} {}", "All hooks".yellow(), "already installed!".green()));
+    }
 
     // Show next steps
     info!("Next steps:");
-    println!("  - Run 'guardy status' to verify installation");
-    println!("  - Run 'guardy hooks run pre-commit' to test hooks manually");
+    println!("  - {} - Verify installation", "guardy status".bold());
+    println!("  - {} - Test hooks manually", "guardy hooks run pre-commit".bold());
     println!("  - Configure patterns in .guardy.yml if needed");
 
     Ok(())

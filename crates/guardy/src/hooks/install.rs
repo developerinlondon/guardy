@@ -117,7 +117,12 @@ pub async fn install_hooks_at(
         permissions.set_mode(0o755);
         fs::set_permissions(&hook_path, permissions)?;
 
-        success!(&format!("Installed '{hook_name}' hook"));
+        success!(&format!(
+            "{} {} {}",
+            "Installed".green(),
+            hook_name.yellow(),
+            "hook".green()
+        ));
         installed_count += 1;
     }
 

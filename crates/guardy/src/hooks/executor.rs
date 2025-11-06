@@ -510,9 +510,9 @@ impl HookExecutor {
                 value,
                 precomputed_files,
                 files, // filtered_staged_files (not actually filtered for scripts)
-                &[], // filtered_custom_files (scripts don't support custom files command)
+                &[],   // filtered_custom_files (scripts don't support custom files command)
                 hook_name,
-                &[], // hook_args (scripts don't get git hook arguments)
+                &[],  // hook_args (scripts don't get git hook arguments)
                 name, // command_name (script name)
             )?;
             command.env(key, substituted_value);
@@ -751,7 +751,8 @@ impl HookExecutor {
             || cmd.run.contains("{staged_files}")
             || cmd.run.contains("{files}");
 
-        let has_matching_files = !filtered_staged_files.is_empty() || !filtered_custom_files.is_empty();
+        let has_matching_files =
+            !filtered_staged_files.is_empty() || !filtered_custom_files.is_empty();
 
         if has_file_requirement && !has_matching_files {
             use supercli::starbase_styles::color::owo::OwoColorize;

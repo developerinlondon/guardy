@@ -18,6 +18,7 @@ struct CommandResult {
     success: bool,
     skipped: bool,
     duration: Duration,
+    output: String, // Captured stdout/stderr
 }
 #[derive(Default)]
 pub struct HookExecutor;
@@ -259,6 +260,7 @@ impl HookExecutor {
                     success: builtin_result.is_ok(),
                     skipped: false,
                     duration: start.elapsed(),
+                    output: String::new(), // Builtins print directly, no buffered output
                 }
             }
             ExecutableType::Command => {
@@ -270,6 +272,7 @@ impl HookExecutor {
                             success: false,
                             skipped: false,
                             duration: start.elapsed(),
+                            output: String::new(),
                         };
                     }
                 };
@@ -292,6 +295,7 @@ impl HookExecutor {
                             success: false,
                             skipped: false,
                             duration: start.elapsed(),
+                            output: String::new(),
                         };
                     }
                 };
@@ -307,6 +311,7 @@ impl HookExecutor {
                     success: script_result.is_ok(),
                     skipped: false,
                     duration: start.elapsed(),
+                    output: String::new(), // Scripts print directly, no buffered output
                 }
             }
         };
@@ -390,6 +395,7 @@ impl HookExecutor {
             "⚡ File precomputation time: {:?}",
             precompute_start.elapsed()
         );
+        // Execute commands in parallel, displaying output as each finishes
         let results = Arc::new(Mutex::new(Vec::new()));
         let semaphore = Arc::new(tokio::sync::Semaphore::new(max_concurrent));
         let precomputed_files = Arc::new(precomputed_files);
@@ -398,8 +404,25 @@ impl HookExecutor {
             let results = results.clone();
             let precomputed_files = precomputed_files.clone();
             let permit = semaphore.clone().acquire_owned().await?;
+
+            // Show that this command is starting
+            use supercli::starbase_styles::color::owo::OwoColorize;
+            println!(
+                "{}  {} {} {}",
+                "┃".cyan(),
+                exec.name.cyan(),
+                "(started)".dimmed(),
+                "❯".dimmed()
+            );
+
             let handle = tokio::spawn(async move {
                 let cmd_result = HookExecutor::run(&exec, &precomputed_files).await;
+
+                // Display output immediately when this command finishes
+                if !cmd_result.output.is_empty() {
+                    print!("{}", cmd_result.output);
+                }
+
                 drop(permit);
                 let mut res = results.lock().await;
                 res.push(cmd_result);
@@ -572,10 +595,10 @@ impl HookExecutor {
         let discovery_method = FileDiscoveryMethod::from_hook_command(cmd, hook_name);
         if discovery_method.should_skip() {
             use supercli::starbase_styles::color::owo::OwoColorize;
-            println!(
-                "{}  {} {} {}",
-                "│".cyan(),
-                description.cyan(),
+            let skip_msg = format!(
+                " {} {} {} {}\n",
+                "○".dimmed(),
+                description.dimmed(),
                 "(skip)".dimmed(),
                 "no matching files".yellow()
             );
@@ -584,6 +607,7 @@ impl HookExecutor {
                 success: true,
                 skipped: true,
                 duration: cmd_start.elapsed(),
+                output: skip_msg,
             };
         }
         // Compute filtered_staged_files for {staged_files} placeholder (lefthook-compatible)
@@ -607,6 +631,7 @@ impl HookExecutor {
                         success: false,
                         skipped: false,
                         duration: cmd_start.elapsed(),
+                        output: String::new(),
                     };
                 }
             }
@@ -637,6 +662,7 @@ impl HookExecutor {
                                 success: false,
                                 skipped: false,
                                 duration: cmd_start.elapsed(),
+                                output: String::new(),
                             };
                         }
                     }
@@ -648,6 +674,7 @@ impl HookExecutor {
                         success: false,
                         skipped: false,
                         duration: cmd_start.elapsed(),
+                        output: String::new(),
                     };
                 }
             }
@@ -662,10 +689,10 @@ impl HookExecutor {
             !filtered_staged_files.is_empty() || !filtered_custom_files.is_empty();
         if has_file_requirement && !has_matching_files {
             use supercli::starbase_styles::color::owo::OwoColorize;
-            println!(
-                "{}  {} {} {}",
-                "│".cyan(),
-                description.cyan(),
+            let skip_msg = format!(
+                " {} {} {} {}\n",
+                "○".dimmed(),
+                description.dimmed(),
                 "(skip)".dimmed(),
                 "no matching files".yellow()
             );
@@ -674,6 +701,7 @@ impl HookExecutor {
                 success: true,
                 skipped: true,
                 duration: cmd_start.elapsed(),
+                output: skip_msg,
             };
         }
         // Build command with file substitution
@@ -695,6 +723,7 @@ impl HookExecutor {
                     success: false,
                     skipped: false,
                     duration: cmd_start.elapsed(),
+                    output: String::new(),
                 };
             }
         };
@@ -731,43 +760,72 @@ impl HookExecutor {
                         success: false,
                         skipped: false,
                         duration: cmd_start.elapsed(),
+                        output: String::new(),
                     };
                 }
             };
             command.env(key, substituted_value);
         }
-        // Show command execution indicator before running
         use supercli::starbase_styles::color::owo::OwoColorize;
-        println!("{}  {} {}", "┃".cyan(), description.cyan(), "❯".dimmed());
-        // Stream output in real-time
-        let status = command.status().unwrap_or_else(|e| {
+
+        // Execute command and capture output
+        let output_result = command.output().unwrap_or_else(|e| {
             tracing::error!("Failed to execute command: {}", e);
-            std::process::ExitStatus::default()
+            std::process::Output {
+                status: std::process::ExitStatus::default(),
+                stdout: Vec::new(),
+                stderr: Vec::new(),
+            }
         });
         tracing::trace!("⚡ Command execution time: {:?}", exec_start.elapsed());
-        // Show status indicator on same line with command name
-        if status.success() {
-            println!(
-                " {} {} {}",
+
+        let success = output_result.status.success();
+
+        // Build formatted output (starting line is printed separately when command starts)
+        let mut output_buffer = String::new();
+
+        // Add stdout if present
+        if !output_result.stdout.is_empty() {
+            let stdout = String::from_utf8_lossy(&output_result.stdout);
+            output_buffer.push_str(&stdout);
+            if !stdout.ends_with('\n') {
+                output_buffer.push('\n');
+            }
+        }
+
+        // Add stderr if present
+        if !output_result.stderr.is_empty() {
+            let stderr = String::from_utf8_lossy(&output_result.stderr);
+            output_buffer.push_str(&stderr);
+            if !stderr.ends_with('\n') {
+                output_buffer.push('\n');
+            }
+        }
+
+        // Add status line
+        if success {
+            output_buffer.push_str(&format!(
+                " {} {} {}\n",
                 "✔".bright_green(),
                 description.cyan(),
                 "(passed)".bright_green()
-            );
+            ));
         } else {
-            println!(
-                " {} {} {}",
+            output_buffer.push_str(&format!(
+                " {} {} {}\n",
                 "✗".bright_red(),
                 description.cyan(),
                 "(failed)".bright_red()
-            );
+            ));
         }
-        let success = status.success();
+
         tracing::trace!("⚡ Total command time: {:?}", cmd_start.elapsed());
         CommandResult {
             name: description,
             success,
             skipped: false,
             duration: cmd_start.elapsed(),
+            output: output_buffer,
         }
     }
     /// Substitute placeholders using precomputed files (optimized for parallel execution)

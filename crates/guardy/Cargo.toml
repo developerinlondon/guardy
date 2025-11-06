@@ -1,6 +1,6 @@
 [package]
 name = "guardy"
-version = "0.2.1"
+version = "0.2.2"
 authors = ["Nayeem Syed <nayeem@deepbrain.space>"]
 categories = ["development-tools", "command-line-utilities"]
 edition = "2024"

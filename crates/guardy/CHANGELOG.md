@@ -4,6 +4,18 @@ All notable changes to this project will be documented in this file. The format 
 [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.2] - 2025-11-06
+
+### Changed
+
+- Improved `guardy hooks install` output to be less noisy
+  - Shows status for hooks already installed by guardy with consistent color scheme
+  - Detects existing hook systems (lefthook, husky, pre-commit framework, lint-staged) by name
+    instead of showing code snippets
+  - Only warns when non-guardy hooks exist, cleanly showing which system is installed
+  - Improved next steps formatting with bold commands and clear descriptions
+  - Updated next steps message to reference `.guardy.yml` instead of `guardy.toml`
+
 ## [0.2.1] - 2025-11-06
 
 ### Added

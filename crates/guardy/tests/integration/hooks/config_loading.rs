@@ -55,7 +55,8 @@ description = "Format Rust code with dashes"
 
     // Load through the real config system using explicit directory
     let loader = ConfigFileLoader::new("guardy");
-    let merged_config: Option<serde_json::Value> = loader.discover_and_load_merged_in(temp_path).unwrap();
+    let merged_config: Option<serde_json::Value> =
+        loader.discover_and_load_merged_in(temp_path).unwrap();
 
     assert!(merged_config.is_some(), "Should load config file");
     let config = merged_config.unwrap();
@@ -115,7 +116,8 @@ stage_fixed = true
     fs::write(temp_path.join("guardy.toml"), config_with_underscores).unwrap();
 
     let loader = ConfigFileLoader::new("guardy");
-    let merged_config: Option<serde_json::Value> = loader.discover_and_load_merged_in(temp_path).unwrap();
+    let merged_config: Option<serde_json::Value> =
+        loader.discover_and_load_merged_in(temp_path).unwrap();
 
     assert!(merged_config.is_some());
     let config = merged_config.unwrap();

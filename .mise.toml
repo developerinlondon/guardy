@@ -11,15 +11,16 @@
 
 [tools]
 # Default versions (latest stable)
-rust = "1.89"                      # Latest stable Rust
-"npm:@moonrepo/cli" = "1.39.3"    # PINNED: 1.39.4 has build compatibility issues (see .github/CI.md)
+rust = "1.89" # Latest stable Rust
+"npm:@moonrepo/cli" = "1.39.3" # PINNED: 1.39.4 has build compatibility issues (see .github/CI.md)
 
 # Essential development tools
-"cargo:guardy" = "latest"           # Dogfooding: Use guardy itself for git hooks
-"cargo:cargo-watch" = "latest"      # For watching file changes during development
-"cargo:cargo-outdated" = "latest"   # For checking outdated dependencies (important for AI assistance)
-"cargo:cargo-audit" = "latest"      # For security auditing dependencies
-"cargo:cargo-llvm-cov" = "latest"   # For code coverage reports
+"cargo:guardy" = "0.1.0" # Dogfooding: Use guardy itself for git hooks
+"cargo:cargo-watch" = "8.5.3" # For watching file changes during development
+"cargo:cargo-outdated" = "0.17.0" # For checking outdated dependencies (important for AI assistance)
+"cargo:cargo-audit" = "0.21.2" # For security auditing dependencies
+"cargo:cargo-llvm-cov" = "0.6.21" # For code coverage reports
+dprint = "0.50.1" # Universal code formatter for multiple languages
 
 # ============================================================================
 # ENVIRONMENT-SPECIFIC CONFIGURATION
@@ -133,7 +134,7 @@ mise versions
 
 [tasks.docker-buildx-setup]
 description = "Setup Docker buildx builder"
-hide = true  # Hidden task, used as dependency
+hide = true # Hidden task, used as dependency
 run = """
 #!/usr/bin/env bash
 docker buildx create --name guardy-builder --driver docker-container --use 2>/dev/null || docker buildx use guardy-builder
@@ -144,7 +145,7 @@ docker buildx inspect --bootstrap > /dev/null
 alias = ["build", "db"]
 description = "Build CI Docker image with buildx"
 depends = ["docker-buildx-setup"]
-sources = ["Dockerfile.ci"]  # Rebuild if Dockerfile changes
+sources = ["Dockerfile.ci"] # Rebuild if Dockerfile changes
 run = """
 #!/usr/bin/env bash
 set -euo pipefail

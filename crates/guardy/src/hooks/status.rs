@@ -145,11 +145,9 @@ pub async fn hooks_status_at(repo_path: Option<&std::path::Path>) -> Result<()> 
                 }
             } else {
                 // Default: Show command names only
-                let command_names: Vec<&str> = pre_commit.commands.keys().map(|s| s.as_str()).collect();
-                styled!(
-                    "    Commands: {}",
-                    (command_names.join(", "), "property")
-                );
+                let command_names: Vec<&str> =
+                    pre_commit.commands.keys().map(|s| s.as_str()).collect();
+                styled!("    Commands: {}", (command_names.join(", "), "property"));
             }
         }
 
@@ -174,14 +172,12 @@ pub async fn hooks_status_at(repo_path: Option<&std::path::Path>) -> Result<()> 
                 }
             } else {
                 // Default: Show command names only
-                let command_names: Vec<&str> = commit_msg.commands.keys().map(|s| s.as_str()).collect();
+                let command_names: Vec<&str> =
+                    commit_msg.commands.keys().map(|s| s.as_str()).collect();
                 if command_names.is_empty() {
                     styled!("    Commands: (builtin only)", ("property", "property"));
                 } else {
-                    styled!(
-                        "    Commands: {}",
-                        (command_names.join(", "), "property")
-                    );
+                    styled!("    Commands: {}", (command_names.join(", "), "property"));
                 }
             }
         }
@@ -211,11 +207,9 @@ pub async fn hooks_status_at(repo_path: Option<&std::path::Path>) -> Result<()> 
                 }
             } else {
                 // Default: Show command names only
-                let command_names: Vec<&str> = pre_push.commands.keys().map(|s| s.as_str()).collect();
-                styled!(
-                    "    Commands: {}",
-                    (command_names.join(", "), "property")
-                );
+                let command_names: Vec<&str> =
+                    pre_push.commands.keys().map(|s| s.as_str()).collect();
+                styled!("    Commands: {}", (command_names.join(", "), "property"));
             }
         }
 
@@ -240,11 +234,9 @@ pub async fn hooks_status_at(repo_path: Option<&std::path::Path>) -> Result<()> 
                 }
             } else {
                 // Default: Show command names only
-                let command_names: Vec<&str> = post_checkout.commands.keys().map(|s| s.as_str()).collect();
-                styled!(
-                    "    Commands: {}",
-                    (command_names.join(", "), "property")
-                );
+                let command_names: Vec<&str> =
+                    post_checkout.commands.keys().map(|s| s.as_str()).collect();
+                styled!("    Commands: {}", (command_names.join(", "), "property"));
             }
         }
     }

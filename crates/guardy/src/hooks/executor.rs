@@ -923,10 +923,12 @@ impl HookExecutor {
         use console::measure_text_width;
         use supercli::starbase_styles::color::owo::OwoColorize;
 
-        // "🛡️  guardy hook: pre-push" with styling
+        // "🛡️  guardy v0.2.1  hook: pre-push" with styling
+        const VERSION: &str = env!("CARGO_PKG_VERSION");
         let formatted_text = format!(
-            " 🛡️  {} hook: {} ",
+            " 🛡️  {} {}  hook: {} ",
             "guardy".cyan(),
+            format!("v{}", VERSION).dimmed(),
             hook_name.yellow().bold()
         );
 

@@ -51,7 +51,7 @@ Guardy supports both custom commands and built-in actions in hooks:
 hooks:
   pre-commit:
     enabled: true
-    parallel: false  # Run commands in parallel (default: false)
+    parallel: false # Run commands in parallel (default: false)
     # Built-in actions
     builtin: ["scan_secrets"]
     # Custom commands
@@ -59,21 +59,21 @@ hooks:
       - command: "cargo fmt --check"
         description: "Check formatting"
         fail_on_error: true
-        glob: ["*.rs"]  # Only run on Rust files (optional)
+        glob: ["*.rs"] # Only run on Rust files (optional)
 
       - command: "eslint {files} --fix"
         description: "Fix ESLint issues"
-        all_files: true  # Run on all files matching glob, not just staged
+        all_files: true # Run on all files matching glob, not just staged
         glob: ["*.js", "*.jsx", "*.ts", "*.tsx"]
-        stage_fixed: true  # Auto-stage fixed files
+        stage_fixed: true # Auto-stage fixed files
 
   commit-msg:
     enabled: true
-    builtin: ["validate_commit_msg"]  # Validates conventional commits format
+    builtin: ["conventional_commits"] # Validates conventional commits format
 
   pre-push:
     enabled: true
-    parallel: true  # Run all commands in parallel for speed
+    parallel: true # Run all commands in parallel for speed
     custom:
       - command: "cargo check"
         description: "Run type check"
@@ -93,7 +93,7 @@ sync:
   repos:
     - name: "shared-configs"
       repo: "https://gitlab.com/your-org/shared-configs"
-      version: "v1.0.0"  # Can be tag, branch, or commit
+      version: "v1.0.0" # Can be tag, branch, or commit
       source_path: ".gitlab"
       dest_path: "./.gitlab"
       include: ["**/*"]
@@ -157,7 +157,77 @@ guardy sync
 
 ## Configuration
 
-Guardy supports multiple configuration formats (YAML, TOML, JSON):
+Guardy supports multiple configuration formats (YAML, TOML, JSON) with automatic discovery and
+merging.
+
+### Configuration File Discovery
+
+Guardy automatically searches for configuration files in the following locations (highest to lowest
+priority):
+
+1. **Current directory**: `./.guardy.{json,yaml,yml,toml}` or `./guardy.{json,yaml,yml,toml}`
+2. **Parent directories**: Searches up to git root or filesystem root
+3. **User config**: `~/.config/.guardy.{json,yaml,yml,toml}` or
+   `~/.config/guardy.{json,yaml,yml,toml}`
+4. **System config**: `/etc/.guardy.{json,yaml,yml,toml}` or `/etc/guardy.{json,yaml,yml,toml}`
+
+**Priority Rules:**
+
+- Dot-prefixed files (`.guardy.*`) take priority over non-prefixed files (`guardy.*`)
+- JSON format takes priority over YAML, which takes priority over TOML
+- Closer directories (current dir) override farther ones (system config)
+
+**Automatic Merging:** Guardy automatically merges all discovered config files with higher priority
+configs overriding lower priority ones. This allows you to:
+
+- Set organization-wide defaults in `/etc/.guardy.yaml`
+- Override with personal preferences in `~/.config/.guardy.yaml`
+- Customize per-project in `./.guardy.yaml`
+
+**Example Merge Behavior:**
+
+If you have:
+
+```yaml
+# /etc/guardy.yaml (lowest priority)
+hooks:
+  pre-commit:
+    parallel: false
+    commands:
+      format-rust:
+        run: cargo fmt
+```
+
+```yaml
+# ~/.config/.guardy.yaml (medium priority)
+hooks:
+  pre-commit:
+    parallel: true # Overrides system config
+```
+
+```yaml
+# ./.guardy.yaml (highest priority)
+hooks:
+  pre-commit:
+    commands:
+      format-rust:
+        run: mise exec -- moon run :format # Overrides system config
+      clippy-check: # Adds new command
+        run: cargo clippy
+```
+
+The final merged configuration will be:
+
+```yaml
+hooks:
+  pre-commit:
+    parallel: true # From user config
+    commands:
+      format-rust:
+        run: mise exec -- moon run :format # From project config
+      clippy-check: # From project config
+        run: cargo clippy
+```
 
 ### Basic Configuration (guardy.yaml)
 
@@ -173,15 +243,15 @@ scanner:
     - "target/"
     - "node_modules/"
     - "*.log"
-  max_file_size: 1048576  # 1MB
+  max_file_size: 1048576 # 1MB
   entropy_threshold: 3.5
 
 # Git hooks configuration
 hooks:
   pre-commit:
     enabled: true
-    builtin: ["scan_secrets"]  # Built-in secret scanning
-    custom: []  # Add custom commands here
+    builtin: ["scan_secrets"] # Built-in secret scanning
+    custom: [] # Add custom commands here
   pre-push:
     enabled: true
     custom:
@@ -232,17 +302,20 @@ for finding in results.findings {
 Guardy provides flexible git hook management with both built-in actions and custom commands:
 
 ### Built-in Actions
+
 - `scan_secrets` - Scan staged files for secrets and credentials
-- `validate_commit_msg` - Validate commit messages using conventional commits format
+- `conventional_commits` - Validate commit messages using conventional commits format
 
 ### Hook Features
 
 #### Parallel Execution
+
 Run commands in parallel for faster execution (enabled by default):
+
 ```yaml
 hooks:
   pre-push:
-    parallel: true  # Default: true - commands run simultaneously with optimal concurrency
+    parallel: true # Default: true - commands run simultaneously with optimal concurrency
     custom:
       - command: "cargo check"
       - command: "cargo clippy"
@@ -250,53 +323,120 @@ hooks:
 ```
 
 Guardy automatically profiles your system and workload to determine optimal parallelism:
+
 - **Small workloads** (≤3 commands): Sequential execution
 - **Medium workloads** (4-5 commands): Conservative parallelism
 - **Large workloads** (6+ commands): Full parallelism (capped at 8 concurrent commands)
 - **System-aware**: Respects available CPU cores and limits concurrency appropriately
 
+#### Template Variables (Lefthook-Compatible)
+
+Guardy supports template variables in commands and environment variables, fully compatible with
+Lefthook syntax:
+
+##### File Placeholders
+
+- **`{staged_files}`** - Staged files filtered by glob patterns (lefthook-compatible!)
+  ```yaml
+  commands:
+    lint:
+      run: eslint {staged_files}
+      glob: "*.js" # Only staged .js files
+  ```
+
+- **`{files}`** - Custom files from `files:` command, filtered by glob patterns
+  ```yaml
+  commands:
+    lint:
+      run: eslint {files}
+      files: "git diff --name-only main...HEAD" # Files changed since main
+      glob: "*.js" # Only .js files from the diff
+  ```
+  Note: `{files}` requires a `files:` command. Without it, the command is skipped.
+
+- **`{all_files}`** - All tracked files in the repository (no filtering)
+  ```yaml
+  commands:
+    check-all:
+      run: prettier --check {all_files}
+  ```
+
+- **`{push_files}`** - Files being pushed (pre-push hook only)
+  ```yaml
+  pre-push:
+    commands:
+      test-changed:
+        run: npm test {push_files}
+  ```
+
+##### Command Placeholders
+
+- **`{cmd}`** - The command itself (useful in env vars)
+- **`{guardy_job_name}`** - Current command/job name
+
+##### Hook Argument Placeholders
+
+- **`{0}`** - All hook arguments as a single space-joined string
+- **`{1}`, `{2}`, `{3}`** - Individual hook arguments (1-indexed)
+
+```yaml
+commit-msg:
+  commands:
+    validate:
+      run: ./scripts/validate-msg.sh {1} # First argument is commit message file
+```
+
 #### Glob Pattern Filtering
+
 Target specific file types with glob patterns:
+
 ```yaml
 custom:
-  - command: "prettier --write {files}"
+  - command: "prettier --write {staged_files}"
     glob: ["*.js", "*.css", "*.html"]
-  - command: "black {files}"
+  - command: "black {staged_files}"
     glob: ["*.py"]
 ```
 
 #### All Files Mode
+
 Process all matching files, not just staged ones:
+
 ```yaml
 custom:
   - command: "eslint {files} --fix"
-    all_files: true  # Process all JS files in repo
+    all_files: true # Process all JS files in repo
     glob: ["**/*.js"]
-    stage_fixed: true  # Auto-stage corrected files
+    stage_fixed: true # Auto-stage corrected files
 ```
 
 #### Conventional Commits Validation
+
 Ensures commit messages follow the conventional commits format using the `git-conventional` library:
+
 ```yaml
 hooks:
   commit-msg:
     enabled: true
-    builtin: ["validate_commit_msg"]
+    builtin: ["conventional_commits"]
 ```
 
 **Supported formats:**
+
 - `feat(scope): add new feature`
 - `fix: resolve bug in authentication`
 - `docs: update README`
 - `chore(deps): update dependencies`
 
 **Features:**
+
 - Full conventional commits specification support
 - Helpful error messages with examples
 - Optional scope validation warnings
 - Automatic comment filtering from commit messages
 
 ### Installing Specific Hooks
+
 ```bash
 # Install all hooks
 guardy install
@@ -351,6 +491,7 @@ hooks:
 This ensures synced files are always synchronized before pushing changes.
 
 Features:
+
 - **Diff visualization** with syntax highlighting
 - **Interactive updates** with per-file control
 - **Selective sync** with include/exclude patterns
@@ -417,16 +558,19 @@ sync:
 Guardy efficiently utilizes OS-level filesystem caching for exceptional performance:
 
 **First Scan (Cold Cache):**
+
 - Initial scan reads files from disk storage
 - Typical performance: ~1,900 files/second
 - OS populates filesystem cache with file data
 
 **Subsequent Scans (Warm Cache):**
+
 - Files served from RAM instead of disk
 - **Up to 2.7x faster performance**: ~5,200 files/second
 - Perfect for CI/CD and iterative development workflows
 
 **Real-World Example:**
+
 ```bash
 # First run (cold cache)
 $ guardy scan ~/code/large-project --stats
@@ -441,6 +585,7 @@ $ guardy scan ~/code/large-project --stats
 ### Performance Benchmarks
 
 Typical performance on a modern machine:
+
 - **Cold cache**: ~1,900 files/second for secret scanning
 - **Warm cache**: ~5,200 files/second (2.7x improvement)
 - **Memory usage**: <200MB for repositories with 100k+ files

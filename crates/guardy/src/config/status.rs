@@ -2,11 +2,11 @@ use crate::config_build;
 
 config_build! {
     StatusConfig<crate::cli::commands::status::StatusArgs> {
-        // Show verbose status information
-        verbose: bool => {
-            cli: |args: &crate::cli::commands::status::StatusArgs| args.verbose,
+        // Show verbose status information (0 = normal, 1+ = increasingly verbose)
+        verbose: u8 => {
+            cli: |args: &crate::cli::commands::status::StatusArgs| Some(args.verbose),
             env: "GUARDY_STATUS_VERBOSE",
-            default: false,
+            default: 0,
         },
 
         // Include configuration in status output

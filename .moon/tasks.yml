@@ -1,12 +1,10 @@
 # Moon workspace-level task inheritance configuration
 # Tasks defined here are inherited by all projects in the workspace
 # Docs: https://moonrepo.dev/docs/config/tasks
-
 fileGroups:
   sources: ["src/**/*"]
   tests: ["tests/**/*"]
   configs: ["Cargo.toml", "*.toml"]
-
 tasks:
   # Standard formatting tasks
   format:
@@ -14,37 +12,39 @@ tasks:
     inputs: ["@globs(sources)"]
     options:
       cache: false
-
   format-check:
     command: "cargo fmt --check"
     inputs: ["@globs(sources)"]
-
+  # Fix all formatting issues (dprint for config files, cargo fmt for Rust)
+  format-fix:
+    command: "dprint fmt"
+    inputs: ["**/*.md", "**/*.yml", "**/*.yaml", "**/*.toml", "**/*.json"]
+    options:
+      cache: false
+      outputStyle: "stream"
   # Standard linting
   lint:
     command: cargo
     args: ["clippy", "--all-features", "--", "-D", "warnings"]
     inputs: ["@globs(sources)", "@globs(configs)"]
-
   # Fix whitespace issues
   whitespace-fix:
-    command: sd
-    args: ['\\s+$', '', '@globs(sources)', '@globs(configs)']
+    command: "sd '\\s+$' '' @globs(sources) @globs(configs)"
     inputs: ["@globs(sources)", "@globs(configs)"]
     outputs: ["@globs(sources)", "@globs(configs)"]
-
+    options:
+      shell: true
   # Security and compliance tasks
   security-audit:
     command: "cargo audit"
     inputs: ["Cargo.lock", "Cargo.toml"]
     options:
       cache: true
-
   deny:
     command: "cargo deny check"
     inputs: ["Cargo.lock", "Cargo.toml"]
     options:
       cache: true
-
   # Coverage using cargo-llvm-cov (replaces tarpaulin)
   coverage:
     command: "cargo llvm-cov --summary-only"
@@ -52,7 +52,6 @@ tasks:
     options:
       cache: false
       outputStyle: "stream"
-
   # Branch coverage analysis (requires nightly)
   coverage-branch:
     command: "cargo +nightly llvm-cov --summary-only --branch --no-run"
@@ -61,7 +60,6 @@ tasks:
     options:
       cache: false
       outputStyle: "stream"
-
   # HTML coverage report for browser viewing
   coverage-html:
     command: "cargo +nightly llvm-cov --html --branch --output-dir coverage"
@@ -70,14 +68,12 @@ tasks:
     options:
       cache: false
       outputStyle: "stream"
-
   # Open HTML coverage report in browser (Linux/WSL compatible)
   coverage-open:
     command: "bash -c 'cargo +nightly llvm-cov --html --branch --output-dir coverage && wslview coverage/index.html'"
     deps: ["coverage-html"]
     options:
       cache: false
-
   # CI-friendly coverage with LCOV output
   coverage-ci:
     command: "cargo +nightly llvm-cov --lcov --branch --output-path coverage.lcov"
@@ -85,30 +81,24 @@ tasks:
     outputs: ["coverage.lcov"]
     options:
       cache: false
-
   # Additional maintenance tasks
   outdated:
     command: "cargo outdated"
     options:
       cache: false
-
   # Documentation with custom theme
   doc:
     command: "cargo doc --no-deps --all-features"
     inputs: ["@globs(sources)", "@globs(configs)"]
     env:
       RUSTDOCFLAGS: "--default-theme ayu"
-
   # Standard build and test tasks
   build:
     command: "cargo build"
     inputs: ["@globs(sources)", "@globs(configs)"]
-
   build-release:
     command: "cargo build --release"
     inputs: ["@globs(sources)", "@globs(configs)"]
-
-
   # Test without coverage (for when you just want test results)
   test:
     command: "cargo test --all-features"
@@ -116,11 +106,13 @@ tasks:
     options:
       cache: true
       outputStyle: "stream"
-
   check:
     command: "cargo check --all-features"
     inputs: ["@globs(sources)", "@globs(configs)"]
-
+  clean:
+    command: "cargo clean"
+    options:
+      cache: false
   # Performance benchmarking
   bench:
     command: "cargo bench --all-features"
@@ -128,24 +120,20 @@ tasks:
     options:
       cache: false
       outputStyle: "stream"
-
   bench-compare:
     command: "cargo bench --all-features -- --baseline main"
     inputs: ["@globs(sources)", "benches/**/*", "@globs(configs)"]
     options:
       cache: true
-
   bench-save:
     command: "cargo bench --all-features -- --save-baseline main"
     inputs: ["@globs(sources)", "benches/**/*", "@globs(configs)"]
     options:
       cache: true
-
   # Feature testing variations
   test-no-default:
     command: "cargo test --no-default-features"
     inputs: ["@globs(sources)", "@globs(tests)", "@globs(configs)"]
-    
   # Documentation with browser opening
   doc-open:
     command: "cargo doc --no-deps --all-features --open"
@@ -154,38 +142,33 @@ tasks:
       RUSTDOCFLAGS: "--default-theme ayu"
     options:
       cache: false
-
   # Git commit validation
   commit-msg-check:
     command: 'sh -c "if ! grep -qE \"^(feat|fix|docs|style|refactor|test|chore)(\\(.+\\))?: .{1,50}\" \"$@\"; then echo \"❌ Commit message must follow conventional commits format:\"; echo \"   type(scope): description\"; echo \"   Example: feat(superffi): add naming conversion for WASM\"; exit 1; fi" --'
     options:
       cache: false
-
   # Publishing tasks
   publish-dry:
     command: "cargo publish --dry-run"
     inputs: ["@globs(sources)", "@globs(configs)"]
     deps: ["build-release", "test", "lint", "format-check"]
-
   # Full release workflow with tagging
   publish:
     command: "../../.moon/scripts/publish.sh $project $VERSION"
     inputs: ["@globs(sources)", "@globs(configs)"]
     options:
       cache: false
-
   # Auto-publish without confirmation
   publish-auto:
     command: "../../.moon/scripts/publish.sh $project $VERSION --yes"
     inputs: ["@globs(sources)", "@globs(configs)"]
     options:
       cache: false
-
   # Run all examples in the crate using enhanced cargo-examples
- # this will be implemented when we have the new structure ready and have this in cargotoolkit.
-  # examples:
-  #   command: "/home/nsm/code/deepbrain/cargo-examples/target/release/cargo-examples examples --manifest-path ./Cargo.toml --print"
-  #   inputs: ["@globs(sources)", "examples/**/*", "@globs(configs)"]
-  #   options:
-  #     cache: false
-  #     outputStyle: "stream"
+# this will be implemented when we have the new structure ready and have this in cargotoolkit.
+# examples:
+#   command: "/home/nsm/code/deepbrain/cargo-examples/target/release/cargo-examples examples --manifest-path ./Cargo.toml --print"
+#   inputs: ["@globs(sources)", "examples/**/*", "@globs(configs)"]
+#   options:
+#     cache: false
+#     outputStyle: "stream"

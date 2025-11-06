@@ -23,12 +23,16 @@ pub async fn execute(
     _verbosity_level: u8,
 ) -> Result<()> {
     use crate::{
+        cli::banner,
         cli::output::*,
         config::{CONFIG, ConfigFormat},
     };
 
     match args.command {
         ConfigCommand::Show { format } => {
+            // Print banner without context
+            banner::print_banner(None);
+
             styled!(
                 "Displaying current configuration in {} format...",
                 (&format, "property")

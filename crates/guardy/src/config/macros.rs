@@ -10,19 +10,27 @@ where
     T: serde::de::DeserializeOwned + Clone,
 {
     // Try underscore version first (matches Rust field names)
-    if let Some(value) = object.get(key)
-        && let Ok(parsed) = serde_json::from_value::<T>(value.clone())
-    {
-        return Some(parsed);
+    if let Some(value) = object.get(key) {
+        match serde_json::from_value::<T>(value.clone()) {
+            Ok(parsed) => return Some(parsed),
+            Err(e) => {
+                tracing::trace!("Failed to parse {} (underscore): {}", key, e);
+            }
+        }
     }
 
     // Try dash version as fallback (user-friendly YAML/JSON keys)
     let dash_key = key.replace('_', "-");
-    if dash_key != key  // Only try if different
-        && let Some(value) = object.get(&dash_key)
-        && let Ok(parsed) = serde_json::from_value::<T>(value.clone())
-    {
-        return Some(parsed);
+    if dash_key != key {
+        // Only try if different
+        if let Some(value) = object.get(&dash_key) {
+            match serde_json::from_value::<T>(value.clone()) {
+                Ok(parsed) => return Some(parsed),
+                Err(e) => {
+                    tracing::trace!("Failed to parse {} (dash '{}'): {}", key, dash_key, e);
+                }
+            }
+        }
     }
 
     None
@@ -111,6 +119,7 @@ macro_rules! config_build {
     ) => {
         // Generate the main configuration struct
         #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+        #[serde(rename_all = "kebab-case")]
         pub struct $struct_name {
             $(pub $field: $field_type,)*
         }
@@ -169,6 +178,13 @@ macro_rules! config_build {
                 let file_section = &$crate::config::files::MERGED_FILE_CONFIG
                     .get(&section_name)
                     .unwrap_or(&serde_json::Value::Null);
+
+                // Trace-level debug output for config sections
+                if tracing::enabled!(tracing::Level::TRACE) {
+                    if let Ok(pretty) = serde_json::to_string_pretty(file_section) {
+                        tracing::trace!("{} section from file: {}", section_name, pretty);
+                    }
+                }
 
                 let config = Self {
                     $(

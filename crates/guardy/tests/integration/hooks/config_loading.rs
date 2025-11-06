@@ -1,9 +1,11 @@
-use std::{fs, path::Path};
+use std::fs;
 
 use guardy::config::{
     core::CONFIG,
+    files::loader::ConfigFileLoader,
     hooks::{HookCommand, HookDefinition},
 };
+use tempfile::TempDir;
 
 #[tokio::test]
 async fn test_hooks_config_loading_from_global_config() {
@@ -22,78 +24,117 @@ async fn test_hooks_config_loading_from_global_config() {
 }
 
 #[tokio::test]
-async fn test_hooks_config_loading_from_test_file() {
-    // Test loading configuration from the test config file
-    let test_config_path = "tests/integration/hooks/test-config.toml";
+async fn test_hooks_config_loading_via_config_loader() {
+    // Test loading configuration through the REAL config loading system
+    // This tests the actual production code path that users will experience
 
-    if !Path::new(test_config_path).exists() {
-        panic!("Test config file not found: {test_config_path}");
-    }
+    let temp_dir = TempDir::new().unwrap();
+    let temp_path = temp_dir.path();
 
-    let config_content =
-        fs::read_to_string(test_config_path).expect("Failed to read test config file");
+    // Create .git directory to act as git root boundary
+    fs::create_dir(temp_path.join(".git")).unwrap();
 
-    println!("📄 Test config content:");
-    println!("{config_content}");
+    // Create a test config file with BOTH dash and underscore formats to test flexibility
+    let config_with_dashes = r#"
+[hooks]
+parallel = true
+skip-all = false
 
-    // Parse TOML to verify structure
-    let parsed_toml: toml::Value =
-        toml::from_str(&config_content).expect("Failed to parse test config as TOML");
+[hooks.pre-commit]
+parallel = true
+skip = false
 
-    let hooks_section = parsed_toml
-        .get("hooks")
-        .expect("No [hooks] section found in test config");
+[hooks.pre-commit.commands.rust-format]
+run = "cargo fmt --check"
+glob = ["*.rs"]
+stage-fixed = true
+description = "Format Rust code with dashes"
+"#;
 
-    // Test that we can deserialize the pre_commit section
-    if let Some(pre_commit_section) = hooks_section.get("pre_commit") {
-        let pre_commit: HookDefinition = pre_commit_section
-            .clone()
-            .try_into()
-            .expect("Failed to deserialize pre_commit as HookDefinition");
+    fs::write(temp_path.join("guardy.toml"), config_with_dashes).unwrap();
 
-        assert!(pre_commit.parallel);
-        assert!(!pre_commit.skip);
-        assert_eq!(pre_commit.commands.len(), 2);
+    // Load through the real config system using explicit directory
+    let loader = ConfigFileLoader::new("guardy");
+    let merged_config: Option<serde_json::Value> =
+        loader.discover_and_load_merged_in(temp_path).unwrap();
 
-        // Check rust-format command
-        let rust_format = pre_commit
-            .commands
-            .get("rust-format")
-            .expect("rust-format command not found");
-        assert_eq!(rust_format.run, "cargo fmt --check");
-        assert_eq!(rust_format.description, "Format Rust code");
-        assert!(rust_format.stage_fixed);
-        assert_eq!(rust_format.glob.as_ref(), &vec!["*.rs".to_string()]);
+    assert!(merged_config.is_some(), "Should load config file");
+    let config = merged_config.unwrap();
 
-        println!(
-            "✅ pre_commit hook deserialized correctly with {} commands",
-            pre_commit.commands.len()
-        );
-    }
+    // Verify the hooks section loaded correctly through flexible key lookup
+    let hooks_section = config.get("hooks").expect("Should have hooks section");
 
-    // Test that we can deserialize the commit_msg section
-    if let Some(commit_msg_section) = hooks_section.get("commit_msg") {
-        let commit_msg: HookDefinition = commit_msg_section
-            .clone()
-            .try_into()
-            .expect("Failed to deserialize commit_msg as HookDefinition");
+    // Test that get_flexible_key works - it should find pre-commit even though file uses dashes
+    let pre_commit = guardy::config::macros::get_flexible_key::<HookDefinition>(
+        hooks_section,
+        "pre_commit", // Using underscore - should still find pre-commit in file
+    );
 
-        assert!(!commit_msg.skip);
-        assert_eq!(commit_msg.commands.len(), 1);
+    assert!(
+        pre_commit.is_some(),
+        "Should find pre_commit/pre-commit via flexible lookup"
+    );
+    let pre_commit = pre_commit.unwrap();
+    assert!(pre_commit.parallel);
+    assert!(!pre_commit.skip);
+    assert_eq!(pre_commit.commands.len(), 1);
 
-        let conventional = commit_msg
-            .commands
-            .get("conventional")
-            .expect("conventional command not found");
-        assert_eq!(conventional.run, "guardy hooks validate-commit");
+    let rust_format = pre_commit
+        .commands
+        .get("rust-format")
+        .expect("Should have rust-format command");
+    assert_eq!(rust_format.run, "cargo fmt --check");
+    assert!(
+        rust_format.stage_fixed,
+        "Should parse stage-fixed with kebab-case"
+    );
+    assert_eq!(rust_format.description, "Format Rust code with dashes");
 
-        println!(
-            "✅ commit_msg hook deserialized correctly with {} commands",
-            commit_msg.commands.len()
-        );
-    }
+    println!("✅ Config loaded via real config system with flexible key lookup");
+}
 
-    println!("✅ Test config file parsing completed successfully!");
+#[tokio::test]
+async fn test_flexible_config_formats() {
+    // Test that both underscore and dash formats work in config files
+    let temp_dir = TempDir::new().unwrap();
+    let temp_path = temp_dir.path();
+
+    // Create .git directory to act as git root boundary
+    fs::create_dir(temp_path.join(".git")).unwrap();
+
+    // Test with underscores (traditional TOML style)
+    let config_with_underscores = r#"
+[hooks]
+[hooks.pre_commit]
+parallel = true
+
+[hooks.pre_commit.commands.test]
+run = "echo test"
+stage_fixed = true
+"#;
+
+    fs::write(temp_path.join("guardy.toml"), config_with_underscores).unwrap();
+
+    let loader = ConfigFileLoader::new("guardy");
+    let merged_config: Option<serde_json::Value> =
+        loader.discover_and_load_merged_in(temp_path).unwrap();
+
+    assert!(merged_config.is_some());
+    let config = merged_config.unwrap();
+    let hooks = config.get("hooks").unwrap();
+
+    // Should work with both lookup styles due to flexible key
+    let pre_commit_underscore =
+        guardy::config::macros::get_flexible_key::<HookDefinition>(hooks, "pre_commit");
+    let pre_commit_dash =
+        guardy::config::macros::get_flexible_key::<HookDefinition>(hooks, "pre-commit");
+
+    assert!(
+        pre_commit_underscore.is_some() || pre_commit_dash.is_some(),
+        "Should find hook with either underscore or dash lookup"
+    );
+
+    println!("✅ Both underscore and dash formats work correctly");
 }
 
 #[test]

@@ -2,6 +2,7 @@ use anyhow::Result;
 use clap::{Parser, Subcommand};
 
 use crate::{
+    cli::banner,
     cli::output,
     sync::{
         manager::{REPOS, SyncManager},
@@ -99,12 +100,18 @@ pub async fn execute(args: SyncArgs) -> Result<()> {
 }
 
 async fn execute_status() -> Result<()> {
+    // Print banner without context
+    banner::print_banner(None);
+
     let manager = SyncManager::new()?;
     let status_display = StatusDisplay::new(&manager);
     status_display.show_detailed_status()
 }
 
 async fn execute_diff() -> Result<()> {
+    // Print banner without context
+    banner::print_banner(None);
+
     let mut manager = SyncManager::new()?;
 
     // Check if we have any configuration
@@ -122,6 +129,9 @@ async fn execute_diff() -> Result<()> {
 }
 
 async fn execute_update(force: bool) -> Result<()> {
+    // Print banner without context
+    banner::print_banner(None);
+
     let mut manager = SyncManager::new()?;
     let interactive = !force;
 

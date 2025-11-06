@@ -7,7 +7,7 @@
 //! ## Built-in Actions
 //!
 //! - `scan_secrets` - Scans staged files for secrets and sensitive data
-//! - `validate_commit_msg` - Validates commit messages using conventional commits format
+//! - `conventional_commits` - Validates commit messages using conventional commits format
 //!
 //! ## Custom Commands
 //!

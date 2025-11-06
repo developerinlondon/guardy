@@ -1,6 +1,7 @@
 # Config Module
 
-The configuration system for Guardy using Figment for flexible, multi-source configuration management.
+The configuration system for Guardy using Figment for flexible, multi-source configuration
+management.
 
 ## Architecture
 
@@ -16,21 +17,25 @@ src/config/
 ## Files and Responsibilities
 
 ### `core.rs`
+
 - **Purpose**: Core configuration loading and data access
 - **Contains**: `GuardyConfig` struct, loading methods, getter methods
 - **Tests**: Configuration loading, environment variables, default values
 
 ### `formats.rs`
+
 - **Purpose**: Configuration export and formatting
 - **Contains**: `ConfigFormat` enum, export methods, syntax highlighting
 - **Tests**: Export functionality, format conversion, syntax highlighting
 
 ### `languages.rs`
+
 - **Purpose**: Project language detection logic
 - **Contains**: Language detection utilities for project types
 - **Tests**: Language detection accuracy and coverage
 
 ### `mod.rs`
+
 - **Purpose**: Module organization only
 - **Contains**: Module declarations and re-exports
 - **Tests**: None (routing only)
@@ -38,30 +43,33 @@ src/config/
 ## Test Organization Guidelines
 
 **✅ DO:**
+
 - Put tests inline with `#[cfg(test)] mod tests` in each implementation file
 - Test the specific functionality in the same file where it's implemented
-- Keep tests focused on the module's specific responsibilities
-
-**❌ DON'T:**
+- Keep tests focused on the module's specific responsibilities **❌ DON'T:**
 - Put tests in `mod.rs` (routing only)
 - Create separate `tests.rs` files (use inline tests)
 - Mix tests from different modules in one file
 
 ## Enhanced Figment Providers
 
-Guardy uses custom Figment providers from the `guardy-figment-providers` package for advanced configuration management:
+Guardy uses custom Figment providers from the `guardy-figment-providers` package for advanced
+configuration management:
 
 ### Universal Provider
+
 - **Auto-detects configuration file formats** from content (JSON, TOML, YAML)
 - **No file extensions required** - `guardy` automatically detects format
 - **Content-based detection** - examines file structure, not just filename
 
 ### SkipEmpty Provider
+
 - **Filters empty CLI values** to prevent overriding config files
 - **Prevents accidental config masking** from empty arrays/strings
 - **Smart value filtering** - preserves intentional falsy values (false, 0)
 
 ### NestedEnv Provider
+
 - **Enhanced environment variable mapping** with nested object support
 - **Automatic key transformation** - `GUARDY_SCANNER_MODE` → `scanner.mode`
 - **Smart type parsing** - handles booleans, numbers, strings automatically
@@ -79,11 +87,9 @@ Guardy uses custom Figment providers from the `guardy-figment-providers` package
 
 ```rust
 use crate::config::{CONFIG, ConfigFormat};
-
 // Access values directly from CONFIG
 let debug_mode = CONFIG.general.debug;
 let port = CONFIG.mcp.port;
-
 // Export configuration
 let json_output = CONFIG.export_config(ConfigFormat::Json)?;
 ```

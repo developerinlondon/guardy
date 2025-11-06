@@ -2,9 +2,8 @@ general:
   verbose: 1
   debug: true
   color: false
-
 scanner:
   thread_percentage: 75
   max_file_size_mb: 50
   include_binary: false
-  stack_size_mb: 2  # Reduce from 15MB to 2MB default
+  stack_size_mb: 2 # Reduce from 15MB to 2MB default

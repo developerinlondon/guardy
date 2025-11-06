@@ -2,7 +2,7 @@ use std::{fs, os::unix::fs::PermissionsExt};
 
 use anyhow::Result;
 
-use crate::{cli::output::*, git::GitRepo};
+use crate::{cli::banner, cli::output::*, git::GitRepo};
 
 /// Install git hooks into the current repository
 pub async fn install_hooks(force: bool, hooks: Option<Vec<String>>) -> Result<()> {
@@ -15,6 +15,8 @@ pub async fn install_hooks_at(
     hooks: Option<Vec<String>>,
     repo_path: Option<&std::path::Path>,
 ) -> Result<()> {
+    // Print banner without context
+    banner::print_banner(None);
     info!("Installing guardy hooks...");
 
     // Check if we're in a git repository

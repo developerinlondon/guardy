@@ -2,7 +2,6 @@ general:
   verbose: 3
   debug: false
   color: true
-
 scanner:
   thread_percentage: 50
   max_file_size_mb: 15

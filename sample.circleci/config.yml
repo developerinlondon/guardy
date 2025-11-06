@@ -1,12 +1,10 @@
 version: 2.1
-
 orbs:
   continuation: circleci/continuation@1.0.0
-
 jobs:
   setup:
     docker:
-      - image: cimg/rust:1.88  # Ubuntu 22.04+, GLIBC 2.35, Rust 1.88 for edition 2024
+      - image: cimg/rust:1.88 # Ubuntu 22.04+, GLIBC 2.35, Rust 1.88 for edition 2024
     steps:
       - checkout
       - run:
@@ -66,7 +64,7 @@ jobs:
               exit 1  # Fail if key is required
             fi
           environment:
-            GIT_CRYPT_KEY: $GIT_CRYPT_KEY  # Use direct variable reference
+            GIT_CRYPT_KEY: $GIT_CRYPT_KEY # Use direct variable reference
       - run:
           name: Generate dynamic configuration
           command: |
@@ -85,7 +83,6 @@ jobs:
             - generated-config.yml
       - continuation/continue:
           configuration_path: /tmp/generated-config.yml
-
 workflows:
   setup:
     jobs:

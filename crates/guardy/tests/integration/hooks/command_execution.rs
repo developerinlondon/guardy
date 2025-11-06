@@ -6,6 +6,19 @@ use tempfile::TempDir;
 /// This test checks what should be the core functionality of the hook executor
 #[tokio::test]
 async fn test_commands_actually_execute() {
+    // Save original directory (in case previous tests left us in a deleted temp dir)
+    let original_dir = std::env::current_dir().unwrap_or_else(|_| {
+        // If current dir is invalid, use the project root
+        std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+    });
+    struct DirGuard(std::path::PathBuf);
+    impl Drop for DirGuard {
+        fn drop(&mut self) {
+            let _ = std::env::set_current_dir(&self.0);
+        }
+    }
+    let _guard = DirGuard(original_dir.clone());
+
     // Create a temporary directory for testing
     let temp_dir = TempDir::new().expect("Failed to create temp dir");
     let temp_path = temp_dir.path();
@@ -58,12 +71,8 @@ async fn test_commands_actually_execute() {
         .output()
         .expect("Failed to stage test file");
 
-    // Build the guardy binary path (independent crate structure)
-    let guardy_bin = std::env::current_dir()
-        .unwrap()
-        .join("target")
-        .join("debug")
-        .join("guardy");
+    // Build the guardy binary path (use original directory, not current)
+    let guardy_bin = original_dir.join("target").join("debug").join("guardy");
 
     // Ensure the binary is built
     let build_output = Command::new("cargo")

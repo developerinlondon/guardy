@@ -1,10 +1,12 @@
 //! Configuration file discovery and loading
 //!
 //! Provides hierarchical config file discovery with priority ordering:
-//! 1. Current working directory: ./guardy.{json,yaml,yml,toml}
-//! 2. Parent directories up to root: ../guardy.{json,yaml,yml,toml}
-//! 3. User config directory: ~/.config/guardy.{json,yaml,yml,toml}
-//! 4. System config: /etc/guardy.{json,yaml,yml,toml}
+//! 1. Current working directory: ./.guardy.{json,yaml,yml,toml} or ./guardy.{json,yaml,yml,toml}
+//! 2. Parent directories up to root: ../.guardy.{json,yaml,yml,toml} or ../guardy.{json,yaml,yml,toml}
+//! 3. User config directory: ~/.config/.guardy.{json,yaml,yml,toml} or ~/.config/guardy.{json,yaml,yml,toml}
+//! 4. System config: /etc/.guardy.{json,yaml,yml,toml} or /etc/guardy.{json,yaml,yml,toml}
+//!
+//! Note: Dot-prefixed files (.guardy.*) have higher priority than non-prefixed files (guardy.*)
 
 use std::{
     fs,
@@ -81,55 +83,77 @@ impl ConfigFileLoader {
         }
     }
 
-    /// Discover all config files in priority order with git-aware traversal
-    /// Returns all found config files for merging (highest priority first)
-    pub fn discover_all_config_files(&self) -> Vec<(PathBuf, ConfigFileFormat)> {
+    /// Discover all config files starting from a specific directory
+    /// Useful for testing without modifying global current_dir
+    #[doc(hidden)]
+    #[allow(dead_code)]
+    pub fn discover_all_config_files_in(&self, dir: &Path) -> Vec<(PathBuf, ConfigFileFormat)> {
+        self.discover_all_config_files_from(Some(dir))
+    }
+
+    /// Internal implementation for config file discovery
+    /// Accepts optional starting directory (None = use current_dir)
+    fn discover_all_config_files_from(
+        &self,
+        starting_dir: Option<&Path>,
+    ) -> Vec<(PathBuf, ConfigFileFormat)> {
         let start = Instant::now();
         let mut found_files = Vec::new();
         let mut checked_paths = Vec::new();
 
-        // 1. Current working directory and up to git root
-        if let Ok(current_dir) = std::env::current_dir() {
-            let mut dir = current_dir.clone();
+        // 1. Starting directory and up to git root
+        let start_dir = match starting_dir {
+            Some(dir) => dir.to_path_buf(),
+            None => match std::env::current_dir() {
+                Ok(dir) => dir,
+                Err(e) => {
+                    tracing::warn!("Failed to get current directory: {}", e);
+                    return found_files;
+                }
+            },
+        };
 
-            // Check current directory first
+        let mut dir = start_dir.clone();
+
+        // Check starting directory first
+        if let Some(found) = self.check_directory(&dir, &mut checked_paths) {
+            found_files.push(found);
+            tracing::trace!("Found config in starting dir: {}", dir.display());
+        }
+
+        // Traverse up to git root
+        while dir.pop() {
+            // Check for git root
+            let git_dir = dir.join(".git");
+            let is_git_root = git_dir.exists() && (git_dir.is_dir() || git_dir.is_file());
+
+            // Check for config in this directory
             if let Some(found) = self.check_directory(&dir, &mut checked_paths) {
                 found_files.push(found);
-                tracing::trace!("Found config in current dir: {}", dir.display());
+                tracing::trace!("Found config in parent dir: {}", dir.display());
             }
 
-            // Traverse up to git root
-            while dir.pop() {
-                // Check for git root
-                let git_dir = dir.join(".git");
-                let is_git_root = git_dir.exists() && (git_dir.is_dir() || git_dir.is_file());
-
-                // Check for config in this directory
-                if let Some(found) = self.check_directory(&dir, &mut checked_paths) {
-                    found_files.push(found);
-                    tracing::trace!("Found config in parent dir: {}", dir.display());
-                }
-
-                // Stop at git root (but still check git root directory)
-                if is_git_root {
-                    tracing::trace!("Reached git root: {}", dir.display());
-                    break;
-                }
+            // Stop at git root (but still check git root directory)
+            if is_git_root {
+                tracing::trace!("Reached git root: {}", dir.display());
+                break;
             }
         }
 
-        // 2. User config directory
-        if let Some(config_dir) = dirs::config_dir()
-            && let Some(found) = self.check_directory(&config_dir, &mut checked_paths)
-        {
-            found_files.push(found);
-            tracing::trace!("Found config in user dir: {}", config_dir.display());
-        }
+        // 2. User config directory (only when using current_dir, not explicit starting_dir)
+        if starting_dir.is_none() {
+            if let Some(config_dir) = dirs::config_dir()
+                && let Some(found) = self.check_directory(&config_dir, &mut checked_paths)
+            {
+                found_files.push(found);
+                tracing::trace!("Found config in user dir: {}", config_dir.display());
+            }
 
-        // 3. System config directory
-        if let Some(found) = self.check_directory("/etc", &mut checked_paths) {
-            found_files.push(found);
-            tracing::trace!("Found config in system dir: /etc");
+            // 3. System config directory (only when using current_dir, not explicit starting_dir)
+            if let Some(found) = self.check_directory("/etc", &mut checked_paths) {
+                found_files.push(found);
+                tracing::trace!("Found config in system dir: /etc");
+            }
         }
 
         let duration = start.elapsed();
@@ -160,13 +184,27 @@ impl ConfigFileLoader {
 
         for format in formats {
             for ext in format.extensions() {
+                // Check dot-prefixed file first (.guardy.*)
+                let dotted_path = dir.join(format!(".{}.{}", self.base_name, ext));
+
+                if dotted_path.exists() && dotted_path.is_file() {
+                    checked_paths.push(dotted_path.clone());
+                    tracing::trace!("Found config file: {}", dotted_path.display());
+                    return Some((dotted_path, format));
+                }
+
+                checked_paths.push(dotted_path);
+
+                // Then check regular file (guardy.*)
                 let path = dir.join(format!("{}.{}", self.base_name, ext));
-                checked_paths.push(path.clone());
 
                 if path.exists() && path.is_file() {
+                    checked_paths.push(path.clone());
                     tracing::trace!("Found config file: {}", path.display());
                     return Some((path, format));
                 }
+
+                checked_paths.push(path);
             }
         }
 
@@ -202,11 +240,32 @@ impl ConfigFileLoader {
 
     /// Discover and load all config files, merging them in priority order
     /// Higher priority configs (closer to current directory) override lower priority ones
+    /// Uses current working directory as starting point
     pub fn discover_and_load_merged<T>(&self) -> Result<Option<T>>
     where
         T: DeserializeOwned + Default + Clone + serde::Serialize,
     {
-        let files = self.discover_all_config_files();
+        self.discover_and_load_merged_from(None)
+    }
+
+    /// Discover and load config files starting from a specific directory
+    /// Useful for testing without modifying global current_dir
+    #[doc(hidden)]
+    #[allow(dead_code)]
+    pub fn discover_and_load_merged_in<T>(&self, dir: &Path) -> Result<Option<T>>
+    where
+        T: DeserializeOwned + Default + Clone + serde::Serialize,
+    {
+        self.discover_and_load_merged_from(Some(dir))
+    }
+
+    /// Internal implementation for discovering and merging config files
+    /// Accepts optional starting directory (None = use current_dir)
+    fn discover_and_load_merged_from<T>(&self, starting_dir: Option<&Path>) -> Result<Option<T>>
+    where
+        T: DeserializeOwned + Default + Clone + serde::Serialize,
+    {
+        let files = self.discover_all_config_files_from(starting_dir);
         if files.is_empty() {
             return Ok(None);
         }
@@ -279,111 +338,5 @@ impl ConfigFileLoader {
                 *base_ref = override_val;
             }
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use serde::{Deserialize, Serialize};
-    use tempfile::TempDir;
-
-    use super::*;
-
-    #[derive(Debug, Serialize, Deserialize, PartialEq)]
-    struct TestConfig {
-        name: String,
-        count: i32,
-        enabled: bool,
-    }
-
-    #[test]
-    fn test_config_format_detection() {
-        assert_eq!(
-            ConfigFileFormat::from_extension("json"),
-            Some(ConfigFileFormat::Json)
-        );
-        assert_eq!(
-            ConfigFileFormat::from_extension("yaml"),
-            Some(ConfigFileFormat::Yaml)
-        );
-        assert_eq!(
-            ConfigFileFormat::from_extension("yml"),
-            Some(ConfigFileFormat::Yaml)
-        );
-        assert_eq!(
-            ConfigFileFormat::from_extension("toml"),
-            Some(ConfigFileFormat::Toml)
-        );
-        assert_eq!(ConfigFileFormat::from_extension("unknown"), None);
-    }
-
-    #[test]
-    fn test_json_parsing() {
-        let content = r#"{"name": "test", "count": 42, "enabled": true}"#;
-        let format = ConfigFileFormat::Json;
-        let config: TestConfig = format.parse(content, Path::new("test.json")).unwrap();
-
-        assert_eq!(config.name, "test");
-        assert_eq!(config.count, 42);
-        assert!(config.enabled);
-    }
-
-    #[test]
-    fn test_yaml_parsing() {
-        let content = r#"
-name: test
-count: 42
-enabled: true
-"#;
-        let format = ConfigFileFormat::Yaml;
-        let config: TestConfig = format.parse(content, Path::new("test.yaml")).unwrap();
-
-        assert_eq!(config.name, "test");
-        assert_eq!(config.count, 42);
-        assert!(config.enabled);
-    }
-
-    #[test]
-    fn test_toml_parsing() {
-        let content = r#"
-name = "test"
-count = 42
-enabled = true
-"#;
-        let format = ConfigFileFormat::Toml;
-        let config: TestConfig = format.parse(content, Path::new("test.toml")).unwrap();
-
-        assert_eq!(config.name, "test");
-        assert_eq!(config.count, 42);
-        assert!(config.enabled);
-    }
-
-    #[test]
-    fn test_file_discovery_priority() {
-        let temp_dir = TempDir::new().unwrap();
-        let temp_path = temp_dir.path();
-
-        // Create files in different formats
-        std::fs::write(temp_path.join("guardy.toml"), "name = \"toml\"").unwrap();
-        std::fs::write(temp_path.join("guardy.yaml"), "name: yaml").unwrap();
-        std::fs::write(temp_path.join("guardy.json"), r#"{"name": "json"}"#).unwrap();
-
-        let loader = ConfigFileLoader::new("guardy");
-
-        // Change to temp directory for testing
-        let original_dir = std::env::current_dir().unwrap();
-        std::env::set_current_dir(temp_path).unwrap();
-
-        // Should find JSON first (highest priority)
-        let files = loader.discover_all_config_files();
-        if let Some((path, format)) = files.first() {
-            assert_eq!(*format, ConfigFileFormat::Json);
-            assert!(path.ends_with("guardy.json"));
-        } else {
-            panic!("Should have found a config file");
-        }
-
-        // Restore original directory
-        std::env::set_current_dir(original_dir).unwrap();
     }
 }

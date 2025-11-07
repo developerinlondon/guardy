@@ -335,14 +335,16 @@ release:gitlab:
         See [crates.io](https://crates.io/crates/${ACTUAL_PROJECT_NAME}) for more details.
         EOF
 
-        # Create release using glab CLI with both raw binaries and archives
+        # Create release using glab CLI with archives, checksums, and raw binary
         # Note: artifacts are in dist/guardy/ regardless of test prefix
         glab release create "${CI_COMMIT_TAG}" \
           --repo deepbrain.space/guardy \
           --name "${ACTUAL_PROJECT_NAME} v${VERSION}" \
           --notes-file release-notes.md \
+          dist/${ACTUAL_PROJECT_NAME}/${ACTUAL_PROJECT_NAME} \
           dist/${ACTUAL_PROJECT_NAME}/*.tar.gz \
-          dist/${ACTUAL_PROJECT_NAME}/guardy-*
+          dist/${ACTUAL_PROJECT_NAME}/*.sha256 \
+          dist/${ACTUAL_PROJECT_NAME}/checksums.txt
 
         echo "✅ GitLab release created successfully!"
         echo "🔗 Release URL: https://gitlab.com/deepbrain.space/guardy/-/releases/${CI_COMMIT_TAG}"

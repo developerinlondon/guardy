@@ -214,6 +214,8 @@ build:macos:
   tags:
     - macos # Self-hosted macOS runner on work Mac
   before_script:
+    # CRITICAL: Ensure we're using bash (GitLab macOS runner might default to sh)
+    - shopt -s expand_aliases 2>/dev/null || true
     # Check if mise is already installed
     - |
         if ! command -v mise &> /dev/null; then
@@ -223,6 +225,8 @@ build:macos:
         else
           echo "mise is already installed"
         fi
+    # CRITICAL: Trust the .mise.toml file (required for mise to run)
+    - mise trust --all || mise trust .mise.toml || true
     # Activate mise for this session
     - eval "$(~/.local/bin/mise activate bash)" || eval "$(mise activate bash)"
     # Fetch main branch reference for Moon VCS operations (already done in default before_script for Linux)

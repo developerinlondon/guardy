@@ -63,7 +63,7 @@ echo ""
 echo "🔍 Checking for GitLab (origin) remote tag..."
 if git ls-remote --tags origin | grep -q "refs/tags/${TAG_NAME}$"; then
     echo "🗑️  Deleting GitLab remote tag..."
-    git push origin --delete "$TAG_NAME"
+    git push origin --delete "$TAG_NAME" --no-verify
     echo "✅ GitLab remote tag deleted"
 else
     echo "ℹ️  No GitLab remote tag found for $TAG_NAME"
@@ -75,7 +75,7 @@ echo "🔍 Checking for GitHub remote tag..."
 if git remote | grep -q "^github$"; then
     if git ls-remote --tags github | grep -q "refs/tags/${TAG_NAME}$"; then
         echo "🗑️  Deleting GitHub remote tag..."
-        git push github --delete "$TAG_NAME"
+        git push github --delete "$TAG_NAME" --no-verify
         echo "✅ GitHub remote tag deleted"
     else
         echo "ℹ️  No GitHub remote tag found for $TAG_NAME"

@@ -29,7 +29,8 @@
   ],
   "markdown": {
     "textWrap": "always",
-    "lineWidth": 100
+    "lineWidth": 100,
+    "ignoreCodeBlocks": true
   },
   "json": {
     "indentWidth": 2,

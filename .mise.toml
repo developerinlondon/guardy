@@ -37,10 +37,6 @@ dprint = "0.50.1" # Universal code formatter for multiple languages
 CARGO_TERM_COLOR = "always"
 DOCKER_BUILDKIT = "1"
 RUST_BACKTRACE = "1"
-# OpenSSL configuration for macOS (required for cargo packages that depend on openssl-sys)
-# Standard Homebrew paths - works on both Intel and Apple Silicon
-PKG_CONFIG_PATH = "/opt/homebrew/opt/openssl@3/lib/pkgconfig:/usr/local/opt/openssl@3/lib/pkgconfig"
-OPENSSL_DIR = "/opt/homebrew/opt/openssl@3"
 # Docker registry configuration
 REGISTRY = "registry.gitlab.com"
 PROJECT_PATH = "deepbrain.space/guardy"

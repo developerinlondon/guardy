@@ -222,6 +222,9 @@ build:macos:
   before_script:
     # CRITICAL: Ensure we're using bash (GitLab macOS runner might default to sh)
     - shopt -s expand_aliases 2>/dev/null || true
+    # Set OpenSSL paths for macOS (required for cargo packages that depend on openssl-sys)
+    - export PKG_CONFIG_PATH="/opt/homebrew/opt/openssl@3/lib/pkgconfig:/usr/local/opt/openssl@3/lib/pkgconfig"
+    - export OPENSSL_DIR="/opt/homebrew/opt/openssl@3"
     # Install xz (required for tar operations with .tar.xz archives)
     - |
         if ! command -v xz &> /dev/null; then

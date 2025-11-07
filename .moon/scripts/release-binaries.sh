@@ -85,27 +85,29 @@ fi
 NATIVE_TARGET=$(rustc -vV | grep host | cut -d' ' -f2)
 echo "🔨 Building for native target: $NATIVE_TARGET"
 
+# Get the absolute path to repo root
+REPO_ROOT="$(git rev-parse --show-toplevel)"
+
 # Build release binary
 echo "Building: cargo build --release --target $NATIVE_TARGET"
-cd "crates/$PROJECT_NAME"
+cd "$REPO_ROOT/crates/$PROJECT_NAME"
 cargo build --release --target "$NATIVE_TARGET"
 
-# Create root-level dist directory
-cd ../..
-mkdir -p "dist/$PROJECT_NAME"
+# Create root-level dist directory using absolute path
+mkdir -p "$REPO_ROOT/dist/$PROJECT_NAME"
 
 # Create archive
 echo ""
 echo "📦 Creating archive..."
 ARCHIVE_NAME="$PROJECT_NAME-$TAG_NAME-$NATIVE_TARGET.tar.gz"
-tar czf "dist/$PROJECT_NAME/$ARCHIVE_NAME" -C "crates/$PROJECT_NAME/target/$NATIVE_TARGET/release" "$PROJECT_NAME"
-echo "Created: dist/$PROJECT_NAME/$ARCHIVE_NAME"
+tar czf "$REPO_ROOT/dist/$PROJECT_NAME/$ARCHIVE_NAME" -C "$REPO_ROOT/crates/$PROJECT_NAME/target/$NATIVE_TARGET/release" "$PROJECT_NAME"
+echo "Created: $REPO_ROOT/dist/$PROJECT_NAME/$ARCHIVE_NAME"
 
 # Check if running in GitLab CI
 if [ -n "$CI" ] && [ -n "$GITLAB_CI" ]; then
     echo ""
     echo "🔧 Running in GitLab CI - skipping GitHub upload"
-    echo "📦 Binary archive created at: dist/$PROJECT_NAME/$ARCHIVE_NAME"
+    echo "📦 Binary archive created at: $REPO_ROOT/dist/$PROJECT_NAME/$ARCHIVE_NAME"
     echo "✅ Successfully built $OS_TYPE binary for $PROJECT_NAME v$VERSION"
     exit 0
 fi
@@ -157,12 +159,12 @@ fi
 echo ""
 echo "📤 Uploading binary archive to GitHub release..."
 
-if [ -f "dist/$PROJECT_NAME/$ARCHIVE_NAME" ]; then
-    echo "  Uploading: dist/$PROJECT_NAME/$ARCHIVE_NAME"
-    gh release upload "$TAG_NAME" "dist/$PROJECT_NAME/$ARCHIVE_NAME" --repo wizardsupreme/guardy --clobber
-    echo "✅ Uploaded dist/$PROJECT_NAME/$ARCHIVE_NAME"
+if [ -f "$REPO_ROOT/dist/$PROJECT_NAME/$ARCHIVE_NAME" ]; then
+    echo "  Uploading: $REPO_ROOT/dist/$PROJECT_NAME/$ARCHIVE_NAME"
+    gh release upload "$TAG_NAME" "$REPO_ROOT/dist/$PROJECT_NAME/$ARCHIVE_NAME" --repo wizardsupreme/guardy --clobber
+    echo "✅ Uploaded $REPO_ROOT/dist/$PROJECT_NAME/$ARCHIVE_NAME"
 else
-    echo "⚠️  Archive not found: dist/$PROJECT_NAME/$ARCHIVE_NAME"
+    echo "⚠️  Archive not found: $REPO_ROOT/dist/$PROJECT_NAME/$ARCHIVE_NAME"
     exit 1
 fi
 

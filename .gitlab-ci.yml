@@ -204,13 +204,10 @@ build:linux:
   artifacts:
     name: "guardy-linux-${CI_COMMIT_TAG}"
     paths:
-      # Binary for direct download
-      - dist/guardy/guardy
-      # Archive (extracts to simple binary name)
+      # Platform-specific tarball (for mise, Homebrew, install scripts)
       - dist/guardy/*.tar.gz
-      # SHA256 checksums for security verification
+      # SHA256 checksum for verification
       - dist/guardy/*.sha256
-      - dist/guardy/checksums.txt
     expire_in: 1 week
 
 # Build macOS binary (self-hosted macOS runner) - runs in parallel with publish:crates and build:linux
@@ -277,13 +274,10 @@ build:macos:
   artifacts:
     name: "guardy-macos-${CI_COMMIT_TAG}"
     paths:
-      # Binary for direct download
-      - dist/guardy/guardy
-      # Archive (extracts to simple binary name)
+      # Platform-specific tarball (for mise, Homebrew, install scripts)
       - dist/guardy/*.tar.gz
-      # SHA256 checksums for security verification
+      # SHA256 checksum for verification
       - dist/guardy/*.sha256
-      - dist/guardy/checksums.txt
     expire_in: 1 week
 
 # Create GitLab release and upload all binaries
@@ -335,16 +329,14 @@ release:gitlab:
         See [crates.io](https://crates.io/crates/${ACTUAL_PROJECT_NAME}) for more details.
         EOF
 
-        # Create release using glab CLI with archives, checksums, and raw binary
+        # Create release using glab CLI with platform-specific tarballs and checksums
         # Note: artifacts are in dist/guardy/ regardless of test prefix
         glab release create "${CI_COMMIT_TAG}" \
           --repo deepbrain.space/guardy \
           --name "${ACTUAL_PROJECT_NAME} v${VERSION}" \
           --notes-file release-notes.md \
-          dist/${ACTUAL_PROJECT_NAME}/${ACTUAL_PROJECT_NAME} \
           dist/${ACTUAL_PROJECT_NAME}/*.tar.gz \
-          dist/${ACTUAL_PROJECT_NAME}/*.sha256 \
-          dist/${ACTUAL_PROJECT_NAME}/checksums.txt
+          dist/${ACTUAL_PROJECT_NAME}/*.sha256
 
         echo "✅ GitLab release created successfully!"
         echo "🔗 Release URL: https://gitlab.com/deepbrain.space/guardy/-/releases/${CI_COMMIT_TAG}"

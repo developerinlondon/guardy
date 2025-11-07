@@ -1,5 +1,5 @@
 # GitLab CI/CD Configuration for Guardy Monorepo
-# Release workflow with local runner for Linux and SaaS runner for macOS
+# Release workflow with local runner for Linux and self-hosted runner for macOS
 
 workflow:
   rules:
@@ -209,11 +209,11 @@ build:linux:
       - crates/guardy/*.tar.gz
     expire_in: 1 week
 
-# Build macOS binary (GitLab SaaS runner)
+# Build macOS binary (self-hosted macOS runner)
 build:macos:
   stage: build-macos
   tags:
-    - saas-macos-medium-m1 # GitLab SaaS macOS runner
+    - macos # Self-hosted macOS runner on work Mac
   before_script:
     # Install mise on macOS runner
     - curl https://mise.run | sh

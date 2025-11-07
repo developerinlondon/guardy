@@ -3,17 +3,18 @@
 set -e
 
 PROJECT_NAME="$1"
-VERSION="$2"
 
 if [ -z "$PROJECT_NAME" ]; then
-    echo "❌ Usage: $0 <project-name> [version]"
-    echo "   Example: $0 guardy"
-    echo "   Example: $0 guardy 0.2.2"
+    echo "❌ Error: PROJECT_NAME not provided"
+    echo "   This script is called by moon tasks"
     exit 1
 fi
 
-# Auto-detect version from Cargo.toml if not provided
-if [ -z "$VERSION" ]; then
+# Check for VERSION environment variable (optional override)
+if [ -n "$VERSION" ]; then
+    echo "📋 Using VERSION from environment: $VERSION"
+else
+    # Auto-detect version from Cargo.toml
     CARGO_TOML="crates/$PROJECT_NAME/Cargo.toml"
     if [ ! -f "$CARGO_TOML" ]; then
         echo "❌ Could not find $CARGO_TOML"
@@ -93,4 +94,9 @@ echo "   - GitLab remote tag: deleted (if existed)"
 echo "   - GitHub remote tag: deleted (if existed)"
 echo ""
 echo "💡 Note: Crate on crates.io cannot be unpublished (this is intentional)"
-echo "   You can now re-run: moon run $PROJECT_NAME:publish"
+echo ""
+echo "📦 Next steps:"
+echo "   1. Merge your fixes to main"
+echo "   2. Re-run: moon run $PROJECT_NAME:publish"
+echo "   3. The idempotent publish will skip crates.io (already published)"
+echo "   4. New tag/release will be created with correct artifacts"

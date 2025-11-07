@@ -176,8 +176,10 @@ tasks:
     options:
       cache: false
   # Undo regular release (deletes GitLab release, tags from local/GitLab/GitHub)
+  # Usage: moon run guardy:publish-undo
+  # Or with custom version: VERSION=0.2.2 moon run guardy:publish-undo
   publish-undo:
-    command: "../../.moon/scripts/publish-undo.sh $project $VERSION"
+    command: "../../.moon/scripts/publish-undo.sh $project"
     options:
       cache: false
   # Build and upload platform-specific binaries to GitHub release

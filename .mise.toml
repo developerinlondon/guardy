@@ -21,9 +21,9 @@ node = "22.21.1" # Node.js LTS (required for moon via npm)
 gh = "2.83.0" # GitHub CLI for releases and workflows
 glab = "1.76.2" # GitLab CLI for MRs and pipelines
 # Essential development tools
-"cargo:guardy" = "0.2.1" # Dogfooding: Use guardy itself for git hooks
+"cargo:guardy" = "0.2.2" # Dogfooding: Use guardy itself for git hooks
 "cargo:cargo-watch" = "8.5.3" # For watching file changes during development
-"cargo:cargo-outdated" = "0.17.0" # For checking outdated dependencies (important for AI assistance)
+"cargo:cargo-outdated" = "0.17.0" # For checking outdated dependencies
 "cargo:cargo-audit" = "0.21.2" # For security auditing dependencies
 "cargo:cargo-llvm-cov" = "0.6.21" # For code coverage reports
 dprint = "0.50.1" # Universal code formatter for multiple languages
@@ -135,7 +135,10 @@ run = """
 set -euo pipefail
 echo "🚀 Setting up Guardy development environment..."
 echo ""
-echo "📦 Installing Node.js first (required for npm tools)..."
+echo "🦀 Installing Rust first (required for cargo packages)..."
+mise install rust
+echo ""
+echo "📦 Installing Node.js (required for npm tools)..."
 mise install node
 echo ""
 echo "📦 Installing remaining tool versions..."

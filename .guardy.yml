@@ -92,6 +92,15 @@ hooks:
       rust-outdated:
         run: mise exec -- moon run --affected :outdated
         glob: "*.rs"
+      # Auto-start local GitLab runner for CI/CD
+      # Starts after all checks pass, auto-stops after 90s idle
+      # Only runs if runnerkit is installed
+      start-runner:
+        run: |
+          if mise tasks 2>&1 | grep -q "runnerkit:start"; then
+            mise run runnerkit:start
+          fi
+        priority: 10  # Run last, only if everything else passes
   post-checkout:
     commands:
       # Clean build artifacts after branch switch

@@ -164,6 +164,25 @@ tasks:
     inputs: ["@globs(sources)", "@globs(configs)"]
     options:
       cache: false
+  # Test release (creates test-PROJECT tag, uses dry-run, triggers CI)
+  publish-test:
+    command: "../../.moon/scripts/publish.sh $project $VERSION --yes --test"
+    inputs: ["@globs(sources)", "@globs(configs)"]
+    options:
+      cache: false
+  # Undo test release (deletes GitLab release, remote tag, and local tag)
+  publish-test-undo:
+    command: "../../.moon/scripts/publish-test-undo.sh $project $VERSION"
+    options:
+      cache: false
+  # Build and upload platform-specific binaries to GitHub release
+  # Auto-detects version from Cargo.toml
+  release-binaries:
+    command: "../../.moon/scripts/release-binaries.sh $project"
+    inputs: ["@globs(sources)", "@globs(configs)"]
+    options:
+      cache: false
+      outputStyle: "stream"
   # Run all examples in the crate using enhanced cargo-examples
 # this will be implemented when we have the new structure ready and have this in cargotoolkit.
 # examples:

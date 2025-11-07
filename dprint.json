@@ -16,7 +16,8 @@
     "**/.git",
     "**/.guardy.yml",
     "**/*.rs",
-    "**/.mise.toml"
+    "**/.mise.toml",
+    "**/.claude/plans/**"
   ],
   "includes": ["**/*.{md,yml,yaml,json,toml,ts,tsx,js,jsx}"],
   "plugins": [
@@ -43,7 +44,7 @@
     "useTabs": false,
     "semiColons": "always",
     "quoteStyle": "preferSingle",
-    "trailingCommas": "always"
+    "trailingCommas": "es5"
   },
   "yaml": {
     "indentWidth": 2,

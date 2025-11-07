@@ -62,18 +62,23 @@ else
     exit 1
 fi
 
-# Check if tag exists locally
-if ! git tag -l "$TAG_NAME" | grep -q "$TAG_NAME"; then
-    echo "❌ Tag $TAG_NAME does not exist locally"
-    echo "   Create it first: git tag $TAG_NAME"
-    exit 1
-fi
+# Skip tag checks in CI environment
+if [ -z "$CI" ]; then
+    # Check if tag exists locally
+    if ! git tag -l "$TAG_NAME" | grep -q "$TAG_NAME"; then
+        echo "❌ Tag $TAG_NAME does not exist locally"
+        echo "   Create it first: git tag $TAG_NAME"
+        exit 1
+    fi
 
-# Check if tag exists on GitHub
-if ! git ls-remote --tags github 2>&1 | grep -q "$TAG_NAME"; then
-    echo "⚠️  Tag $TAG_NAME not found on GitHub remote 'github'"
-    echo "   Push it first: git push github $TAG_NAME"
-    exit 1
+    # Check if tag exists on GitHub
+    if ! git ls-remote --tags github 2>&1 | grep -q "$TAG_NAME"; then
+        echo "⚠️  Tag $TAG_NAME not found on GitHub remote 'github'"
+        echo "   Push it first: git push github $TAG_NAME"
+        exit 1
+    fi
+else
+    echo "📋 Running in CI environment - skipping local tag checks"
 fi
 
 # Determine native target for current platform

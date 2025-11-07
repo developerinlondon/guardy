@@ -97,46 +97,20 @@ cargo build --release --target "$NATIVE_TARGET"
 # Create root-level dist directory using absolute path
 mkdir -p "$REPO_ROOT/dist/$PROJECT_NAME"
 
-# Copy simple binary (direct download)
+# Create platform-specific tarball (for mise, Homebrew, install scripts)
 echo ""
-echo "📋 Copying binary for direct download..."
-BINARY_NAME="$PROJECT_NAME"
-if [[ "$OS_TYPE" == "windows" ]]; then
-    BINARY_NAME="${BINARY_NAME}.exe"
-fi
-cp "$REPO_ROOT/crates/$PROJECT_NAME/target/$NATIVE_TARGET/release/$PROJECT_NAME" "$REPO_ROOT/dist/$PROJECT_NAME/$BINARY_NAME"
-echo "Created: $REPO_ROOT/dist/$PROJECT_NAME/$BINARY_NAME"
-
-# Create archive (extracts to simple binary name)
-echo ""
-echo "📦 Creating archive..."
+echo "📦 Creating platform-specific archive..."
 ARCHIVE_NAME="$TAG_NAME-$NATIVE_TARGET.tar.gz"
 tar czf "$REPO_ROOT/dist/$PROJECT_NAME/$ARCHIVE_NAME" -C "$REPO_ROOT/crates/$PROJECT_NAME/target/$NATIVE_TARGET/release" "$PROJECT_NAME"
 echo "Created: $REPO_ROOT/dist/$PROJECT_NAME/$ARCHIVE_NAME (extracts to '$PROJECT_NAME')"
 
-# Generate SHA256 checksums for security
+# Generate SHA256 checksum for archive
 echo ""
-echo "🔒 Generating SHA256 checksums..."
+echo "🔒 Generating SHA256 checksum..."
 cd "$REPO_ROOT/dist/$PROJECT_NAME"
-
-# Generate checksum for binary
-sha256sum "$BINARY_NAME" > "$BINARY_NAME.sha256"
-echo "Created: $BINARY_NAME.sha256"
-
-# Generate checksum for archive
 sha256sum "$ARCHIVE_NAME" > "$ARCHIVE_NAME.sha256"
 echo "Created: $ARCHIVE_NAME.sha256"
-
-# Create combined checksums file
-cat > checksums.txt << EOF
-# SHA256 Checksums for $PROJECT_NAME v$VERSION
-# Generated on $(date -u '+%Y-%m-%d %H:%M:%S UTC')
-# Verify with: sha256sum -c checksums.txt
-
-EOF
-cat "$BINARY_NAME.sha256" >> checksums.txt
-cat "$ARCHIVE_NAME.sha256" >> checksums.txt
-echo "Created: checksums.txt (combined checksums file)"
+echo "Verify with: sha256sum -c $ARCHIVE_NAME.sha256"
 
 cd "$REPO_ROOT"
 

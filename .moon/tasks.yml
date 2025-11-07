@@ -170,6 +170,11 @@ tasks:
     inputs: ["@globs(sources)", "@globs(configs)"]
     options:
       cache: false
+  # Undo test release (deletes GitLab release, remote tag, and local tag)
+  publish-test-undo:
+    command: "../../.moon/scripts/publish-test-undo.sh $project $VERSION"
+    options:
+      cache: false
   # Build and upload platform-specific binaries to GitHub release
   # Auto-detects version from Cargo.toml
   release-binaries:

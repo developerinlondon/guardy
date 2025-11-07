@@ -97,8 +97,12 @@ hooks:
       # Only runs if runnerkit is installed
       start-runner:
         run: |
+          echo "🔍 Checking for runnerkit..."
           if mise tasks 2>&1 | grep -q "runnerkit:start"; then
-            mise run runnerkit:start
+            echo "✅ runnerkit found, starting runner..."
+            mise run runnerkit:start || echo "⚠️  Failed to start runner: $?"
+          else
+            echo "⚠️  runnerkit:start task not found"
           fi
         priority: 10  # Run last, only if everything else passes
   post-checkout:

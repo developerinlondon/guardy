@@ -216,6 +216,22 @@ build:macos:
   before_script:
     # CRITICAL: Ensure we're using bash (GitLab macOS runner might default to sh)
     - shopt -s expand_aliases 2>/dev/null || true
+    # Install xz (required for tar operations with .tar.xz archives)
+    - |
+        if ! command -v xz &> /dev/null; then
+          echo "Installing xz..."
+          brew install xz || true
+        else
+          echo "xz is already installed"
+        fi
+    # Install openssl@3 (required for cargo packages that depend on openssl-sys)
+    - |
+        if ! brew list openssl@3 &> /dev/null; then
+          echo "Installing openssl@3..."
+          brew install openssl@3 || true
+        else
+          echo "openssl@3 is already installed"
+        fi
     # Check if mise is already installed
     - |
         if ! command -v mise &> /dev/null; then

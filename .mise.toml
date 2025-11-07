@@ -23,7 +23,7 @@ glab = "1.76.2" # GitLab CLI for MRs and pipelines
 # Essential development tools
 "cargo:guardy" = "0.2.2" # Dogfooding: Use guardy itself for git hooks
 "cargo:cargo-watch" = "8.5.3" # For watching file changes during development
-"cargo:cargo-outdated" = "0.17.0" # For checking outdated dependencies (important for AI assistance)
+"cargo:cargo-outdated" = "0.17.0" # For checking outdated dependencies
 "cargo:cargo-audit" = "0.21.2" # For security auditing dependencies
 "cargo:cargo-llvm-cov" = "0.6.21" # For code coverage reports
 dprint = "0.50.1" # Universal code formatter for multiple languages
@@ -37,6 +37,10 @@ dprint = "0.50.1" # Universal code formatter for multiple languages
 CARGO_TERM_COLOR = "always"
 DOCKER_BUILDKIT = "1"
 RUST_BACKTRACE = "1"
+# OpenSSL configuration for macOS (required for cargo packages that depend on openssl-sys)
+# Standard Homebrew paths - works on both Intel and Apple Silicon
+PKG_CONFIG_PATH = "/opt/homebrew/opt/openssl@3/lib/pkgconfig:/usr/local/opt/openssl@3/lib/pkgconfig"
+OPENSSL_DIR = "/opt/homebrew/opt/openssl@3"
 # Docker registry configuration
 REGISTRY = "registry.gitlab.com"
 PROJECT_PATH = "deepbrain.space/guardy"

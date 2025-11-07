@@ -94,7 +94,16 @@ echo "Created: $ARCHIVE_NAME"
 
 cd ../..
 
-# Check if GitHub release exists
+# Check if running in GitLab CI
+if [ -n "$CI" ] && [ -n "$GITLAB_CI" ]; then
+    echo ""
+    echo "🔧 Running in GitLab CI - skipping GitHub upload"
+    echo "📦 Binary archive created at: crates/$PROJECT_NAME/$ARCHIVE_NAME"
+    echo "✅ Successfully built $OS_TYPE binary for $PROJECT_NAME v$VERSION"
+    exit 0
+fi
+
+# GitHub release handling (only when not in CI)
 echo ""
 echo "🔍 Checking for GitHub release..."
 RELEASE_EXISTS=false
@@ -137,9 +146,9 @@ See [crates.io](https://crates.io/crates/$PROJECT_NAME) for more details."
     RELEASE_EXISTS=true
 fi
 
-# Upload archive
+# Upload archive to GitHub
 echo ""
-echo "📤 Uploading binary archive to release..."
+echo "📤 Uploading binary archive to GitHub release..."
 cd "crates/$PROJECT_NAME"
 
 if [ -f "$ARCHIVE_NAME" ]; then

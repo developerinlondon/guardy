@@ -214,8 +214,8 @@ build:macos:
     - curl https://mise.run | sh
     - echo 'eval "$(~/.local/bin/mise activate bash)"' >> ~/.bashrc
     - source ~/.bashrc
-    # Install tools via mise
-    - mise install
+    # Run mise setup to install all tools in correct order
+    - mise run setup
   script:
     - echo "Building macOS binary..."
     - moon run guardy:release-binaries

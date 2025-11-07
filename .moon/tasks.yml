@@ -164,6 +164,12 @@ tasks:
     inputs: ["@globs(sources)", "@globs(configs)"]
     options:
       cache: false
+  # Test release (creates test-PROJECT tag, uses dry-run, triggers CI)
+  publish-test:
+    command: "../../.moon/scripts/publish.sh $project $VERSION --yes --test"
+    inputs: ["@globs(sources)", "@globs(configs)"]
+    options:
+      cache: false
   # Build and upload platform-specific binaries to GitHub release
   # Auto-detects version from Cargo.toml
   release-binaries:

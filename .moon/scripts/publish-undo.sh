@@ -10,6 +10,9 @@ if [ -z "$PROJECT_NAME" ]; then
     exit 1
 fi
 
+# Navigate to repo root FIRST
+cd "$(git rev-parse --show-toplevel)"
+
 # Check for VERSION environment variable (optional override)
 if [ -n "$VERSION" ]; then
     echo "📋 Using VERSION from environment: $VERSION"
@@ -33,9 +36,6 @@ TAG_NAME="$PROJECT_NAME-v$VERSION"
 echo "🗑️  Undoing release for $PROJECT_NAME v$VERSION"
 echo "🏷️  Tag: $TAG_NAME"
 echo ""
-
-# Navigate to repo root
-cd "$(git rev-parse --show-toplevel)"
 
 # Delete GitLab release (if exists)
 echo "🔍 Checking for GitLab release..."
@@ -63,7 +63,7 @@ echo ""
 echo "🔍 Checking for GitLab (origin) remote tag..."
 if git ls-remote --tags origin | grep -q "refs/tags/${TAG_NAME}$"; then
     echo "🗑️  Deleting GitLab remote tag..."
-    git push origin --delete "$TAG_NAME"
+    git push origin --delete "$TAG_NAME" --no-verify
     echo "✅ GitLab remote tag deleted"
 else
     echo "ℹ️  No GitLab remote tag found for $TAG_NAME"
@@ -75,7 +75,7 @@ echo "🔍 Checking for GitHub remote tag..."
 if git remote | grep -q "^github$"; then
     if git ls-remote --tags github | grep -q "refs/tags/${TAG_NAME}$"; then
         echo "🗑️  Deleting GitHub remote tag..."
-        git push github --delete "$TAG_NAME"
+        git push github --delete "$TAG_NAME" --no-verify
         echo "✅ GitHub remote tag deleted"
     else
         echo "ℹ️  No GitHub remote tag found for $TAG_NAME"

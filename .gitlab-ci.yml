@@ -198,14 +198,14 @@ build:linux:
   script:
     - echo "Building Linux binary..."
     - moon run guardy:release-binaries
-    - ls -lh crates/guardy/*.tar.gz
+    - ls -lh dist/guardy/*.tar.gz
   rules:
     - if: $CI_COMMIT_TAG =~ /^guardy-v\d+\.\d+\.\d+$/
     - if: $CI_COMMIT_TAG =~ /^test-/
   artifacts:
     name: "guardy-linux-${CI_COMMIT_TAG}"
     paths:
-      - crates/guardy/*.tar.gz
+      - dist/guardy/*.tar.gz
     expire_in: 1 week
 
 # Build macOS binary (self-hosted macOS runner)
@@ -223,14 +223,14 @@ build:macos:
   script:
     - echo "Building macOS binary..."
     - moon run guardy:release-binaries
-    - ls -lh crates/guardy/*.tar.gz
+    - ls -lh dist/guardy/*.tar.gz
   rules:
     - if: $CI_COMMIT_TAG =~ /^guardy-v\d+\.\d+\.\d+$/
     - if: $CI_COMMIT_TAG =~ /^test-/
   artifacts:
     name: "guardy-macos-${CI_COMMIT_TAG}"
     paths:
-      - crates/guardy/*.tar.gz
+      - dist/guardy/*.tar.gz
     expire_in: 1 week
 
 # Create GitLab release and upload all binaries
@@ -275,7 +275,7 @@ release:gitlab:
           --repo deepbrain.space/guardy \
           --name "${PROJECT_NAME} v${VERSION}" \
           --notes-file release-notes.md \
-          crates/${PROJECT_NAME}/*.tar.gz
+          dist/${PROJECT_NAME}/*.tar.gz
 
         echo "✅ GitLab release created successfully!"
         echo "🔗 Release URL: https://gitlab.com/deepbrain.space/guardy/-/releases/${CI_COMMIT_TAG}"

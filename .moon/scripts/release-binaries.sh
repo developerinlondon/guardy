@@ -85,20 +85,22 @@ echo "Building: cargo build --release --target $NATIVE_TARGET"
 cd "crates/$PROJECT_NAME"
 cargo build --release --target "$NATIVE_TARGET"
 
+# Create root-level dist directory
+cd ../..
+mkdir -p "dist/$PROJECT_NAME"
+
 # Create archive
 echo ""
 echo "📦 Creating archive..."
 ARCHIVE_NAME="$PROJECT_NAME-$TAG_NAME-$NATIVE_TARGET.tar.gz"
-tar czf "$ARCHIVE_NAME" -C "target/$NATIVE_TARGET/release" "$PROJECT_NAME"
-echo "Created: $ARCHIVE_NAME"
-
-cd ../..
+tar czf "dist/$PROJECT_NAME/$ARCHIVE_NAME" -C "crates/$PROJECT_NAME/target/$NATIVE_TARGET/release" "$PROJECT_NAME"
+echo "Created: dist/$PROJECT_NAME/$ARCHIVE_NAME"
 
 # Check if running in GitLab CI
 if [ -n "$CI" ] && [ -n "$GITLAB_CI" ]; then
     echo ""
     echo "🔧 Running in GitLab CI - skipping GitHub upload"
-    echo "📦 Binary archive created at: crates/$PROJECT_NAME/$ARCHIVE_NAME"
+    echo "📦 Binary archive created at: dist/$PROJECT_NAME/$ARCHIVE_NAME"
     echo "✅ Successfully built $OS_TYPE binary for $PROJECT_NAME v$VERSION"
     exit 0
 fi
@@ -149,19 +151,15 @@ fi
 # Upload archive to GitHub
 echo ""
 echo "📤 Uploading binary archive to GitHub release..."
-cd "crates/$PROJECT_NAME"
 
-if [ -f "$ARCHIVE_NAME" ]; then
-    echo "  Uploading: $ARCHIVE_NAME"
-    gh release upload "$TAG_NAME" "$ARCHIVE_NAME" --repo wizardsupreme/guardy --clobber
-    echo "✅ Uploaded $ARCHIVE_NAME"
+if [ -f "dist/$PROJECT_NAME/$ARCHIVE_NAME" ]; then
+    echo "  Uploading: dist/$PROJECT_NAME/$ARCHIVE_NAME"
+    gh release upload "$TAG_NAME" "dist/$PROJECT_NAME/$ARCHIVE_NAME" --repo wizardsupreme/guardy --clobber
+    echo "✅ Uploaded dist/$PROJECT_NAME/$ARCHIVE_NAME"
 else
-    echo "⚠️  Archive not found: $ARCHIVE_NAME"
-    cd ../..
+    echo "⚠️  Archive not found: dist/$PROJECT_NAME/$ARCHIVE_NAME"
     exit 1
 fi
-
-cd ../..
 
 echo ""
 echo "✅ Successfully processed $OS_TYPE binaries for $PROJECT_NAME v$VERSION"

@@ -7,6 +7,8 @@ yarn-error.log*
 lerna-debug.log*
 # Rust build and dependency files
 target/
+# Distribution artifacts
+dist/
 # Note: We commit per-crate Cargo.lock files (independent crates, not workspace)
 # Rust toolchain files
 .rustup/

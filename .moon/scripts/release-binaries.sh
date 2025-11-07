@@ -36,7 +36,7 @@ if [ -z "$VERSION" ]; then
     echo "📋 Auto-detected version: $VERSION from $CARGO_TOML"
 fi
 
-TAG_NAME="$PROJECT_NAME-v$VERSION"
+TAG_NAME="v$VERSION"
 
 echo "📦 Package: $PROJECT_NAME"
 echo "🏷️  Version: $VERSION"

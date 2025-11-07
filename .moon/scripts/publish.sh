@@ -101,7 +101,7 @@ fi
 
 echo "📝 Creating git tag..."
 cd ../..
-TAG_NAME="$PROJECT_NAME-v$VERSION"
+TAG_NAME="v$VERSION"
 git tag "$TAG_NAME"
 echo "✅ Created tag: $TAG_NAME"
 

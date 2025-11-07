@@ -147,16 +147,39 @@ outdated:
 # Release Pipeline - Only runs on tags
 # ============================================================================
 
-# Publish to crates.io and create tag (local runner)
-# Only runs when manually triggered or via moon :publish
+# Publish to crates.io (idempotent - skips if already published)
 publish:crates:
   stage: publish
   script:
-    - echo "Publishing to crates.io..."
-    - moon run guardy:publish-auto
+    - |
+        echo "📦 Publishing to crates.io..."
+
+        # Extract project name and version from tag
+        PROJECT_NAME=$(echo "${CI_COMMIT_TAG}" | sed 's/-v.*//')
+        VERSION=$(echo "${CI_COMMIT_TAG}" | sed 's/.*-v//')
+
+        echo "Package: ${PROJECT_NAME}"
+        echo "Version: ${VERSION}"
+
+        # Check if version already exists on crates.io (idempotent)
+        if curl -s "https://crates.io/api/v1/crates/${PROJECT_NAME}" | jq -e ".versions[] | select(.num == \"${VERSION}\")" > /dev/null 2>&1; then
+          echo "✅ Version ${VERSION} already published on crates.io - skipping"
+          exit 0
+        fi
+
+        # Use --dry-run for test tags
+        if [[ "${CI_COMMIT_TAG}" =~ ^test- ]]; then
+          echo "🧪 Test tag detected - using dry-run mode"
+          cd "crates/${PROJECT_NAME}"
+          cargo publish --dry-run
+        else
+          echo "🚀 Publishing ${PROJECT_NAME} v${VERSION} to crates.io"
+          cd "crates/${PROJECT_NAME}"
+          cargo publish
+        fi
   rules:
     - if: $CI_COMMIT_TAG =~ /^guardy-v\d+\.\d+\.\d+$/
-      when: manual
+    - if: $CI_COMMIT_TAG =~ /^test-/
   artifacts:
     paths:
       - crates/guardy/target/release/

@@ -135,7 +135,10 @@ run = """
 set -euo pipefail
 echo "🚀 Setting up Guardy development environment..."
 echo ""
-echo "📦 Installing Node.js first (required for npm tools)..."
+echo "🦀 Installing Rust first (required for cargo packages)..."
+mise install rust
+echo ""
+echo "📦 Installing Node.js (required for npm tools)..."
 mise install node
 echo ""
 echo "📦 Installing remaining tool versions..."

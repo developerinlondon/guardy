@@ -225,12 +225,14 @@ build:macos:
         fi
     # Activate mise for this session
     - eval "$(~/.local/bin/mise activate bash)" || eval "$(mise activate bash)"
-    # Fetch main branch reference for Moon VCS operations
+    # Fetch main branch reference for Moon VCS operations (already done in default before_script for Linux)
+    # But macOS runner needs it too since it uses custom before_script
     - git fetch origin main:refs/remotes/origin/main || true
     # Ensure cache directories exist
     - mkdir -p .cache/cargo .cache/dprint
-    # Run mise setup to install all tools in correct order
-    - mise install || true
+    # Run mise setup to install all tools in the correct order
+    # This handles: Rust -> Node -> remaining tools -> moon setup -> guardy hooks
+    - mise run setup
   script:
     - echo "Building macOS binary..."
     - moon run guardy:release-binaries

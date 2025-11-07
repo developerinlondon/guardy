@@ -51,12 +51,10 @@ echo "🏷️  Version: $VERSION"
 
 # Check if version already exists on crates.io
 echo "🔍 Checking if version already exists on crates.io..."
+VERSION_EXISTS=false
 if curl -s "https://crates.io/api/v1/crates/$PROJECT_NAME" | jq -e ".versions[] | select(.num == \"$VERSION\")" > /dev/null 2>&1; then
-    echo "⚠️  WARNING: Version $VERSION is already published on crates.io"
-    echo "   You can:"
-    echo "   1. Use version override: .moon/scripts/publish.sh ${ACTUAL_PROJECT_NAME:-$PROJECT_NAME} <new-version>"
-    echo "   2. Update version in Cargo.toml and try again"
-    exit 1
+    echo "✅ Version $VERSION already published on crates.io - skipping cargo publish"
+    VERSION_EXISTS=true
 fi
 echo "✅ Version $VERSION is available for publishing"
 echo ""

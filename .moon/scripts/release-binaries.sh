@@ -110,7 +110,7 @@ echo "Created: $REPO_ROOT/dist/$PROJECT_NAME/$BINARY_NAME"
 # Create archive (extracts to simple binary name)
 echo ""
 echo "📦 Creating archive..."
-ARCHIVE_NAME="$PROJECT_NAME-$TAG_NAME-$NATIVE_TARGET.tar.gz"
+ARCHIVE_NAME="$TAG_NAME-$NATIVE_TARGET.tar.gz"
 tar czf "$REPO_ROOT/dist/$PROJECT_NAME/$ARCHIVE_NAME" -C "$REPO_ROOT/crates/$PROJECT_NAME/target/$NATIVE_TARGET/release" "$PROJECT_NAME"
 echo "Created: $REPO_ROOT/dist/$PROJECT_NAME/$ARCHIVE_NAME (extracts to '$PROJECT_NAME')"
 

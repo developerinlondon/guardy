@@ -87,14 +87,14 @@ echo "✅ Git working directory is clean"
 
 echo "📦 Running pre-release checks..."
 
-# Run all checks
-moon run "$PROJECT_NAME:build-release"
-moon run "$PROJECT_NAME:test"
-moon run "$PROJECT_NAME:lint"
-moon run "$PROJECT_NAME:format-check"
+# Run all checks (use actual project name, not test- prefixed name)
+moon run "${ACTUAL_PROJECT_NAME:-$PROJECT_NAME}:build-release"
+moon run "${ACTUAL_PROJECT_NAME:-$PROJECT_NAME}:test"
+moon run "${ACTUAL_PROJECT_NAME:-$PROJECT_NAME}:lint"
+moon run "${ACTUAL_PROJECT_NAME:-$PROJECT_NAME}:format-check"
 
 echo "🧪 Running dry run..."
-cd "crates/$PROJECT_NAME"
+cd "crates/${ACTUAL_PROJECT_NAME:-$PROJECT_NAME}"
 cargo publish --dry-run
 
 # Second confirmation after dry run (skip if --yes flag provided)

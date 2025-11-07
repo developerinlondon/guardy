@@ -10,6 +10,9 @@ if [ -z "$PROJECT_NAME" ]; then
     exit 1
 fi
 
+# Navigate to repo root FIRST
+cd "$(git rev-parse --show-toplevel)"
+
 # Check for VERSION environment variable (optional override)
 if [ -n "$VERSION" ]; then
     echo "📋 Using VERSION from environment: $VERSION"
@@ -33,9 +36,6 @@ TAG_NAME="$PROJECT_NAME-v$VERSION"
 echo "🗑️  Undoing release for $PROJECT_NAME v$VERSION"
 echo "🏷️  Tag: $TAG_NAME"
 echo ""
-
-# Navigate to repo root
-cd "$(git rev-parse --show-toplevel)"
 
 # Delete GitLab release (if exists)
 echo "🔍 Checking for GitLab release..."

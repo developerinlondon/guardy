@@ -51,8 +51,7 @@ stages:
   - security # Security audits
   - quality # Code quality checks
   - publish # Publish to crates.io (tags only)
-  - build-linux # Linux binaries (tags only)
-  - build-macos # macOS binaries (tags only)
+  - build-binaries # Build platform binaries in parallel (tags only)
   - release # GitLab release (tags only)
 
 # ============================================================================
@@ -195,7 +194,7 @@ publish:crates:
 
 # Build Linux binary (local runner)
 build:linux:
-  stage: build-linux
+  stage: build-binaries
   script:
     - echo "Building Linux binary..."
     - moon run guardy:release-binaries
@@ -211,7 +210,7 @@ build:linux:
 
 # Build macOS binary (self-hosted macOS runner)
 build:macos:
-  stage: build-macos
+  stage: build-binaries
   tags:
     - macos # Self-hosted macOS runner on work Mac
   before_script:

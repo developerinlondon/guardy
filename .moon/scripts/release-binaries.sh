@@ -97,30 +97,48 @@ cargo build --release --target "$NATIVE_TARGET"
 # Create root-level dist directory using absolute path
 mkdir -p "$REPO_ROOT/dist/$PROJECT_NAME"
 
-# Copy raw binary first
+# Copy simple binary (direct download)
 echo ""
-echo "📋 Copying raw binary..."
-BINARY_NAME="$PROJECT_NAME-$NATIVE_TARGET"
+echo "📋 Copying binary for direct download..."
+BINARY_NAME="$PROJECT_NAME"
 if [[ "$OS_TYPE" == "windows" ]]; then
     BINARY_NAME="${BINARY_NAME}.exe"
 fi
 cp "$REPO_ROOT/crates/$PROJECT_NAME/target/$NATIVE_TARGET/release/$PROJECT_NAME" "$REPO_ROOT/dist/$PROJECT_NAME/$BINARY_NAME"
 echo "Created: $REPO_ROOT/dist/$PROJECT_NAME/$BINARY_NAME"
 
-# Also create a simple version without target in name for direct downloads
-SIMPLE_BINARY_NAME="$PROJECT_NAME"
-if [[ "$OS_TYPE" == "windows" ]]; then
-    SIMPLE_BINARY_NAME="${SIMPLE_BINARY_NAME}.exe"
-fi
-cp "$REPO_ROOT/crates/$PROJECT_NAME/target/$NATIVE_TARGET/release/$PROJECT_NAME" "$REPO_ROOT/dist/$PROJECT_NAME/$SIMPLE_BINARY_NAME"
-echo "Created: $REPO_ROOT/dist/$PROJECT_NAME/$SIMPLE_BINARY_NAME (simple name for direct use)"
-
-# Create archive
+# Create archive (extracts to simple binary name)
 echo ""
 echo "📦 Creating archive..."
 ARCHIVE_NAME="$PROJECT_NAME-$TAG_NAME-$NATIVE_TARGET.tar.gz"
 tar czf "$REPO_ROOT/dist/$PROJECT_NAME/$ARCHIVE_NAME" -C "$REPO_ROOT/crates/$PROJECT_NAME/target/$NATIVE_TARGET/release" "$PROJECT_NAME"
-echo "Created: $REPO_ROOT/dist/$PROJECT_NAME/$ARCHIVE_NAME"
+echo "Created: $REPO_ROOT/dist/$PROJECT_NAME/$ARCHIVE_NAME (extracts to '$PROJECT_NAME')"
+
+# Generate SHA256 checksums for security
+echo ""
+echo "🔒 Generating SHA256 checksums..."
+cd "$REPO_ROOT/dist/$PROJECT_NAME"
+
+# Generate checksum for binary
+sha256sum "$BINARY_NAME" > "$BINARY_NAME.sha256"
+echo "Created: $BINARY_NAME.sha256"
+
+# Generate checksum for archive
+sha256sum "$ARCHIVE_NAME" > "$ARCHIVE_NAME.sha256"
+echo "Created: $ARCHIVE_NAME.sha256"
+
+# Create combined checksums file
+cat > checksums.txt << EOF
+# SHA256 Checksums for $PROJECT_NAME v$VERSION
+# Generated on $(date -u '+%Y-%m-%d %H:%M:%S UTC')
+# Verify with: sha256sum -c checksums.txt
+
+EOF
+cat "$BINARY_NAME.sha256" >> checksums.txt
+cat "$ARCHIVE_NAME.sha256" >> checksums.txt
+echo "Created: checksums.txt (combined checksums file)"
+
+cd "$REPO_ROOT"
 
 # Check if running in GitLab CI
 if [ -n "$GITLAB_CI" ]; then
@@ -174,14 +192,24 @@ See [crates.io](https://crates.io/crates/$PROJECT_NAME) for more details."
     RELEASE_EXISTS=true
 fi
 
-# Upload archive to GitHub
+# Upload archive and checksums to GitHub
 echo ""
-echo "📤 Uploading binary archive to GitHub release..."
+echo "📤 Uploading binary archive and checksums to GitHub release..."
 
 if [ -f "$REPO_ROOT/dist/$PROJECT_NAME/$ARCHIVE_NAME" ]; then
     echo "  Uploading: $REPO_ROOT/dist/$PROJECT_NAME/$ARCHIVE_NAME"
     gh release upload "$TAG_NAME" "$REPO_ROOT/dist/$PROJECT_NAME/$ARCHIVE_NAME" --repo wizardsupreme/guardy --clobber
     echo "✅ Uploaded $REPO_ROOT/dist/$PROJECT_NAME/$ARCHIVE_NAME"
+
+    # Upload checksums
+    echo "  Uploading: checksums.txt"
+    gh release upload "$TAG_NAME" "$REPO_ROOT/dist/$PROJECT_NAME/checksums.txt" --repo wizardsupreme/guardy --clobber
+    echo "✅ Uploaded checksums.txt"
+
+    # Upload individual checksum files
+    echo "  Uploading: individual checksum files"
+    gh release upload "$TAG_NAME" "$REPO_ROOT/dist/$PROJECT_NAME/*.sha256" --repo wizardsupreme/guardy --clobber
+    echo "✅ Uploaded individual .sha256 files"
 else
     echo "⚠️  Archive not found: $REPO_ROOT/dist/$PROJECT_NAME/$ARCHIVE_NAME"
     exit 1

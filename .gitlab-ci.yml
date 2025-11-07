@@ -205,9 +205,13 @@ build:linux:
   artifacts:
     name: "guardy-linux-${CI_COMMIT_TAG}"
     paths:
-      # Include both raw binaries and archives
+      # Binary for direct download
+      - dist/guardy/guardy
+      # Archive (extracts to simple binary name)
       - dist/guardy/*.tar.gz
-      - dist/guardy/guardy*
+      # SHA256 checksums for security verification
+      - dist/guardy/*.sha256
+      - dist/guardy/checksums.txt
     expire_in: 1 week
 
 # Build macOS binary (self-hosted macOS runner)
@@ -271,9 +275,13 @@ build:macos:
   artifacts:
     name: "guardy-macos-${CI_COMMIT_TAG}"
     paths:
-      # Include both raw binaries and archives
+      # Binary for direct download
+      - dist/guardy/guardy
+      # Archive (extracts to simple binary name)
       - dist/guardy/*.tar.gz
-      - dist/guardy/guardy*
+      # SHA256 checksums for security verification
+      - dist/guardy/*.sha256
+      - dist/guardy/checksums.txt
     expire_in: 1 week
 
 # Create GitLab release and upload all binaries

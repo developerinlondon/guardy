@@ -43,8 +43,20 @@ echo "🏷️  Version: $VERSION"
 echo "🔗 Tag: $TAG_NAME"
 echo ""
 
-# Already at repo root
-cd "$(git rev-parse --show-toplevel)"
+# This script should only run in CI
+if [ -z "$CI" ]; then
+    echo "❌ This script is designed for CI environments only"
+    echo "   For local development, use: cargo build --release"
+    exit 1
+fi
+
+# Navigate to repo root - use CI_PROJECT_DIR in GitLab CI
+if [ -n "$CI_PROJECT_DIR" ]; then
+    cd "$CI_PROJECT_DIR"
+else
+    # Fallback for other CI systems (GitHub Actions uses GITHUB_WORKSPACE)
+    cd "$(git rev-parse --show-toplevel)"
+fi
 
 # Detect platform
 OS_TYPE="unknown"
@@ -62,31 +74,20 @@ else
     exit 1
 fi
 
-# Skip tag checks in CI environment
-if [ -z "$CI" ]; then
-    # Check if tag exists locally
-    if ! git tag -l "$TAG_NAME" | grep -q "$TAG_NAME"; then
-        echo "❌ Tag $TAG_NAME does not exist locally"
-        echo "   Create it first: git tag $TAG_NAME"
-        exit 1
-    fi
-
-    # Check if tag exists on GitHub
-    if ! git ls-remote --tags github 2>&1 | grep -q "$TAG_NAME"; then
-        echo "⚠️  Tag $TAG_NAME not found on GitHub remote 'github'"
-        echo "   Push it first: git push github $TAG_NAME"
-        exit 1
-    fi
-else
-    echo "📋 Running in CI environment - skipping local tag checks"
-fi
+# Skip tag checks in CI environment (tags are created by the CI pipeline)
+echo "📋 Running in CI environment - skipping local tag checks"
 
 # Determine native target for current platform
 NATIVE_TARGET=$(rustc -vV | grep host | cut -d' ' -f2)
 echo "🔨 Building for native target: $NATIVE_TARGET"
 
-# Get the absolute path to repo root
-REPO_ROOT="$(git rev-parse --show-toplevel)"
+# Get the absolute path to repo root - use CI_PROJECT_DIR in GitLab CI
+if [ -n "$CI_PROJECT_DIR" ]; then
+    REPO_ROOT="$CI_PROJECT_DIR"
+else
+    # Fallback for other CI systems
+    REPO_ROOT="$(git rev-parse --show-toplevel)"
+fi
 
 # Build release binary
 echo "Building: cargo build --release --target $NATIVE_TARGET"
@@ -104,15 +105,15 @@ tar czf "$REPO_ROOT/dist/$PROJECT_NAME/$ARCHIVE_NAME" -C "$REPO_ROOT/crates/$PRO
 echo "Created: $REPO_ROOT/dist/$PROJECT_NAME/$ARCHIVE_NAME"
 
 # Check if running in GitLab CI
-if [ -n "$CI" ] && [ -n "$GITLAB_CI" ]; then
+if [ -n "$GITLAB_CI" ]; then
     echo ""
-    echo "🔧 Running in GitLab CI - skipping GitHub upload"
+    echo "🔧 Running in GitLab CI"
     echo "📦 Binary archive created at: $REPO_ROOT/dist/$PROJECT_NAME/$ARCHIVE_NAME"
     echo "✅ Successfully built $OS_TYPE binary for $PROJECT_NAME v$VERSION"
     exit 0
 fi
 
-# GitHub release handling (only when not in CI)
+# GitHub Actions handling (when GitHub Actions are unblocked)
 echo ""
 echo "🔍 Checking for GitHub release..."
 RELEASE_EXISTS=false

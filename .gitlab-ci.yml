@@ -321,15 +321,15 @@ release:gitlab:
         # Install mise if you haven't already
         curl https://mise.run | sh
 
-        # Install guardy
-        mise install ${ACTUAL_PROJECT_NAME}@${VERSION}
-        mise use -g ${ACTUAL_PROJECT_NAME}@${VERSION}
+        # Install guardy using GitLab backend
+        mise install ${ACTUAL_PROJECT_NAME}@gitlab:deepbrain.space/guardy@${VERSION}
+        mise use -g ${ACTUAL_PROJECT_NAME}@gitlab:deepbrain.space/guardy@${VERSION}
         \`\`\`
 
         Or add to your project's \`.mise.toml\`:
         \`\`\`toml
         [tools]
-        ${ACTUAL_PROJECT_NAME} = "${VERSION}"
+        ${ACTUAL_PROJECT_NAME} = { version = "${VERSION}", backend = "gitlab:deepbrain.space/guardy" }
         \`\`\`
 
         ### Using Homebrew (macOS/Linux)

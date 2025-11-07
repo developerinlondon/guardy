@@ -198,14 +198,16 @@ build:linux:
     - echo "Checking for binary archives at repository root..."
     - ls -lh "$CI_PROJECT_DIR/dist/guardy/" || echo "No files found in dist/guardy/"
     - ls -lh "$CI_PROJECT_DIR/dist/guardy/"*.tar.gz
+    - ls -lh "$CI_PROJECT_DIR/dist/guardy/"guardy*
   rules:
     - if: $CI_COMMIT_TAG =~ /^guardy-v\d+\.\d+\.\d+$/
     - if: $CI_COMMIT_TAG =~ /^test-/
   artifacts:
     name: "guardy-linux-${CI_COMMIT_TAG}"
     paths:
-      # Use absolute path from project root
+      # Include both raw binaries and archives
       - dist/guardy/*.tar.gz
+      - dist/guardy/guardy*
     expire_in: 1 week
 
 # Build macOS binary (self-hosted macOS runner)
@@ -262,14 +264,16 @@ build:macos:
     - echo "Checking for binary archives at repository root..."
     - ls -lh "$CI_PROJECT_DIR/dist/guardy/" || echo "No files found in dist/guardy/"
     - ls -lh "$CI_PROJECT_DIR/dist/guardy/"*.tar.gz
+    - ls -lh "$CI_PROJECT_DIR/dist/guardy/"guardy*
   rules:
     - if: $CI_COMMIT_TAG =~ /^guardy-v\d+\.\d+\.\d+$/
     - if: $CI_COMMIT_TAG =~ /^test-/
   artifacts:
     name: "guardy-macos-${CI_COMMIT_TAG}"
     paths:
-      # Use absolute path from project root
+      # Include both raw binaries and archives
       - dist/guardy/*.tar.gz
+      - dist/guardy/guardy*
     expire_in: 1 week
 
 # Create GitLab release and upload all binaries
@@ -321,13 +325,14 @@ release:gitlab:
         See [crates.io](https://crates.io/crates/${ACTUAL_PROJECT_NAME}) for more details.
         EOF
 
-        # Create release using glab CLI
+        # Create release using glab CLI with both raw binaries and archives
         # Note: artifacts are in dist/guardy/ regardless of test prefix
         glab release create "${CI_COMMIT_TAG}" \
           --repo deepbrain.space/guardy \
           --name "${ACTUAL_PROJECT_NAME} v${VERSION}" \
           --notes-file release-notes.md \
-          dist/${ACTUAL_PROJECT_NAME}/*.tar.gz
+          dist/${ACTUAL_PROJECT_NAME}/*.tar.gz \
+          dist/${ACTUAL_PROJECT_NAME}/guardy-*
 
         echo "✅ GitLab release created successfully!"
         echo "🔗 Release URL: https://gitlab.com/deepbrain.space/guardy/-/releases/${CI_COMMIT_TAG}"

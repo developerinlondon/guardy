@@ -2,6 +2,15 @@ use anyhow::Result;
 use clap::{Parser, Subcommand};
 use supercli::clap::create_help_styles;
 
+/// Format version string with git SHA
+fn format_version() -> &'static str {
+    const VERSION: &str = env!("CARGO_PKG_VERSION");
+    const GIT_SHA: &str = env!("GIT_SHA");
+
+    // Use lazy_static or just leak the string since it's used for the entire program lifetime
+    Box::leak(format!("{} ({})", VERSION, GIT_SHA).into_boxed_str())
+}
+
 pub mod config;
 pub mod hooks;
 pub mod scan;
@@ -12,7 +21,7 @@ pub mod version;
 #[derive(Parser)]
 #[command(
     name = "guardy",
-    version = env!("CARGO_PKG_VERSION"),
+    version = format_version(),
     about = "Fast, secure git hooks in Rust with secret scanning and file synchronization",
     long_about = "Guardy provides native Rust implementations of git hooks with security scanning \
                   and protected file synchronization across repositories.",

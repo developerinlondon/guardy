@@ -97,6 +97,24 @@ cargo build --release --target "$NATIVE_TARGET"
 # Create root-level dist directory using absolute path
 mkdir -p "$REPO_ROOT/dist/$PROJECT_NAME"
 
+# Copy raw binary first
+echo ""
+echo "📋 Copying raw binary..."
+BINARY_NAME="$PROJECT_NAME-$NATIVE_TARGET"
+if [[ "$OS_TYPE" == "windows" ]]; then
+    BINARY_NAME="${BINARY_NAME}.exe"
+fi
+cp "$REPO_ROOT/crates/$PROJECT_NAME/target/$NATIVE_TARGET/release/$PROJECT_NAME" "$REPO_ROOT/dist/$PROJECT_NAME/$BINARY_NAME"
+echo "Created: $REPO_ROOT/dist/$PROJECT_NAME/$BINARY_NAME"
+
+# Also create a simple version without target in name for direct downloads
+SIMPLE_BINARY_NAME="$PROJECT_NAME"
+if [[ "$OS_TYPE" == "windows" ]]; then
+    SIMPLE_BINARY_NAME="${SIMPLE_BINARY_NAME}.exe"
+fi
+cp "$REPO_ROOT/crates/$PROJECT_NAME/target/$NATIVE_TARGET/release/$PROJECT_NAME" "$REPO_ROOT/dist/$PROJECT_NAME/$SIMPLE_BINARY_NAME"
+echo "Created: $REPO_ROOT/dist/$PROJECT_NAME/$SIMPLE_BINARY_NAME (simple name for direct use)"
+
 # Create archive
 echo ""
 echo "📦 Creating archive..."

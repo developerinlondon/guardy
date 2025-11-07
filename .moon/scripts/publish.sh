@@ -53,26 +53,14 @@ echo "🏷️  Version: $VERSION"
 echo "🔍 Checking if version already exists on crates.io..."
 VERSION_EXISTS=false
 if curl -s "https://crates.io/api/v1/crates/$PROJECT_NAME" | jq -e ".versions[] | select(.num == \"$VERSION\")" > /dev/null 2>&1; then
-    echo "✅ Version $VERSION already published on crates.io - skipping cargo publish"
+    echo "✅ Version $VERSION already published on crates.io - will skip cargo publish"
     VERSION_EXISTS=true
+else
+    echo "✅ Version $VERSION is available for publishing"
 fi
-echo "✅ Version $VERSION is available for publishing"
 echo ""
 
-# Confirmation prompt (skip if --yes flag provided)
-if [ "$NO_CONFIRM" != "--yes" ]; then
-    read -p "🤔 Do you want to release $PROJECT_NAME v$VERSION? (y/N): " -n 1 -r
-    echo ""
-    
-    if [[ ! $REPLY =~ ^[Yy]$ ]]; then
-        echo "❌ Release cancelled"
-        exit 1
-    fi
-else
-    echo "🚀 Auto-confirming release (--yes flag provided)"
-fi
-
-echo "🚀 Releasing $PROJECT_NAME v$VERSION"
+echo "🚀 Starting release process for $PROJECT_NAME v$VERSION"
 
 
 cd "$(git rev-parse --show-toplevel)"
@@ -119,7 +107,9 @@ echo "✅ Created tag: $TAG_NAME"
 
 echo "📡 Publishing to crates.io..."
 cd "crates/${ACTUAL_PROJECT_NAME:-$PROJECT_NAME}"
-if [ "$TEST_MODE" = "--test" ]; then
+if [ "$VERSION_EXISTS" = "true" ]; then
+    echo "⏭️  Skipping cargo publish - version already exists on crates.io"
+elif [ "$TEST_MODE" = "--test" ]; then
     echo "🧪 Using --dry-run (test mode)"
     cargo publish --dry-run
 else

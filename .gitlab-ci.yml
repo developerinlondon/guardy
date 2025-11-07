@@ -230,8 +230,10 @@ build:macos:
     - git fetch origin main:refs/remotes/origin/main || true
     # Ensure cache directories exist
     - mkdir -p .cache/cargo .cache/dprint
-    # Run mise setup to install all tools in the correct order
-    # This handles: Rust -> Node -> remaining tools -> moon setup -> guardy hooks
+    # CRITICAL: Install Rust and Node first to avoid mise trying to install cargo/npm tools prematurely
+    - mise install rust
+    - mise install node
+    # Now run setup which will install remaining tools and configure the environment
     - mise run setup
   script:
     - echo "Building macOS binary..."

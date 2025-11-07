@@ -175,6 +175,11 @@ tasks:
     command: "../../.moon/scripts/publish-test-undo.sh $project $VERSION"
     options:
       cache: false
+  # Undo regular release (deletes GitLab release, tags from local/GitLab/GitHub)
+  publish-undo:
+    command: "../../.moon/scripts/publish-undo.sh $project $VERSION"
+    options:
+      cache: false
   # Build and upload platform-specific binaries to GitHub release
   # Auto-detects version from Cargo.toml
   release-binaries:

@@ -50,8 +50,7 @@ stages:
   - test # Run tests
   - security # Security audits
   - quality # Code quality checks
-  - publish # Publish to crates.io (tags only)
-  - build-binaries # Build platform binaries in parallel (tags only)
+  - publish # Publish to crates.io + build binaries in parallel (tags only)
   - release # GitLab release (tags only)
 
 # ============================================================================
@@ -188,9 +187,9 @@ publish:crates:
     - if: $CI_COMMIT_TAG =~ /^guardy-v\d+\.\d+\.\d+$/
     - if: $CI_COMMIT_TAG =~ /^test-/
 
-# Build Linux binary (local runner)
+# Build Linux binary (local runner) - runs in parallel with publish:crates and build:macos
 build:linux:
-  stage: build-binaries
+  stage: publish
   script:
     - echo "Building Linux binary..."
     - moon run guardy:release-binaries
@@ -214,9 +213,9 @@ build:linux:
       - dist/guardy/checksums.txt
     expire_in: 1 week
 
-# Build macOS binary (self-hosted macOS runner)
+# Build macOS binary (self-hosted macOS runner) - runs in parallel with publish:crates and build:linux
 build:macos:
-  stage: build-binaries
+  stage: publish
   tags:
     - macos # Self-hosted macOS runner on work Mac
   before_script:

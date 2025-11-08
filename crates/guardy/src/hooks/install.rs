@@ -116,8 +116,10 @@ pub async fn install_hooks_at(
         }
 
         // Create hook script that calls guardy
-        let hook_script =
-            format!("#!/bin/sh\n# Guardy hook: {hook_name}\nexec guardy hooks run {hook_name}\n");
+        // Include "$@" to pass all arguments from git to guardy (e.g., commit message file path)
+        let hook_script = format!(
+            "#!/bin/sh\n# Guardy hook: {hook_name}\nexec guardy hooks run {hook_name} \"$@\"\n"
+        );
 
         fs::write(&hook_path, hook_script)?;
 

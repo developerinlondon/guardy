@@ -100,7 +100,7 @@ mkdir -p "$REPO_ROOT/dist/$PROJECT_NAME"
 # Create platform-specific tarball (for mise, Homebrew, install scripts)
 echo ""
 echo "📦 Creating platform-specific archive..."
-ARCHIVE_NAME="$TAG_NAME-$NATIVE_TARGET.tar.gz"
+ARCHIVE_NAME="$PROJECT_NAME-$VERSION-$NATIVE_TARGET.tar.gz"
 tar czf "$REPO_ROOT/dist/$PROJECT_NAME/$ARCHIVE_NAME" -C "$REPO_ROOT/crates/$PROJECT_NAME/target/$NATIVE_TARGET/release" "$PROJECT_NAME"
 echo "Created: $REPO_ROOT/dist/$PROJECT_NAME/$ARCHIVE_NAME (extracts to '$PROJECT_NAME')"
 

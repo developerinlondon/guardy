@@ -108,4 +108,48 @@ impl GitRepo {
 
         Ok(files)
     }
+
+    /// Get repository status - returns list of files with uncommitted changes
+    /// Includes staged files, modified files, and untracked files
+    /// Uses gix for pure Rust implementation
+    pub fn get_status(&self) -> Result<Vec<String>> {
+        let repo = self.gix_repo();
+        let mut status_files = Vec::new();
+
+        // Use gix's high-level status API with empty patterns (all files)
+        let status_platform = repo
+            .status(gix::progress::Discard)
+            .context("Failed to create status platform")?;
+
+        // Create iterator for index-worktree changes
+        let iter = status_platform
+            .into_index_worktree_iter(Vec::new())
+            .context("Failed to create status iterator")?;
+
+        // Iterate through status items
+        for item in iter {
+            let item = item.context("Failed to read status item")?;
+
+            // Format status output similar to git status --porcelain
+            if let Some(summary) = item.summary() {
+                use gix::status::index_worktree::iter::Summary;
+                let path = item.rela_path().to_str_lossy();
+
+                let status_code = match summary {
+                    Summary::Modified => " M",
+                    Summary::Removed => " D",
+                    Summary::Added => "??",
+                    Summary::TypeChange => " T",
+                    Summary::Renamed => "R ",
+                    Summary::Copied => "C ",
+                    Summary::IntentToAdd => "A ",
+                    Summary::Conflict => "UU",
+                };
+
+                status_files.push(format!("{} {}", status_code, path));
+            }
+        }
+
+        Ok(status_files)
+    }
 }

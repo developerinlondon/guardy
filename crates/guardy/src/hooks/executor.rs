@@ -515,6 +515,13 @@ impl HookExecutor {
                 }
                 HookExecutor::validate_commit_msg(&args[0], hook_def).await
             }
+            "ensure_clean" => {
+                if hook_name != "pre-push" {
+                    output::warning!("ensure_clean builtin only works in pre-push hook");
+                    return Ok(());
+                }
+                HookExecutor::ensure_clean().await
+            }
             unknown => {
                 output::warning!(&format!("Unknown builtin command: {unknown}"));
                 Ok(())
@@ -610,8 +617,7 @@ impl HookExecutor {
                 let breaking_indicator = if is_breaking { " [BREAKING]" } else { "" };
                 output::success!(&format!(
                     "✅ Valid conventional commit: {} ({}){breaking_indicator}",
-                    commit_type,
-                    scope_str
+                    commit_type, scope_str
                 ));
 
                 // Optional: Suggest adding scope for feat commits if not enforced
@@ -624,7 +630,11 @@ impl HookExecutor {
                 output::error!(&format!("❌ Invalid conventional commit format: {e}"));
                 output::info!(&format!(
                     "Expected format: <type>(<scope>): <description>{}",
-                    if enforce_scope { " (scope required)" } else { "" }
+                    if enforce_scope {
+                        " (scope required)"
+                    } else {
+                        ""
+                    }
                 ));
                 output::info!("Examples:");
                 output::info!("  feat(auth): add login functionality");
@@ -638,6 +648,29 @@ impl HookExecutor {
             }
         }
     }
+
+    async fn ensure_clean() -> Result<()> {
+        output::info!("Checking for uncommitted changes...");
+
+        let repo = GitRepo::discover()?;
+        let status = repo.get_status()?;
+
+        if !status.is_empty() {
+            output::error!(
+                "✗ Repository has uncommitted changes. Please commit them before pushing:"
+            );
+            for file in &status {
+                println!("  {}", file);
+            }
+            return Err(anyhow!(
+                "Uncommitted changes detected. Commit or stash them before pushing."
+            ));
+        }
+
+        output::success!("✅ Repository is clean - ready to push");
+        Ok(())
+    }
+
     /// Execute command using precomputed files to avoid redundant operations
     async fn run_command(
         cmd_name: &str,

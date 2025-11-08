@@ -2,6 +2,7 @@ pub mod command_execution;
 pub mod config_loading;
 pub mod conventional_commits_test;
 pub mod dump;
+pub mod ensure_clean_test;
 pub mod executor_integration;
 pub mod executor_test;
 pub mod install_uninstall;

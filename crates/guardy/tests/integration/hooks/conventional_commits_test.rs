@@ -39,8 +39,20 @@ fn test_conventional_commits_config_custom_types() {
     };
 
     assert_eq!(config.allowed_types.as_ref().unwrap().len(), 2);
-    assert!(config.allowed_types.as_ref().unwrap().contains(&"feat".to_string()));
-    assert!(config.allowed_types.as_ref().unwrap().contains(&"fix".to_string()));
+    assert!(
+        config
+            .allowed_types
+            .as_ref()
+            .unwrap()
+            .contains(&"feat".to_string())
+    );
+    assert!(
+        config
+            .allowed_types
+            .as_ref()
+            .unwrap()
+            .contains(&"fix".to_string())
+    );
 }
 
 #[test]
@@ -169,7 +181,13 @@ enforce-scope: true
     let config: ConventionalCommitsConfig = serde_yaml::from_str(yaml).unwrap();
     assert_eq!(config.allowed_types.as_ref().unwrap().len(), 3);
     assert!(config.enforce_scope);
-    assert!(config.allowed_types.as_ref().unwrap().contains(&"custom".to_string()));
+    assert!(
+        config
+            .allowed_types
+            .as_ref()
+            .unwrap()
+            .contains(&"custom".to_string())
+    );
 }
 
 #[test]

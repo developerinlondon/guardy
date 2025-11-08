@@ -8,6 +8,16 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Added
 
+- `ensure_clean` builtin hook for pre-push validation
+  - Prevents pushing with uncommitted changes (modified, deleted, or untracked files)
+  - Uses pure Rust `gix` library for microsecond-level performance
+  - Shows helpful error messages listing uncommitted files
+  - Only runs in pre-push hook (shows warning if used elsewhere)
+  - Replaces previous shell script implementation in `.guardy.yml`
+- `GitRepo::get_status()` method using gix's high-level status API
+  - Detects modified, deleted, and untracked files
+  - Fast iterator-based implementation
+  - Comprehensive test coverage with 6 passing tests
 - Configurable conventional commits validation via `.guardy.yml`
   - `allowed-types`: Customize allowed commit types (e.g., ["feat", "fix", "custom"])
   - `enforce-scope`: Require scope in all commit messages

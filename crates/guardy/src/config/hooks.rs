@@ -116,6 +116,24 @@ pub struct HookDefinition {
     /// Script files to execute (lefthook compatibility)
     #[serde(default)]
     pub scripts: HashMap<String, HookScript>,
+
+    /// Configuration for conventional_commits builtin
+    #[serde(default, rename = "conventional-commits")]
+    pub conventional_commits: Option<ConventionalCommitsConfig>,
+}
+
+/// Configuration for the conventional_commits builtin hook
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(rename_all = "kebab-case")]
+pub struct ConventionalCommitsConfig {
+    /// Allowed commit types (e.g., ["feat", "fix", "docs"])
+    /// If not specified, uses standard conventional commit types
+    #[serde(default)]
+    pub allowed_types: Option<Vec<String>>,
+
+    /// Require scope in commit messages (e.g., "feat(auth): message")
+    #[serde(default)]
+    pub enforce_scope: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]

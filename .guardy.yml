@@ -59,23 +59,12 @@ hooks:
         skip: ["merge", "rebase"]
       # Security scan for secrets
       secret-scan:
-        run: guardy scan --show true {staged_files}
+        run: mise exec -- guardy scan --show true {staged_files}
   commit-msg:
     builtin: ["conventional_commits"]
   pre-push:
+    builtin: ["ensure_clean"]
     commands:
-      # All commands run in parallel
-      # Ensure repo is clean and Cargo.lock is in sync
-      check-clean-and-sync:
-        run: |
-          # Run affected checks to ensure Cargo.lock is up to date
-          mise exec -- moon run --affected :check
-          # Then check for any uncommitted changes (including updated lock files)
-          if output="$(git status --porcelain)" && [ -n "$output" ]; then
-            echo "✗ Repository has uncommitted changes. Please commit them before pushing:"
-            echo "$output"
-            exit 1
-          fi
       # Ensure clean formatting using Moon
       rust-format-check:
         run: mise exec -- moon run --affected :format-check

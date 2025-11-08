@@ -73,6 +73,7 @@ hooks:
 
   pre-push:
     enabled: true
+    builtin: ["ensure_clean"] # Ensure no uncommitted changes before push
     parallel: true # Run all commands in parallel for speed
     custom:
       - command: "cargo check"
@@ -303,8 +304,10 @@ Guardy provides flexible git hook management with both built-in actions and cust
 
 ### Built-in Actions
 
-- `scan_secrets` - Scan staged files for secrets and credentials
-- `conventional_commits` - Validate commit messages using conventional commits format
+- `scan_secrets` - Scan staged files for secrets and credentials (pre-commit hook)
+- `conventional_commits` - Validate commit messages using conventional commits format (commit-msg
+  hook)
+- `ensure_clean` - Ensure repository has no uncommitted changes before push (pre-push hook)
 
 ### Hook Features
 
@@ -434,6 +437,36 @@ hooks:
 - Helpful error messages with examples
 - Optional scope validation warnings
 - Automatic comment filtering from commit messages
+
+#### Clean Repository Validation
+
+Ensures the repository has no uncommitted changes before pushing, preventing accidental pushes of
+work-in-progress:
+
+```yaml
+hooks:
+  pre-push:
+    enabled: true
+    builtin: ["ensure_clean"]
+```
+
+**What it checks:**
+
+- Modified files in the worktree
+- Deleted files not staged
+- Untracked files
+- Any uncommitted changes
+
+**Features:**
+
+- Uses pure Rust `gix` library for maximum performance
+- Shows helpful error messages listing uncommitted files
+- Only runs in pre-push hook (shows warning if used elsewhere)
+- Fast microsecond-level status checks
+
+**Note:** This builtin is designed specifically for the pre-push hook. If you need to allow
+uncommitted changes in certain workflows, simply remove it from your configuration or use
+`git push --no-verify` to skip hooks.
 
 ### Installing Specific Hooks
 

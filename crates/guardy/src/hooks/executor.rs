@@ -176,6 +176,7 @@ impl HookExecutor {
         file_cache: &Arc<HookFileCache>,
     ) -> Result<Vec<Executable>> {
         let mut executables = Vec::new();
+        let hook_def = Arc::new(hook.clone());
         // Create a single ConditionEvaluator with the cached repo for efficiency
         let evaluator = conditions::ConditionEvaluator::with_repo(file_cache.repo.clone());
         // Collect builtin commands from the builtin field
@@ -189,6 +190,7 @@ impl HookExecutor {
                 hook_name: hook_name.to_string(),
                 args: args.to_vec(),
                 file_cache: file_cache.clone(),
+                hook_definition: hook_def.clone(),
             });
         }
         // Collect commands
@@ -210,6 +212,7 @@ impl HookExecutor {
                     hook_name: hook_name.to_string(),
                     args: args.to_vec(),
                     file_cache: file_cache.clone(),
+                    hook_definition: hook_def.clone(),
                 });
             } else {
                 executables.push(Executable {
@@ -221,6 +224,7 @@ impl HookExecutor {
                     hook_name: hook_name.to_string(),
                     args: args.to_vec(),
                     file_cache: file_cache.clone(),
+                    hook_definition: hook_def.clone(),
                 });
             }
         }
@@ -235,6 +239,7 @@ impl HookExecutor {
                 hook_name: hook_name.to_string(),
                 args: args.to_vec(),
                 file_cache: file_cache.clone(),
+                hook_definition: hook_def.clone(),
             });
         }
         Ok(executables)
@@ -253,8 +258,13 @@ impl HookExecutor {
         );
         let result = match &exec.exec_type {
             ExecutableType::Builtin(builtin) => {
-                let builtin_result =
-                    HookExecutor::run_builtin(builtin, &exec.hook_name, &exec.args).await;
+                let builtin_result = HookExecutor::run_builtin(
+                    builtin,
+                    &exec.hook_name,
+                    &exec.args,
+                    &exec.hook_definition,
+                )
+                .await;
                 CommandResult {
                     name: exec.name.clone(),
                     success: builtin_result.is_ok(),
@@ -486,7 +496,12 @@ impl HookExecutor {
         output::success!(&format!("✓ Script '{name}' completed"));
         Ok(())
     }
-    async fn run_builtin(builtin: &str, hook_name: &str, args: &[String]) -> Result<()> {
+    async fn run_builtin(
+        builtin: &str,
+        hook_name: &str,
+        args: &[String],
+        hook_def: &HookDefinition,
+    ) -> Result<()> {
         match builtin {
             "scan_secrets" => {
                 if hook_name != "pre-commit" {
@@ -498,7 +513,14 @@ impl HookExecutor {
                 if hook_name != "commit-msg" || args.is_empty() {
                     return Ok(());
                 }
-                HookExecutor::validate_commit_msg(&args[0]).await
+                HookExecutor::validate_commit_msg(&args[0], hook_def).await
+            }
+            "ensure_clean" => {
+                if hook_name != "pre-push" {
+                    output::warning!("ensure_clean builtin only works in pre-push hook");
+                    return Ok(());
+                }
+                HookExecutor::ensure_clean().await
             }
             unknown => {
                 output::warning!(&format!("Unknown builtin command: {unknown}"));
@@ -532,10 +554,24 @@ impl HookExecutor {
         ));
         Ok(())
     }
-    async fn validate_commit_msg(commit_file: &str) -> Result<()> {
+    async fn validate_commit_msg(commit_file: &str, hook_def: &HookDefinition) -> Result<()> {
         output::info!("Validating commit message format...");
+
+        // Get configuration (use defaults if not specified)
+        let config = hook_def.conventional_commits.as_ref();
+        let default_types = vec![
+            "feat", "fix", "docs", "style", "refactor", "test", "chore", "build", "ci", "perf",
+            "revert",
+        ];
+        let allowed_types = config
+            .and_then(|c| c.allowed_types.as_ref())
+            .map(|types| types.iter().map(|s| s.as_str()).collect::<Vec<_>>())
+            .unwrap_or(default_types);
+        let enforce_scope = config.map(|c| c.enforce_scope).unwrap_or(false);
+
         let commit_msg =
             std::fs::read_to_string(commit_file).context("Failed to read commit message file")?;
+
         // Remove comments and trailing whitespace
         let commit_msg = commit_msg
             .lines()
@@ -544,37 +580,97 @@ impl HookExecutor {
             .join("\n")
             .trim()
             .to_string();
+
         if commit_msg.is_empty() {
             return Err(anyhow!("Empty commit message"));
         }
+
         // Use git-conventional to parse and validate
+        // Note: git-conventional supports the ! breaking change indicator natively
         match git_conventional::Commit::parse(&commit_msg) {
             Ok(commit) => {
+                let commit_type = commit.type_().as_str();
+
+                // Check if the type is in allowed_types
+                if !allowed_types.contains(&commit_type) {
+                    output::error!(&format!(
+                        "❌ Invalid commit type: '{}'\nAllowed types: {}",
+                        commit_type,
+                        allowed_types.join(", ")
+                    ));
+                    return Err(anyhow!("Commit type '{}' is not allowed", commit_type));
+                }
+
+                // Check scope requirement
+                if enforce_scope && commit.scope().is_none() {
+                    output::error!("❌ Scope is required but not provided");
+                    output::info!("Expected format: <type>(<scope>): <description>");
+                    output::info!("Examples:");
+                    output::info!("  feat(auth): add login functionality");
+                    output::info!("  fix(ui): correct button alignment");
+                    return Err(anyhow!("Scope is required for all commits"));
+                }
+
                 let scope_str = commit.scope().map(|s| s.as_str()).unwrap_or("no scope");
+                // Check if it's a breaking change (has ! or BREAKING CHANGE footer)
+                let is_breaking = commit.breaking();
+                let breaking_indicator = if is_breaking { " [BREAKING]" } else { "" };
                 output::success!(&format!(
-                    "✅ Valid conventional commit: {} ({})",
-                    commit.type_(),
-                    scope_str
+                    "✅ Valid conventional commit: {} ({}){breaking_indicator}",
+                    commit_type, scope_str
                 ));
-                // Optional: Add custom validation rules
-                if commit.type_() == git_conventional::Type::FEAT && commit.scope().is_none() {
+
+                // Optional: Suggest adding scope for feat commits if not enforced
+                if !enforce_scope && commit_type == "feat" && commit.scope().is_none() {
                     output::warning!("Consider adding a scope to feat commits");
                 }
                 Ok(())
             }
             Err(e) => {
                 output::error!(&format!("❌ Invalid conventional commit format: {e}"));
-                output::info!("Expected format: <type>(<scope>): <description>");
+                output::info!(&format!(
+                    "Expected format: <type>(<scope>): <description>{}",
+                    if enforce_scope {
+                        " (scope required)"
+                    } else {
+                        ""
+                    }
+                ));
                 output::info!("Examples:");
                 output::info!("  feat(auth): add login functionality");
                 output::info!("  fix(ui): correct button alignment");
-                output::info!("  docs: update README");
+                if !enforce_scope {
+                    output::info!("  docs: update README");
+                }
                 Err(anyhow!(
                     "Commit message does not follow conventional commits format"
                 ))
             }
         }
     }
+
+    async fn ensure_clean() -> Result<()> {
+        output::info!("Checking for uncommitted changes...");
+
+        let repo = GitRepo::discover()?;
+        let status = repo.get_status()?;
+
+        if !status.is_empty() {
+            output::error!(
+                "✗ Repository has uncommitted changes. Please commit them before pushing:"
+            );
+            for file in &status {
+                println!("  {}", file);
+            }
+            return Err(anyhow!(
+                "Uncommitted changes detected. Commit or stash them before pushing."
+            ));
+        }
+
+        output::success!("✅ Repository is clean - ready to push");
+        Ok(())
+    }
+
     /// Execute command using precomputed files to avoid redundant operations
     async fn run_command(
         cmd_name: &str,
@@ -978,6 +1074,7 @@ struct Executable {
     hook_name: String,
     args: Vec<String>,
     file_cache: Arc<HookFileCache>,
+    hook_definition: Arc<HookDefinition>,
 }
 #[derive(Clone, Debug)]
 enum ExecutableType {

@@ -4,6 +4,34 @@ All notable changes to this project will be documented in this file. The format 
 [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.3] - 2025-11-08
+
+### Added
+
+- `ensure_clean` builtin hook for pre-push validation
+  - Prevents pushing with uncommitted changes (modified, deleted, or untracked files)
+  - Uses pure Rust `gix` library for microsecond-level performance
+  - Shows helpful error messages listing uncommitted files
+  - Only runs in pre-push hook (shows warning if used elsewhere)
+  - Replaces previous shell script implementation in `.guardy.yml`
+- `GitRepo::get_status()` method using gix's high-level status API
+  - Detects modified, deleted, and untracked files
+  - Fast iterator-based implementation
+  - Comprehensive test coverage with 6 passing tests
+- Configurable conventional commits validation via `.guardy.yml`
+  - `allowed-types`: Customize allowed commit types (e.g., ["feat", "fix", "custom"])
+  - `enforce-scope`: Require scope in all commit messages
+  - Defaults to standard conventional commit types when not configured
+- Breaking change support with `!` notation (e.g., `feat(api)!: breaking change`)
+  - Displays `[BREAKING]` indicator in validation output
+  - Uses git-conventional library's native breaking change detection
+
+### Fixed
+
+- Git hook scripts now properly pass arguments to guardy using `"$@"`
+  - Fixes commit-msg hook not receiving commit message file path
+  - Enables proper validation of commit messages
+
 ## [0.2.2] - 2025-11-06
 
 ### Changed

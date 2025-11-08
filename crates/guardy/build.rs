@@ -59,7 +59,9 @@ fn main() {
     println!("cargo:rustc-env=RUSTC_VERSION={rustc_version}");
 
     // Get build timestamp
-    let timestamp = chrono::Utc::now().format("%Y-%m-%d %H:%M:%S UTC").to_string();
+    let timestamp = chrono::Utc::now()
+        .format("%Y-%m-%d %H:%M:%S UTC")
+        .to_string();
     println!("cargo:rustc-env=BUILD_TIMESTAMP={timestamp}");
 
     // Rerun build if git HEAD changes

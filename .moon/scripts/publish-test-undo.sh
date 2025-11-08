@@ -25,7 +25,7 @@ else
 fi
 
 # For test mode, the tag name uses test- prefix
-TAG_NAME="test-$PROJECT_NAME-v$VERSION"
+TAG_NAME="test-v$VERSION"
 
 echo "🧹 Cleaning up test release: $TAG_NAME"
 echo "📦 Package: $PROJECT_NAME"

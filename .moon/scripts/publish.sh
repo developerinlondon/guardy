@@ -25,25 +25,21 @@ for arg in "$@"; do
     fi
 done
 
-# In test mode, prefix project name with "test-"
-if [ "$TEST_MODE" = "--test" ]; then
-    ACTUAL_PROJECT_NAME="$PROJECT_NAME"
-    PROJECT_NAME="test-$PROJECT_NAME"
-    echo "🧪 TEST MODE: Using project name '$PROJECT_NAME'"
-fi
-
 # Get version from Cargo.toml or use override
 if [ -n "$OVERRIDE_VERSION" ]; then
     VERSION="$OVERRIDE_VERSION"
     echo "📝 Using override version: $VERSION"
 else
-    # Use actual project name for Cargo metadata lookup
-    LOOKUP_NAME="${ACTUAL_PROJECT_NAME:-$PROJECT_NAME}"
-    VERSION=$(cargo metadata --format-version 1 --no-deps | jq -r ".packages[] | select(.name == \"$LOOKUP_NAME\") | .version")
+    VERSION=$(cargo metadata --format-version 1 --no-deps | jq -r ".packages[] | select(.name == \"$PROJECT_NAME\") | .version")
     if [ -z "$VERSION" ]; then
-        echo "❌ Could not find version for $LOOKUP_NAME"
+        echo "❌ Could not find version for $PROJECT_NAME"
         exit 1
     fi
+fi
+
+# Detect test mode
+if [ "$TEST_MODE" = "--test" ]; then
+    echo "🧪 TEST MODE: Will use dry-run and test- tag prefix"
 fi
 
 echo "📦 Package: $PROJECT_NAME"
@@ -73,14 +69,14 @@ echo "✅ Git working directory is clean"
 
 echo "📦 Running pre-release checks..."
 
-# Run all checks (use actual project name, not test- prefixed name)
-moon run "${ACTUAL_PROJECT_NAME:-$PROJECT_NAME}:build-release"
-moon run "${ACTUAL_PROJECT_NAME:-$PROJECT_NAME}:test"
-moon run "${ACTUAL_PROJECT_NAME:-$PROJECT_NAME}:lint"
-moon run "${ACTUAL_PROJECT_NAME:-$PROJECT_NAME}:format-check"
+# Run all checks
+moon run "${PROJECT_NAME}:build-release"
+moon run "${PROJECT_NAME}:test"
+moon run "${PROJECT_NAME}:lint"
+moon run "${PROJECT_NAME}:format-check"
 
 echo "🧪 Running dry run..."
-cd "crates/${ACTUAL_PROJECT_NAME:-$PROJECT_NAME}"
+cd "crates/${PROJECT_NAME}"
 cargo publish --dry-run
 
 # Second confirmation after dry run (skip if --yes flag provided)
@@ -101,12 +97,19 @@ fi
 
 echo "📝 Creating git tag..."
 cd ../..
-TAG_NAME="$PROJECT_NAME-v$VERSION"
+
+# Create tag with test- prefix in test mode
+if [ "$TEST_MODE" = "--test" ]; then
+    TAG_NAME="test-v$VERSION"
+else
+    TAG_NAME="v$VERSION"
+fi
+
 git tag "$TAG_NAME"
 echo "✅ Created tag: $TAG_NAME"
 
 echo "📡 Publishing to crates.io..."
-cd "crates/${ACTUAL_PROJECT_NAME:-$PROJECT_NAME}"
+cd "crates/${PROJECT_NAME}"
 if [ "$VERSION_EXISTS" = "true" ]; then
     echo "⏭️  Skipping cargo publish - version already exists on crates.io"
 elif [ "$TEST_MODE" = "--test" ]; then
@@ -122,7 +125,7 @@ git push origin "$TAG_NAME"
 
 echo ""
 if [ "$TEST_MODE" = "--test" ]; then
-    echo "✅ Test release completed for ${ACTUAL_PROJECT_NAME} v$VERSION"
+    echo "✅ Test release completed for ${PROJECT_NAME} v$VERSION"
     echo "🧪 Cargo publish: DRY-RUN (not actually published)"
 else
     echo "✅ Successfully released $PROJECT_NAME v$VERSION"

@@ -345,12 +345,12 @@ release:gitlab:
 
         ### Manual installation
         Download the appropriate tarball for your platform:
-        - Linux: \`${CI_COMMIT_TAG}-x86_64-unknown-linux-gnu.tar.gz\`
-        - macOS (Apple Silicon): \`${CI_COMMIT_TAG}-aarch64-apple-darwin.tar.gz\`
+        - Linux: \`${PROJECT_NAME}-${VERSION}-x86_64-unknown-linux-gnu.tar.gz\`
+        - macOS (Apple Silicon): \`${PROJECT_NAME}-${VERSION}-aarch64-apple-darwin.tar.gz\`
 
         Extract and install:
         \`\`\`bash
-        tar xzf ${CI_COMMIT_TAG}-*.tar.gz
+        tar xzf ${PROJECT_NAME}-${VERSION}-*.tar.gz
         sudo mv ${PROJECT_NAME} /usr/local/bin/
         \`\`\`
 

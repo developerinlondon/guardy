@@ -14,13 +14,7 @@
   "toml": {},
   "dockerfile": {},
   "includes": ["**/*.{ts,tsx,js,jsx,json,md,mdx}"],
-  "excludes": [
-    "node_modules",
-    ".next",
-    "out",
-    "dist",
-    "build"
-  ],
+  "excludes": ["node_modules", ".next", "out", "dist", "build"],
   "plugins": [
     "https://plugins.dprint.dev/typescript-0.93.2.wasm",
     "https://plugins.dprint.dev/json-0.19.4.wasm",

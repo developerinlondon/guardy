@@ -1,9 +1,9 @@
-'use client';
+"use client";
 
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Card } from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Shield,
   Zap,
@@ -15,10 +15,10 @@ import {
   Copy,
   ExternalLink,
   ChevronRight,
-  Sparkles
-} from 'lucide-react';
-import { useState } from 'react';
-import Link from 'next/link';
+  Sparkles,
+} from "lucide-react";
+import { useState } from "react";
+import Link from "next/link";
 
 export default function Home() {
   const [copied, setCopied] = useState(false);
@@ -55,22 +55,34 @@ export default function Home() {
           </div>
 
           <nav className="hidden md:flex items-center gap-8">
-            <Link href="/docs" className="text-white/60 hover:text-white transition-all duration-200 relative group">
+            <Link
+              href="/docs"
+              className="text-white/60 hover:text-white transition-all duration-200 relative group"
+            >
               Documentation
               <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-gradient-to-r from-blue-500 to-cyan-500 group-hover:w-full transition-all duration-300" />
             </Link>
-            <Link href="/features" className="text-white/60 hover:text-white transition-all duration-200 relative group">
+            <Link
+              href="/features"
+              className="text-white/60 hover:text-white transition-all duration-200 relative group"
+            >
               Features
               <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-gradient-to-r from-blue-500 to-cyan-500 group-hover:w-full transition-all duration-300" />
             </Link>
-            <Link href="/pricing" className="text-white/60 hover:text-white transition-all duration-200 relative group">
+            <Link
+              href="/pricing"
+              className="text-white/60 hover:text-white transition-all duration-200 relative group"
+            >
               Pricing
               <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-gradient-to-r from-blue-500 to-cyan-500 group-hover:w-full transition-all duration-300" />
             </Link>
           </nav>
 
           <div className="flex items-center gap-4">
-            <Link href="https://gitlab.com/deepbrain.space/guardy" target="_blank">
+            <Link
+              href="https://gitlab.com/deepbrain.space/guardy"
+              target="_blank"
+            >
               <Button
                 variant="ghost"
                 size="icon"
@@ -82,7 +94,9 @@ export default function Home() {
             <Link href="/docs/getting-started">
               <Button className="relative group overflow-hidden">
                 <span className="absolute inset-0 bg-gradient-to-r from-blue-600 to-cyan-600 transition-all duration-300 group-hover:scale-105" />
-                <span className="relative z-10 text-white font-medium">Get Started</span>
+                <span className="relative z-10 text-white font-medium">
+                  Get Started
+                </span>
               </Button>
             </Link>
           </div>
@@ -100,7 +114,9 @@ export default function Home() {
                 <Sparkles className="h-4 w-4 mr-2 text-cyan-400" />
                 <span className="font-medium">v0.3.0</span>
                 <span className="mx-2 text-white/40">•</span>
-                <span className="text-white/80">Now with parallel execution</span>
+                <span className="text-white/80">
+                  Now with parallel execution
+                </span>
               </Badge>
             </div>
           </div>
@@ -150,7 +166,11 @@ export default function Home() {
                     <Button
                       variant="ghost"
                       size="icon"
-                      onClick={() => copyToClipboard('mise use -g gitlab:deepbrain.space/guardy')}
+                      onClick={() =>
+                        copyToClipboard(
+                          "mise use -g gitlab:deepbrain.space/guardy",
+                        )
+                      }
                       className="relative group/btn"
                     >
                       <div className="absolute inset-0 bg-gradient-to-r from-blue-600 to-cyan-600 rounded-lg opacity-0 group-hover/btn:opacity-20 transition-opacity" />
@@ -176,7 +196,10 @@ export default function Home() {
           {/* CTA Buttons with enhanced styling */}
           <div className="flex flex-col sm:flex-row gap-6 justify-center mb-24">
             <Link href="/docs/quick-start">
-              <Button size="lg" className="relative group px-8 py-6 overflow-hidden">
+              <Button
+                size="lg"
+                className="relative group px-8 py-6 overflow-hidden"
+              >
                 <div className="absolute inset-0 bg-gradient-to-r from-blue-600 via-cyan-600 to-blue-600 bg-size-200 animate-gradient-x" />
                 <span className="relative z-10 text-white font-semibold flex items-center gap-2">
                   Quick Start
@@ -184,7 +207,10 @@ export default function Home() {
                 </span>
               </Button>
             </Link>
-            <Link href="https://gitlab.com/deepbrain.space/guardy" target="_blank">
+            <Link
+              href="https://gitlab.com/deepbrain.space/guardy"
+              target="_blank"
+            >
               <Button
                 size="lg"
                 variant="outline"
@@ -210,9 +236,12 @@ export default function Home() {
                     <Zap className="h-7 w-7 text-cyan-400" />
                   </div>
                 </div>
-                <h3 className="text-xl font-bold text-white mb-3">10-100x Faster</h3>
+                <h3 className="text-xl font-bold text-white mb-3">
+                  10-100x Faster
+                </h3>
                 <p className="text-white/60 leading-relaxed">
-                  Written in Rust. No runtime overhead. Parallel execution. Your hooks run in milliseconds.
+                  Written in Rust. No runtime overhead. Parallel execution. Your
+                  hooks run in milliseconds.
                 </p>
               </Card>
             </div>
@@ -226,9 +255,12 @@ export default function Home() {
                     <Lock className="h-7 w-7 text-purple-400" />
                   </div>
                 </div>
-                <h3 className="text-xl font-bold text-white mb-3">Built-in Security</h3>
+                <h3 className="text-xl font-bold text-white mb-3">
+                  Built-in Security
+                </h3>
                 <p className="text-white/60 leading-relaxed">
-                  Automatic secret scanning with 100+ patterns. Stop API keys before they're committed.
+                  Automatic secret scanning with 100+ patterns. Stop API keys
+                  before they're committed.
                 </p>
               </Card>
             </div>
@@ -242,9 +274,12 @@ export default function Home() {
                     <Users className="h-7 w-7 text-pink-400" />
                   </div>
                 </div>
-                <h3 className="text-xl font-bold text-white mb-3">Team Ready</h3>
+                <h3 className="text-xl font-bold text-white mb-3">
+                  Team Ready
+                </h3>
                 <p className="text-white/60 leading-relaxed">
-                  Share configs across your team. Works with any language. Enterprise support available.
+                  Share configs across your team. Works with any language.
+                  Enterprise support available.
                 </p>
               </Card>
             </div>
@@ -283,23 +318,52 @@ export default function Home() {
                   <div className="relative bg-black/60 backdrop-blur-2xl border border-white/10 rounded-2xl p-8">
                     <pre className="text-base text-white/90 font-mono overflow-x-auto">
                       <code>
-                        <span className="text-cyan-400"># .guardy.yaml</span>{'\n'}
-                        <span className="text-purple-400">hooks:</span>{'\n'}
-                        {'  '}<span className="text-blue-400">pre-commit:</span>{'\n'}
-                        {'    - '}<span className="text-green-400">name:</span> secret-scan{'\n'}
-                        {'      '}<span className="text-green-400">run:</span> guardy scan{'\n'}
-                        {'\n'}
-                        {'    - '}<span className="text-green-400">name:</span> format{'\n'}
-                        {'      '}<span className="text-green-400">run:</span> dprint fmt{'\n'}
-                        {'      '}<span className="text-green-400">files:</span> {'"*.{ts,js,json,md}"'}{'\n'}
-                        {'\n'}
-                        {'  '}<span className="text-blue-400">commit-msg:</span>{'\n'}
-                        {'    - '}<span className="text-green-400">name:</span> conventional{'\n'}
-                        {'      '}<span className="text-green-400">run:</span> guardy commit-msg{'\n'}
-                        {'\n'}
-                        <span className="text-purple-400">settings:</span>{'\n'}
-                        {'  '}<span className="text-green-400">parallel:</span> <span className="text-orange-400">true</span>{'\n'}
-                        {'  '}<span className="text-green-400">max_workers:</span> <span className="text-orange-400">4</span>
+                        <span className="text-cyan-400"># .guardy.yaml</span>
+                        {"\n"}
+                        <span className="text-purple-400">hooks:</span>
+                        {"\n"}
+                        {"  "}
+                        <span className="text-blue-400">pre-commit:</span>
+                        {"\n"}
+                        {"    - "}
+                        <span className="text-green-400">name:</span>{" "}
+                        secret-scan{"\n"}
+                        {"      "}
+                        <span className="text-green-400">run:</span> guardy scan
+                        {"\n"}
+                        {"\n"}
+                        {"    - "}
+                        <span className="text-green-400">name:</span> format
+                        {"\n"}
+                        {"      "}
+                        <span className="text-green-400">run:</span> dprint fmt
+                        {"\n"}
+                        {"      "}
+                        <span className="text-green-400">files:</span>{" "}
+                        {'"*.{ts,js,json,md}"'}
+                        {"\n"}
+                        {"\n"}
+                        {"  "}
+                        <span className="text-blue-400">commit-msg:</span>
+                        {"\n"}
+                        {"    - "}
+                        <span className="text-green-400">name:</span>{" "}
+                        conventional{"\n"}
+                        {"      "}
+                        <span className="text-green-400">run:</span> guardy
+                        commit-msg{"\n"}
+                        {"\n"}
+                        <span className="text-purple-400">settings:</span>
+                        {"\n"}
+                        {"  "}
+                        <span className="text-green-400">parallel:</span>{" "}
+                        <span className="text-orange-400">true</span>
+                        {"\n"}
+                        {"  "}
+                        <span className="text-green-400">
+                          max_workers:
+                        </span>{" "}
+                        <span className="text-orange-400">4</span>
                       </code>
                     </pre>
                   </div>
@@ -312,21 +376,45 @@ export default function Home() {
                   <div className="relative bg-black/60 backdrop-blur-2xl border border-white/10 rounded-2xl p-8">
                     <pre className="text-base text-white/90 font-mono overflow-x-auto">
                       <code>
-                        <span className="text-cyan-400"># Initialize in your project</span>{'\n'}
-                        <span className="text-green-400">$</span> guardy init{'\n'}
-                        <span className="text-green-400">✓</span> Created .guardy.yaml{'\n'}
-                        {'\n'}
-                        <span className="text-cyan-400"># Install git hooks</span>{'\n'}
-                        <span className="text-green-400">$</span> guardy hooks install{'\n'}
-                        <span className="text-green-400">✓</span> Installed pre-commit hook{'\n'}
-                        <span className="text-green-400">✓</span> Installed commit-msg hook{'\n'}
-                        <span className="text-green-400">✓</span> Installed pre-push hook{'\n'}
-                        {'\n'}
-                        <span className="text-cyan-400"># That&apos;s it! Guardy now protects your commits</span>{'\n'}
-                        <span className="text-green-400">$</span> git commit -m &quot;feat: add new feature&quot;{'\n'}
-                        <span className="text-green-400">✓</span> secret-scan: No secrets found <span className="text-white/40">(12ms)</span>{'\n'}
-                        <span className="text-green-400">✓</span> format: 3 files formatted <span className="text-white/40">(45ms)</span>{'\n'}
-                        <span className="text-green-400">✓</span> conventional: Valid commit message <span className="text-white/40">(3ms)</span>
+                        <span className="text-cyan-400">
+                          # Initialize in your project
+                        </span>
+                        {"\n"}
+                        <span className="text-green-400">$</span> guardy init
+                        {"\n"}
+                        <span className="text-green-400">✓</span> Created
+                        .guardy.yaml{"\n"}
+                        {"\n"}
+                        <span className="text-cyan-400">
+                          # Install git hooks
+                        </span>
+                        {"\n"}
+                        <span className="text-green-400">$</span> guardy hooks
+                        install{"\n"}
+                        <span className="text-green-400">✓</span> Installed
+                        pre-commit hook{"\n"}
+                        <span className="text-green-400">✓</span> Installed
+                        commit-msg hook{"\n"}
+                        <span className="text-green-400">✓</span> Installed
+                        pre-push hook{"\n"}
+                        {"\n"}
+                        <span className="text-cyan-400">
+                          # That&apos;s it! Guardy now protects your commits
+                        </span>
+                        {"\n"}
+                        <span className="text-green-400">$</span> git commit -m
+                        &quot;feat: add new feature&quot;{"\n"}
+                        <span className="text-green-400">✓</span> secret-scan:
+                        No secrets found{" "}
+                        <span className="text-white/40">(12ms)</span>
+                        {"\n"}
+                        <span className="text-green-400">✓</span> format: 3
+                        files formatted{" "}
+                        <span className="text-white/40">(45ms)</span>
+                        {"\n"}
+                        <span className="text-green-400">✓</span> conventional:
+                        Valid commit message{" "}
+                        <span className="text-white/40">(3ms)</span>
                       </code>
                     </pre>
                   </div>

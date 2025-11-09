@@ -5,11 +5,5 @@
     "no-console": "off",
     "no-debugger": "error"
   },
-  "ignorePatterns": [
-    ".next",
-    "node_modules",
-    "out",
-    "dist",
-    "build"
-  ]
+  "ignorePatterns": [".next", "node_modules", "out", "dist", "build"]
 }

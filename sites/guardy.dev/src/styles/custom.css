@@ -1,0 +1,114 @@
+:root {
+  /* Rust-inspired color palette */
+  --sl-color-accent-low: #ce422b15;
+  --sl-color-accent: #ce422b;
+  --sl-color-accent-high: #f5644d;
+
+  /* Dark theme overrides */
+  --sl-color-black: #0d0d0d;
+  --sl-color-gray-1: #1a1a1a;
+  --sl-color-gray-2: #262626;
+  --sl-color-gray-3: #404040;
+  --sl-color-gray-4: #595959;
+  --sl-color-gray-5: #8c8c8c;
+  --sl-color-gray-6: #bfbfbf;
+  --sl-color-white: #ffffff;
+}
+
+/* Hero section styling */
+.hero {
+  background: linear-gradient(135deg, #ce422b10 0%, transparent 100%);
+}
+
+/* Code blocks with Rust syntax highlighting */
+pre {
+  border: 1px solid var(--sl-color-gray-3);
+  background-color: var(--sl-color-gray-1) !important;
+}
+
+/* Enhance code copy button */
+.copy-code-button {
+  background-color: var(--sl-color-accent);
+  color: white;
+}
+
+.copy-code-button:hover {
+  background-color: var(--sl-color-accent-high);
+}
+
+/* Card hover effects */
+.card:hover {
+  border-color: var(--sl-color-accent);
+  box-shadow: 0 0 20px var(--sl-color-accent-low);
+  transform: translateY(-2px);
+  transition: all 0.2s ease;
+}
+
+/* Command line styling */
+code {
+  font-family: 'JetBrains Mono', 'Fira Code', monospace;
+}
+
+/* Shield emoji spacing fix */
+h1:has(.emoji), h2:has(.emoji), h3:has(.emoji) {
+  letter-spacing: 0.05em;
+}
+
+/* Tabs enhancement */
+.tabs {
+  border: 1px solid var(--sl-color-gray-3);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.tab-panel {
+  padding: 1rem;
+  background-color: var(--sl-color-gray-1);
+}
+
+/* Call to action buttons */
+.action-primary {
+  background-color: var(--sl-color-accent);
+  color: white !important;
+  font-weight: 600;
+}
+
+.action-primary:hover {
+  background-color: var(--sl-color-accent-high);
+}
+
+/* GitLab icon in social links */
+.social-icons a[href*="gitlab"] {
+  color: #fc6d26;
+}
+
+/* Enterprise badge */
+.enterprise-badge {
+  background: linear-gradient(135deg, #ce422b, #f5644d);
+  color: white;
+  padding: 0.25rem 0.75rem;
+  border-radius: 9999px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  display: inline-block;
+}
+
+/* Performance metrics */
+.metric {
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--sl-color-accent);
+  display: block;
+  margin-bottom: 0.5rem;
+}
+
+/* Mobile responsive adjustments */
+@media (max-width: 768px) {
+  .hero {
+    padding: 2rem 1rem;
+  }
+
+  .metric {
+    font-size: 1.5rem;
+  }
+}

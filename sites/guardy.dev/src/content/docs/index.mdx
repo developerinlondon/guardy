@@ -1,0 +1,78 @@
+---
+title: Welcome to Guardy
+description: Fast, secure git hooks with secret scanning
+template: splash
+hero:
+  tagline: 10-100x faster than Husky. Built-in secret scanning. Auto-fixes common issues.
+  actions:
+    - text: Get Started
+      link: /getting-started/introduction/
+      icon: right-arrow
+      variant: primary
+    - text: View on GitLab
+      link: https://gitlab.com/deepbrain.space/guardy
+      icon: external
+---
+
+import { Card, CardGrid } from '@astrojs/starlight/components';
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+## Quick Installation
+
+<Tabs>
+  <TabItem label="mise" icon="rocket">
+    ```bash
+    # Install via mise (recommended for teams)
+    mise use -g gitlab:deepbrain.space/guardy
+
+    # Initialize in your project
+    guardy init
+    ```
+  </TabItem>
+  <TabItem label="cargo" icon="package">
+    ```bash
+    # Install via Cargo
+    cargo install guardy
+
+    # Initialize in your project
+    guardy init
+    ```
+  </TabItem>
+</Tabs>
+
+## Why Guardy?
+
+<CardGrid stagger>
+  <Card title="⚡ Lightning Fast" icon="rocket">
+    Written in Rust for maximum performance. Run hooks in milliseconds, not seconds.
+  </Card>
+  <Card title="🔒 Security Built-in" icon="shield">
+    Automatic secret scanning prevents API keys, tokens, and passwords from being committed.
+  </Card>
+  <Card title="🎯 Smart Auto-fixes" icon="check">
+    Automatically fixes common issues like formatting, trailing whitespace, and more.
+  </Card>
+  <Card title="🚀 Zero Dependencies" icon="package">
+    Single binary with no Node.js, Python, or other runtime requirements.
+  </Card>
+</CardGrid>
+
+## Features at a Glance
+
+- **🛡️  Git Hooks Management** - Simple YAML configuration for all your git hooks
+- **🔍 Secret Detection** - Scans for 100+ secret patterns out of the box
+- **📝 Conventional Commits** - Enforce commit message standards
+- **🎨 Auto-formatting** - Format code with dprint, prettier, or your tool of choice
+- **🧪 Testing** - Run tests before push to prevent broken builds
+- **📦 Language Support** - Works with any language or framework
+- **🔧 Customizable** - Add your own hooks and patterns
+- **📊 Performance** - Parallel execution and smart caching
+
+## Enterprise Ready
+
+- **🏢 Team Configuration** - Share hook configurations across your organization
+- **🔐 Advanced Security** - Custom secret patterns and allowlisting
+- **📈 Audit Logging** - Track all hook executions and bypasses
+- **💼 Priority Support** - Direct support from the Guardy team
+
+[Contact us for Enterprise →](/enterprise/contact)

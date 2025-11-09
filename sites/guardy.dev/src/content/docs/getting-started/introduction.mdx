@@ -1,0 +1,72 @@
+---
+title: Introduction
+description: Learn about Guardy and how it can improve your development workflow
+---
+
+# Introduction to Guardy
+
+🛡️  Guardy is a blazing-fast, secure git hooks manager written in Rust. It's designed to replace slow Node.js-based tools like Husky with a modern, efficient solution that includes built-in security features.
+
+## What are Git Hooks?
+
+Git hooks are scripts that run automatically at certain points in your git workflow. They help enforce standards, run tests, and prevent common mistakes before code is committed or pushed.
+
+## Why Guardy?
+
+### The Problem with Existing Solutions
+
+Traditional git hook managers like Husky have several limitations:
+
+- **Slow Performance**: Node.js overhead makes hooks run slowly
+- **Complex Setup**: Requires Node.js runtime and npm packages
+- **No Security Features**: No built-in secret scanning
+- **Limited Functionality**: Basic hook management without smart features
+
+### The Guardy Solution
+
+Guardy addresses these issues with:
+
+- **🚀 Rust Performance**: 10-100x faster execution
+- **📦 Single Binary**: No runtime dependencies
+- **🔒 Security First**: Built-in secret scanning and security patterns
+- **🎯 Smart Features**: Auto-fixes, parallel execution, and caching
+- **🛠️ Language Agnostic**: Works with any programming language
+
+## Core Features
+
+### Lightning Fast Execution
+- Written in Rust for maximum performance
+- Parallel hook execution
+- Smart caching to skip unnecessary work
+- Millisecond execution times
+
+### Built-in Security
+- Scans for 100+ secret patterns
+- API keys, tokens, passwords detection
+- Custom pattern support
+- Allowlisting for false positives
+
+### Developer Experience
+- Simple YAML configuration
+- Clear error messages
+- Auto-fix capabilities
+- Conventional commit enforcement
+
+### Team Collaboration
+- Shareable configurations
+- Consistent standards across teams
+- GitLab/GitHub integration
+- CI/CD compatibility
+
+## Who Should Use Guardy?
+
+Guardy is perfect for:
+
+- **Individual Developers**: Prevent embarrassing mistakes
+- **Teams**: Enforce consistent code standards
+- **Open Source Projects**: Protect contributors from leaking secrets
+- **Enterprises**: Ensure compliance and security standards
+
+## Next Steps
+
+Ready to get started? Head over to the [Installation Guide](/getting-started/installation) to set up Guardy in your project.

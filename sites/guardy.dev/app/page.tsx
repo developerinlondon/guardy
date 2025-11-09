@@ -16,12 +16,30 @@ import {
   ExternalLink,
   ChevronRight,
   Sparkles,
+  Moon,
+  Sun,
 } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 
 export default function Home() {
   const [copied, setCopied] = useState(false);
+  const [theme, setTheme] = useState<"dark" | "light">("dark");
+
+  useEffect(() => {
+    const savedTheme = localStorage.getItem("theme") as "dark" | "light" | null;
+    if (savedTheme) {
+      setTheme(savedTheme);
+      document.documentElement.classList.toggle("dark", savedTheme === "dark");
+    }
+  }, []);
+
+  const toggleTheme = () => {
+    const newTheme = theme === "dark" ? "light" : "dark";
+    setTheme(newTheme);
+    localStorage.setItem("theme", newTheme);
+    document.documentElement.classList.toggle("dark", newTheme === "dark");
+  };
 
   const copyToClipboard = (text: string) => {
     navigator.clipboard.writeText(text);
@@ -30,26 +48,26 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-screen bg-black relative overflow-hidden">
+    <div className="min-h-screen bg-background text-foreground relative overflow-hidden transition-colors duration-300">
       {/* Animated gradient orbs for Web3 feel */}
       <div className="fixed inset-0 overflow-hidden">
-        <div className="absolute -top-40 -right-40 w-80 h-80 bg-purple-500 rounded-full mix-blend-screen filter blur-3xl opacity-20 animate-float" />
-        <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-blue-500 rounded-full mix-blend-screen filter blur-3xl opacity-20 animate-float-delayed" />
-        <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-cyan-500 rounded-full mix-blend-screen filter blur-3xl opacity-10 animate-pulse" />
+        <div className="absolute -top-40 -right-40 w-80 h-80 bg-purple-500 dark:bg-purple-600 rounded-full mix-blend-screen filter blur-3xl opacity-20 animate-float" />
+        <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-blue-500 dark:bg-blue-600 rounded-full mix-blend-screen filter blur-3xl opacity-20 animate-float-delayed" />
+        <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-cyan-500 dark:bg-cyan-600 rounded-full mix-blend-screen filter blur-3xl opacity-10 animate-pulse" />
       </div>
 
       {/* Grid pattern overlay */}
-      <div className="fixed inset-0 bg-[url('/grid.svg')] bg-center [mask-image:linear-gradient(180deg,white,rgba(255,255,255,0))]" />
+      <div className="fixed inset-0 bg-[url('/grid.svg')] bg-center [mask-image:linear-gradient(180deg,white,rgba(255,255,255,0))] opacity-50 dark:opacity-100" />
 
       {/* Ultra-modern glassmorphic header */}
-      <header className="fixed top-0 left-0 right-0 z-50 backdrop-blur-2xl bg-black/20 border-b border-white/10">
+      <header className="fixed top-0 left-0 right-0 z-50 backdrop-blur-2xl bg-background/20 border-b border-border">
         <div className="container mx-auto px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="relative">
               <div className="absolute inset-0 bg-gradient-to-r from-blue-600 to-cyan-600 blur-lg opacity-50" />
-              <Shield className="h-8 w-8 text-white relative z-10" />
+              <Shield className="h-8 w-8 text-foreground relative z-10" />
             </div>
-            <span className="text-xl font-bold bg-gradient-to-r from-white to-white/80 bg-clip-text text-transparent">
+            <span className="text-xl font-bold text-foreground">
               Guardy
             </span>
           </div>
@@ -57,21 +75,21 @@ export default function Home() {
           <nav className="hidden md:flex items-center gap-8">
             <Link
               href="/docs"
-              className="text-white/60 hover:text-white transition-all duration-200 relative group"
+              className="text-muted-foreground hover:text-foreground transition-all duration-200 relative group"
             >
               Documentation
               <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-gradient-to-r from-blue-500 to-cyan-500 group-hover:w-full transition-all duration-300" />
             </Link>
             <Link
               href="/features"
-              className="text-white/60 hover:text-white transition-all duration-200 relative group"
+              className="text-muted-foreground hover:text-foreground transition-all duration-200 relative group"
             >
               Features
               <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-gradient-to-r from-blue-500 to-cyan-500 group-hover:w-full transition-all duration-300" />
             </Link>
             <Link
               href="/pricing"
-              className="text-white/60 hover:text-white transition-all duration-200 relative group"
+              className="text-muted-foreground hover:text-foreground transition-all duration-200 relative group"
             >
               Pricing
               <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-gradient-to-r from-blue-500 to-cyan-500 group-hover:w-full transition-all duration-300" />
@@ -79,6 +97,18 @@ export default function Home() {
           </nav>
 
           <div className="flex items-center gap-4">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={toggleTheme}
+              className="text-muted-foreground hover:text-foreground border border-border hover:bg-accent transition-all duration-200"
+            >
+              {theme === "dark" ? (
+                <Sun className="h-5 w-5" />
+              ) : (
+                <Moon className="h-5 w-5" />
+              )}
+            </Button>
             <Link
               href="https://gitlab.com/deepbrain.space/guardy"
               target="_blank"
@@ -86,7 +116,7 @@ export default function Home() {
               <Button
                 variant="ghost"
                 size="icon"
-                className="text-white/60 hover:text-white border border-white/10 hover:bg-white/10 transition-all duration-200"
+                className="text-muted-foreground hover:text-foreground border border-border hover:bg-accent transition-all duration-200"
               >
                 <GitBranch className="h-5 w-5" />
               </Button>
@@ -110,11 +140,11 @@ export default function Home() {
           <div className="flex justify-center mb-8">
             <div className="relative group">
               <div className="absolute inset-0 bg-gradient-to-r from-blue-600 to-purple-600 rounded-full blur-md opacity-40 group-hover:opacity-60 transition-opacity" />
-              <Badge className="relative bg-black/50 backdrop-blur-xl border border-white/20 text-white px-6 py-2">
+              <Badge className="relative bg-background/80 dark:bg-black/50 backdrop-blur-xl border border-border text-foreground px-6 py-2">
                 <Sparkles className="h-4 w-4 mr-2 text-cyan-400" />
                 <span className="font-medium">v0.2.3</span>
-                <span className="mx-2 text-white/40">•</span>
-                <span className="text-white/80">Built-in Hooks Added</span>
+                <span className="mx-2 text-muted-foreground">•</span>
+                <span className="text-muted-foreground">Built-in Hooks Added</span>
               </Badge>
             </div>
           </div>
@@ -125,9 +155,9 @@ export default function Home() {
               <span className="flex items-center justify-center gap-6 mb-4">
                 <div className="relative">
                   <div className="absolute inset-0 bg-gradient-to-r from-blue-600 to-cyan-600 blur-2xl opacity-50" />
-                  <Shield className="h-20 w-20 md:h-28 md:w-28 text-white relative z-10" />
+                  <Shield className="h-20 w-20 md:h-28 md:w-28 text-foreground relative z-10" />
                 </div>
-                <span className="text-white">Guardy</span>
+                <span className="text-foreground">Guardy</span>
               </span>
               <span className="block relative mt-6">
                 <span className="bg-gradient-to-r from-blue-400 via-cyan-400 to-purple-500 bg-clip-text text-transparent">
@@ -136,11 +166,11 @@ export default function Home() {
                 <div className="absolute -inset-x-4 -inset-y-2 bg-gradient-to-r from-blue-600/20 to-purple-600/20 blur-2xl" />
               </span>
             </h1>
-            <p className="text-xl md:text-2xl text-white/60 mb-4 max-w-3xl mx-auto leading-relaxed font-medium">
+            <p className="text-xl md:text-2xl text-muted-foreground mb-4 max-w-3xl mx-auto leading-relaxed font-medium">
               Built for Heavy-Duty Performance, Efficiency and Optimal Coding
               for AI-Assisted Coding Teams
             </p>
-            <p className="text-lg md:text-xl text-white/50 max-w-3xl mx-auto leading-relaxed">
+            <p className="text-lg md:text-xl text-muted-foreground/80 max-w-3xl mx-auto leading-relaxed">
               Enforce Security & Standards in Development, Stop Secrets before
               they Leak
             </p>
@@ -155,20 +185,20 @@ export default function Home() {
               {/* Main command container */}
               <div className="relative group">
                 <div className="absolute inset-0 bg-gradient-to-r from-blue-600 via-cyan-600 to-purple-600 rounded-xl opacity-80 blur-sm group-hover:blur-md transition-all duration-300" />
-                <div className="relative bg-black/80 backdrop-blur-2xl rounded-xl px-6 py-4 border border-white/10 group-hover:border-white/20 transition-all duration-300">
+                <div className="relative bg-card/80 backdrop-blur-2xl rounded-xl px-6 py-4 border border-border group-hover:border-border/50 transition-all duration-300">
                   <div className="flex items-center justify-center gap-3">
                     <div className="relative flex-shrink-0">
                       <Terminal className="h-5 w-5 text-cyan-400" />
                       <div className="absolute inset-0 bg-cyan-400 blur-lg opacity-40" />
                     </div>
-                    <code className="text-base md:text-lg font-mono text-white">
-                      curl https://guardy.run | sh
+                    <code className="text-base md:text-lg font-mono text-foreground">
+                      curl guardy.run | sh
                     </code>
                     <Button
                       variant="ghost"
                       size="icon"
                       onClick={() =>
-                        copyToClipboard("curl https://guardy.run | sh")
+                        copyToClipboard("curl guardy.run | sh")
                       }
                       className="relative group/btn flex-shrink-0 h-8 w-8"
                     >
@@ -176,7 +206,7 @@ export default function Home() {
                       {copied ? (
                         <Check className="h-4 w-4 text-green-400 relative z-10" />
                       ) : (
-                        <Copy className="h-4 w-4 text-white/60 group-hover/btn:text-white relative z-10" />
+                        <Copy className="h-4 w-4 text-muted-foreground group-hover/btn:text-foreground relative z-10" />
                       )}
                     </Button>
                   </div>
@@ -185,11 +215,11 @@ export default function Home() {
             </div>
 
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-6 mt-6 text-sm">
-              <span className="text-white/40">Also available via:</span>
-              <code className="text-cyan-400/80 bg-black/40 backdrop-blur-xl px-3 py-1.5 rounded-lg border border-cyan-400/20">
+              <span className="text-muted-foreground">Also available via:</span>
+              <code className="text-cyan-400/80 bg-card/60 backdrop-blur-xl px-3 py-1.5 rounded-lg border border-cyan-400/20">
                 mise use -g gitlab:deepbrain.space/guardy
               </code>
-              <code className="text-cyan-400/80 bg-black/40 backdrop-blur-xl px-3 py-1.5 rounded-lg border border-cyan-400/20">
+              <code className="text-cyan-400/80 bg-card/60 backdrop-blur-xl px-3 py-1.5 rounded-lg border border-cyan-400/20">
                 cargo install guardy
               </code>
             </div>
@@ -242,8 +272,9 @@ export default function Home() {
                   Rust-Powered Speed
                 </h3>
                 <p className="text-white/60 leading-relaxed">
-                  10-100x faster than Python/Node alternatives. Parallel execution.
-                  Zero runtime overhead. Hooks complete in microseconds.
+                  10-100x faster than Python/Node alternatives. Parallel
+                  execution. Zero runtime overhead. Hooks complete in
+                  microseconds.
                 </p>
               </Card>
             </div>

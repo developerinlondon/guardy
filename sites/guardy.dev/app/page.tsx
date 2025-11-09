@@ -104,19 +104,17 @@ export default function Home() {
       </header>
 
       {/* Hero Section */}
-      <main className="relative pt-32 pb-20">
+      <main className="relative pt-24 pb-20">
         <div className="container mx-auto px-6">
           {/* Animated Badge */}
-          <div className="flex justify-center mb-12">
+          <div className="flex justify-center mb-8">
             <div className="relative group">
               <div className="absolute inset-0 bg-gradient-to-r from-blue-600 to-purple-600 rounded-full blur-md opacity-40 group-hover:opacity-60 transition-opacity" />
               <Badge className="relative bg-black/50 backdrop-blur-xl border border-white/20 text-white px-6 py-2">
                 <Sparkles className="h-4 w-4 mr-2 text-cyan-400" />
-                <span className="font-medium">v0.3.0</span>
+                <span className="font-medium">v0.2.3</span>
                 <span className="mx-2 text-white/40">•</span>
-                <span className="text-white/80">
-                  Now with parallel execution
-                </span>
+                <span className="text-white/80">Built-in Hooks Added</span>
               </Badge>
             </div>
           </div>
@@ -124,60 +122,61 @@ export default function Home() {
           {/* Main heading with enhanced typography */}
           <div className="text-center max-w-5xl mx-auto mb-8">
             <h1 className="text-6xl md:text-8xl font-bold mb-8 leading-none">
-              <span className="block text-white mb-2">Lightning-Fast</span>
-              <span className="block relative">
+              <span className="flex items-center justify-center gap-6 mb-4">
+                <div className="relative">
+                  <div className="absolute inset-0 bg-gradient-to-r from-blue-600 to-cyan-600 blur-2xl opacity-50" />
+                  <Shield className="h-20 w-20 md:h-28 md:w-28 text-white relative z-10" />
+                </div>
+                <span className="text-white">Guardy</span>
+              </span>
+              <span className="block relative mt-6">
                 <span className="bg-gradient-to-r from-blue-400 via-cyan-400 to-purple-500 bg-clip-text text-transparent">
-                  Git Hooks
+                  Protect Your Code
                 </span>
                 <div className="absolute -inset-x-4 -inset-y-2 bg-gradient-to-r from-blue-600/20 to-purple-600/20 blur-2xl" />
               </span>
-              <span className="block text-white/90 text-5xl md:text-6xl mt-4">
-                That Actually Work
-              </span>
             </h1>
-            <p className="text-xl md:text-2xl text-white/60 mb-8 max-w-3xl mx-auto leading-relaxed">
-              Stop secrets before they leak. Fix issues before they merge.
-              <span className="block mt-2 text-lg text-white/40">
-                Built in Rust for maximum performance. Zero dependencies.
-              </span>
+            <p className="text-xl md:text-2xl text-white/60 mb-4 max-w-3xl mx-auto leading-relaxed font-medium">
+              Built for Heavy-Duty Performance, Efficiency and Optimal Coding
+              for AI-Assisted Coding Teams
+            </p>
+            <p className="text-lg md:text-xl text-white/50 max-w-3xl mx-auto leading-relaxed">
+              Enforce Security & Standards in Development, Stop Secrets before
+              they Leak
             </p>
           </div>
 
           {/* Enhanced one-line install command */}
-          <div className="max-w-3xl mx-auto mb-16">
-            <div className="relative">
+          <div className="flex flex-col items-center mb-16">
+            <div className="relative max-w-xl">
               {/* Glow effect */}
-              <div className="absolute inset-0 bg-gradient-to-r from-blue-600/20 via-cyan-600/20 to-purple-600/20 blur-3xl" />
+              <div className="absolute inset-0 bg-gradient-to-r from-blue-600/20 via-cyan-600/20 to-purple-600/20 blur-2xl" />
 
               {/* Main command container */}
               <div className="relative group">
-                <div className="absolute inset-0 bg-gradient-to-r from-blue-600 via-cyan-600 to-purple-600 rounded-2xl opacity-80 blur-sm group-hover:blur-md transition-all duration-300" />
-                <div className="relative bg-black/80 backdrop-blur-2xl rounded-2xl p-6 border border-white/10 group-hover:border-white/20 transition-all duration-300">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-4 flex-1">
-                      <div className="relative">
-                        <Terminal className="h-6 w-6 text-cyan-400" />
-                        <div className="absolute inset-0 bg-cyan-400 blur-xl opacity-40" />
-                      </div>
-                      <code className="text-lg md:text-xl font-mono text-white">
-                        mise use -g gitlab:deepbrain.space/guardy
-                      </code>
+                <div className="absolute inset-0 bg-gradient-to-r from-blue-600 via-cyan-600 to-purple-600 rounded-xl opacity-80 blur-sm group-hover:blur-md transition-all duration-300" />
+                <div className="relative bg-black/80 backdrop-blur-2xl rounded-xl px-6 py-4 border border-white/10 group-hover:border-white/20 transition-all duration-300">
+                  <div className="flex items-center justify-center gap-3">
+                    <div className="relative flex-shrink-0">
+                      <Terminal className="h-5 w-5 text-cyan-400" />
+                      <div className="absolute inset-0 bg-cyan-400 blur-lg opacity-40" />
                     </div>
+                    <code className="text-base md:text-lg font-mono text-white">
+                      curl https://guardy.run | sh
+                    </code>
                     <Button
                       variant="ghost"
                       size="icon"
                       onClick={() =>
-                        copyToClipboard(
-                          "mise use -g gitlab:deepbrain.space/guardy",
-                        )
+                        copyToClipboard("curl https://guardy.run | sh")
                       }
-                      className="relative group/btn"
+                      className="relative group/btn flex-shrink-0 h-8 w-8"
                     >
                       <div className="absolute inset-0 bg-gradient-to-r from-blue-600 to-cyan-600 rounded-lg opacity-0 group-hover/btn:opacity-20 transition-opacity" />
                       {copied ? (
-                        <Check className="h-5 w-5 text-green-400 relative z-10" />
+                        <Check className="h-4 w-4 text-green-400 relative z-10" />
                       ) : (
-                        <Copy className="h-5 w-5 text-white/60 group-hover/btn:text-white relative z-10" />
+                        <Copy className="h-4 w-4 text-white/60 group-hover/btn:text-white relative z-10" />
                       )}
                     </Button>
                   </div>
@@ -185,9 +184,12 @@ export default function Home() {
               </div>
             </div>
 
-            <div className="flex items-center justify-center gap-4 mt-6 text-sm">
-              <span className="text-white/40">Also available via</span>
-              <code className="text-cyan-400/80 bg-black/40 backdrop-blur-xl px-3 py-1 rounded-lg border border-cyan-400/20">
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-6 mt-6 text-sm">
+              <span className="text-white/40">Also available via:</span>
+              <code className="text-cyan-400/80 bg-black/40 backdrop-blur-xl px-3 py-1.5 rounded-lg border border-cyan-400/20">
+                mise use -g gitlab:deepbrain.space/guardy
+              </code>
+              <code className="text-cyan-400/80 bg-black/40 backdrop-blur-xl px-3 py-1.5 rounded-lg border border-cyan-400/20">
                 cargo install guardy
               </code>
             </div>
@@ -237,11 +239,11 @@ export default function Home() {
                   </div>
                 </div>
                 <h3 className="text-xl font-bold text-white mb-3">
-                  10-100x Faster
+                  Rust-Powered Speed
                 </h3>
                 <p className="text-white/60 leading-relaxed">
-                  Written in Rust. No runtime overhead. Parallel execution. Your
-                  hooks run in milliseconds.
+                  10-100x faster than Python/Node alternatives. Parallel execution.
+                  Zero runtime overhead. Hooks complete in microseconds.
                 </p>
               </Card>
             </div>
@@ -256,11 +258,11 @@ export default function Home() {
                   </div>
                 </div>
                 <h3 className="text-xl font-bold text-white mb-3">
-                  Built-in Security
+                  Built-in Secret Scanning
                 </h3>
                 <p className="text-white/60 leading-relaxed">
-                  Automatic secret scanning with 100+ patterns. Stop API keys
-                  before they're committed.
+                  100+ patterns detect AWS keys, tokens, passwords and more. No
+                  gitleaks needed. Block secrets before they leak.
                 </p>
               </Card>
             </div>
@@ -275,11 +277,11 @@ export default function Home() {
                   </div>
                 </div>
                 <h3 className="text-xl font-bold text-white mb-3">
-                  Team Ready
+                  AI-Assisted Ready
                 </h3>
                 <p className="text-white/60 leading-relaxed">
-                  Share configs across your team. Works with any language.
-                  Enterprise support available.
+                  Optimized for AI coding workflows. Single binary, zero
+                  dependencies. Works with any language or framework.
                 </p>
               </Card>
             </div>

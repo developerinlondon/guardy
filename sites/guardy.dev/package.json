@@ -1,0 +1,32 @@
+{
+  "name": "@guardy/website",
+  "type": "module",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Documentation website for Guardy - Fast, secure git hooks with AI-powered search",
+  "author": "Nayeem Syed",
+  "license": "MIT",
+  "scripts": {
+    "dev": "astro dev",
+    "start": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "astro": "astro",
+    "lint": "oxlint src/",
+    "format": "dprint fmt",
+    "format:check": "dprint check"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "^0.30.1",
+    "@astrojs/cloudflare": "^12.0.1",
+    "astro": "^4.16.18",
+    "sharp": "^0.33.5"
+  },
+  "devDependencies": {
+    "oxlint": "^0.17.5",
+    "@cloudflare/workers-types": "^4.20250109.1"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

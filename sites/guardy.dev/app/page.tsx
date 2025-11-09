@@ -1,0 +1,341 @@
+'use client';
+
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import {
+  Shield,
+  Zap,
+  Lock,
+  Users,
+  GitBranch,
+  Terminal,
+  Check,
+  Copy,
+  ExternalLink,
+  ChevronRight,
+  Sparkles
+} from 'lucide-react';
+import { useState } from 'react';
+import Link from 'next/link';
+
+export default function Home() {
+  const [copied, setCopied] = useState(false);
+
+  const copyToClipboard = (text: string) => {
+    navigator.clipboard.writeText(text);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  return (
+    <div className="min-h-screen bg-black relative overflow-hidden">
+      {/* Animated gradient orbs for Web3 feel */}
+      <div className="fixed inset-0 overflow-hidden">
+        <div className="absolute -top-40 -right-40 w-80 h-80 bg-purple-500 rounded-full mix-blend-screen filter blur-3xl opacity-20 animate-float" />
+        <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-blue-500 rounded-full mix-blend-screen filter blur-3xl opacity-20 animate-float-delayed" />
+        <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-cyan-500 rounded-full mix-blend-screen filter blur-3xl opacity-10 animate-pulse" />
+      </div>
+
+      {/* Grid pattern overlay */}
+      <div className="fixed inset-0 bg-[url('/grid.svg')] bg-center [mask-image:linear-gradient(180deg,white,rgba(255,255,255,0))]" />
+
+      {/* Ultra-modern glassmorphic header */}
+      <header className="fixed top-0 left-0 right-0 z-50 backdrop-blur-2xl bg-black/20 border-b border-white/10">
+        <div className="container mx-auto px-6 py-4 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="relative">
+              <div className="absolute inset-0 bg-gradient-to-r from-blue-600 to-cyan-600 blur-lg opacity-50" />
+              <Shield className="h-8 w-8 text-white relative z-10" />
+            </div>
+            <span className="text-xl font-bold bg-gradient-to-r from-white to-white/80 bg-clip-text text-transparent">
+              Guardy
+            </span>
+          </div>
+
+          <nav className="hidden md:flex items-center gap-8">
+            <Link href="/docs" className="text-white/60 hover:text-white transition-all duration-200 relative group">
+              Documentation
+              <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-gradient-to-r from-blue-500 to-cyan-500 group-hover:w-full transition-all duration-300" />
+            </Link>
+            <Link href="/features" className="text-white/60 hover:text-white transition-all duration-200 relative group">
+              Features
+              <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-gradient-to-r from-blue-500 to-cyan-500 group-hover:w-full transition-all duration-300" />
+            </Link>
+            <Link href="/pricing" className="text-white/60 hover:text-white transition-all duration-200 relative group">
+              Pricing
+              <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-gradient-to-r from-blue-500 to-cyan-500 group-hover:w-full transition-all duration-300" />
+            </Link>
+          </nav>
+
+          <div className="flex items-center gap-4">
+            <Link href="https://gitlab.com/deepbrain.space/guardy" target="_blank">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="text-white/60 hover:text-white border border-white/10 hover:bg-white/10 transition-all duration-200"
+              >
+                <GitBranch className="h-5 w-5" />
+              </Button>
+            </Link>
+            <Link href="/docs/getting-started">
+              <Button className="relative group overflow-hidden">
+                <span className="absolute inset-0 bg-gradient-to-r from-blue-600 to-cyan-600 transition-all duration-300 group-hover:scale-105" />
+                <span className="relative z-10 text-white font-medium">Get Started</span>
+              </Button>
+            </Link>
+          </div>
+        </div>
+      </header>
+
+      {/* Hero Section */}
+      <main className="relative pt-32 pb-20">
+        <div className="container mx-auto px-6">
+          {/* Animated Badge */}
+          <div className="flex justify-center mb-12">
+            <div className="relative group">
+              <div className="absolute inset-0 bg-gradient-to-r from-blue-600 to-purple-600 rounded-full blur-md opacity-40 group-hover:opacity-60 transition-opacity" />
+              <Badge className="relative bg-black/50 backdrop-blur-xl border border-white/20 text-white px-6 py-2">
+                <Sparkles className="h-4 w-4 mr-2 text-cyan-400" />
+                <span className="font-medium">v0.3.0</span>
+                <span className="mx-2 text-white/40">•</span>
+                <span className="text-white/80">Now with parallel execution</span>
+              </Badge>
+            </div>
+          </div>
+
+          {/* Main heading with enhanced typography */}
+          <div className="text-center max-w-5xl mx-auto mb-8">
+            <h1 className="text-6xl md:text-8xl font-bold mb-8 leading-none">
+              <span className="block text-white mb-2">Lightning-Fast</span>
+              <span className="block relative">
+                <span className="bg-gradient-to-r from-blue-400 via-cyan-400 to-purple-500 bg-clip-text text-transparent">
+                  Git Hooks
+                </span>
+                <div className="absolute -inset-x-4 -inset-y-2 bg-gradient-to-r from-blue-600/20 to-purple-600/20 blur-2xl" />
+              </span>
+              <span className="block text-white/90 text-5xl md:text-6xl mt-4">
+                That Actually Work
+              </span>
+            </h1>
+            <p className="text-xl md:text-2xl text-white/60 mb-8 max-w-3xl mx-auto leading-relaxed">
+              Stop secrets before they leak. Fix issues before they merge.
+              <span className="block mt-2 text-lg text-white/40">
+                Built in Rust for maximum performance. Zero dependencies.
+              </span>
+            </p>
+          </div>
+
+          {/* Enhanced one-line install command */}
+          <div className="max-w-3xl mx-auto mb-16">
+            <div className="relative">
+              {/* Glow effect */}
+              <div className="absolute inset-0 bg-gradient-to-r from-blue-600/20 via-cyan-600/20 to-purple-600/20 blur-3xl" />
+
+              {/* Main command container */}
+              <div className="relative group">
+                <div className="absolute inset-0 bg-gradient-to-r from-blue-600 via-cyan-600 to-purple-600 rounded-2xl opacity-80 blur-sm group-hover:blur-md transition-all duration-300" />
+                <div className="relative bg-black/80 backdrop-blur-2xl rounded-2xl p-6 border border-white/10 group-hover:border-white/20 transition-all duration-300">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-4 flex-1">
+                      <div className="relative">
+                        <Terminal className="h-6 w-6 text-cyan-400" />
+                        <div className="absolute inset-0 bg-cyan-400 blur-xl opacity-40" />
+                      </div>
+                      <code className="text-lg md:text-xl font-mono text-white">
+                        mise use -g gitlab:deepbrain.space/guardy
+                      </code>
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => copyToClipboard('mise use -g gitlab:deepbrain.space/guardy')}
+                      className="relative group/btn"
+                    >
+                      <div className="absolute inset-0 bg-gradient-to-r from-blue-600 to-cyan-600 rounded-lg opacity-0 group-hover/btn:opacity-20 transition-opacity" />
+                      {copied ? (
+                        <Check className="h-5 w-5 text-green-400 relative z-10" />
+                      ) : (
+                        <Copy className="h-5 w-5 text-white/60 group-hover/btn:text-white relative z-10" />
+                      )}
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-center gap-4 mt-6 text-sm">
+              <span className="text-white/40">Also available via</span>
+              <code className="text-cyan-400/80 bg-black/40 backdrop-blur-xl px-3 py-1 rounded-lg border border-cyan-400/20">
+                cargo install guardy
+              </code>
+            </div>
+          </div>
+
+          {/* CTA Buttons with enhanced styling */}
+          <div className="flex flex-col sm:flex-row gap-6 justify-center mb-24">
+            <Link href="/docs/quick-start">
+              <Button size="lg" className="relative group px-8 py-6 overflow-hidden">
+                <div className="absolute inset-0 bg-gradient-to-r from-blue-600 via-cyan-600 to-blue-600 bg-size-200 animate-gradient-x" />
+                <span className="relative z-10 text-white font-semibold flex items-center gap-2">
+                  Quick Start
+                  <ChevronRight className="h-5 w-5 group-hover:translate-x-1 transition-transform" />
+                </span>
+              </Button>
+            </Link>
+            <Link href="https://gitlab.com/deepbrain.space/guardy" target="_blank">
+              <Button
+                size="lg"
+                variant="outline"
+                className="relative group px-8 py-6 bg-black/40 backdrop-blur-xl border-white/20 hover:border-white/40 text-white"
+              >
+                <span className="absolute inset-0 bg-gradient-to-r from-white/0 via-white/5 to-white/0 group-hover:via-white/10 transition-all duration-300" />
+                <span className="relative z-10 flex items-center gap-2">
+                  View on GitLab
+                  <ExternalLink className="h-5 w-5" />
+                </span>
+              </Button>
+            </Link>
+          </div>
+
+          {/* Enhanced feature cards with Web3 glass morphism */}
+          <div className="grid md:grid-cols-3 gap-8 max-w-6xl mx-auto">
+            <div className="relative group">
+              <div className="absolute inset-0 bg-gradient-to-r from-blue-600/20 to-cyan-600/20 rounded-2xl blur-xl group-hover:blur-2xl transition-all duration-300" />
+              <Card className="relative bg-black/40 backdrop-blur-2xl border border-white/10 p-8 rounded-2xl hover:border-white/20 transition-all duration-300">
+                <div className="relative mb-6">
+                  <div className="absolute inset-0 bg-gradient-to-r from-blue-600 to-cyan-600 blur-2xl opacity-40" />
+                  <div className="relative w-14 h-14 bg-gradient-to-br from-blue-600/20 to-cyan-600/20 rounded-xl flex items-center justify-center border border-blue-500/30">
+                    <Zap className="h-7 w-7 text-cyan-400" />
+                  </div>
+                </div>
+                <h3 className="text-xl font-bold text-white mb-3">10-100x Faster</h3>
+                <p className="text-white/60 leading-relaxed">
+                  Written in Rust. No runtime overhead. Parallel execution. Your hooks run in milliseconds.
+                </p>
+              </Card>
+            </div>
+
+            <div className="relative group">
+              <div className="absolute inset-0 bg-gradient-to-r from-purple-600/20 to-pink-600/20 rounded-2xl blur-xl group-hover:blur-2xl transition-all duration-300" />
+              <Card className="relative bg-black/40 backdrop-blur-2xl border border-white/10 p-8 rounded-2xl hover:border-white/20 transition-all duration-300">
+                <div className="relative mb-6">
+                  <div className="absolute inset-0 bg-gradient-to-r from-purple-600 to-pink-600 blur-2xl opacity-40" />
+                  <div className="relative w-14 h-14 bg-gradient-to-br from-purple-600/20 to-pink-600/20 rounded-xl flex items-center justify-center border border-purple-500/30">
+                    <Lock className="h-7 w-7 text-purple-400" />
+                  </div>
+                </div>
+                <h3 className="text-xl font-bold text-white mb-3">Built-in Security</h3>
+                <p className="text-white/60 leading-relaxed">
+                  Automatic secret scanning with 100+ patterns. Stop API keys before they're committed.
+                </p>
+              </Card>
+            </div>
+
+            <div className="relative group">
+              <div className="absolute inset-0 bg-gradient-to-r from-pink-600/20 to-orange-600/20 rounded-2xl blur-xl group-hover:blur-2xl transition-all duration-300" />
+              <Card className="relative bg-black/40 backdrop-blur-2xl border border-white/10 p-8 rounded-2xl hover:border-white/20 transition-all duration-300">
+                <div className="relative mb-6">
+                  <div className="absolute inset-0 bg-gradient-to-r from-pink-600 to-orange-600 blur-2xl opacity-40" />
+                  <div className="relative w-14 h-14 bg-gradient-to-br from-pink-600/20 to-orange-600/20 rounded-xl flex items-center justify-center border border-pink-500/30">
+                    <Users className="h-7 w-7 text-pink-400" />
+                  </div>
+                </div>
+                <h3 className="text-xl font-bold text-white mb-3">Team Ready</h3>
+                <p className="text-white/60 leading-relaxed">
+                  Share configs across your team. Works with any language. Enterprise support available.
+                </p>
+              </Card>
+            </div>
+          </div>
+
+          {/* Enhanced code example section */}
+          <div className="mt-32 max-w-5xl mx-auto">
+            <div className="text-center mb-12">
+              <h2 className="text-4xl font-bold text-white mb-4">
+                Simple Configuration
+              </h2>
+              <p className="text-white/60 text-lg">
+                Set up once, protect forever
+              </p>
+            </div>
+
+            <Tabs defaultValue="yaml" className="w-full">
+              <TabsList className="grid w-full grid-cols-2 bg-black/40 backdrop-blur-xl border border-white/10">
+                <TabsTrigger
+                  value="yaml"
+                  className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-600/20 data-[state=active]:to-cyan-600/20 data-[state=active]:border-white/20 text-white/60 data-[state=active]:text-white"
+                >
+                  Configuration
+                </TabsTrigger>
+                <TabsTrigger
+                  value="usage"
+                  className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-600/20 data-[state=active]:to-cyan-600/20 data-[state=active]:border-white/20 text-white/60 data-[state=active]:text-white"
+                >
+                  Usage
+                </TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="yaml" className="mt-8">
+                <div className="relative">
+                  <div className="absolute inset-0 bg-gradient-to-r from-blue-600/10 to-purple-600/10 blur-3xl" />
+                  <div className="relative bg-black/60 backdrop-blur-2xl border border-white/10 rounded-2xl p-8">
+                    <pre className="text-base text-white/90 font-mono overflow-x-auto">
+                      <code>
+                        <span className="text-cyan-400"># .guardy.yaml</span>{'\n'}
+                        <span className="text-purple-400">hooks:</span>{'\n'}
+                        {'  '}<span className="text-blue-400">pre-commit:</span>{'\n'}
+                        {'    - '}<span className="text-green-400">name:</span> secret-scan{'\n'}
+                        {'      '}<span className="text-green-400">run:</span> guardy scan{'\n'}
+                        {'\n'}
+                        {'    - '}<span className="text-green-400">name:</span> format{'\n'}
+                        {'      '}<span className="text-green-400">run:</span> dprint fmt{'\n'}
+                        {'      '}<span className="text-green-400">files:</span> {'"*.{ts,js,json,md}"'}{'\n'}
+                        {'\n'}
+                        {'  '}<span className="text-blue-400">commit-msg:</span>{'\n'}
+                        {'    - '}<span className="text-green-400">name:</span> conventional{'\n'}
+                        {'      '}<span className="text-green-400">run:</span> guardy commit-msg{'\n'}
+                        {'\n'}
+                        <span className="text-purple-400">settings:</span>{'\n'}
+                        {'  '}<span className="text-green-400">parallel:</span> <span className="text-orange-400">true</span>{'\n'}
+                        {'  '}<span className="text-green-400">max_workers:</span> <span className="text-orange-400">4</span>
+                      </code>
+                    </pre>
+                  </div>
+                </div>
+              </TabsContent>
+
+              <TabsContent value="usage" className="mt-8">
+                <div className="relative">
+                  <div className="absolute inset-0 bg-gradient-to-r from-cyan-600/10 to-blue-600/10 blur-3xl" />
+                  <div className="relative bg-black/60 backdrop-blur-2xl border border-white/10 rounded-2xl p-8">
+                    <pre className="text-base text-white/90 font-mono overflow-x-auto">
+                      <code>
+                        <span className="text-cyan-400"># Initialize in your project</span>{'\n'}
+                        <span className="text-green-400">$</span> guardy init{'\n'}
+                        <span className="text-green-400">✓</span> Created .guardy.yaml{'\n'}
+                        {'\n'}
+                        <span className="text-cyan-400"># Install git hooks</span>{'\n'}
+                        <span className="text-green-400">$</span> guardy hooks install{'\n'}
+                        <span className="text-green-400">✓</span> Installed pre-commit hook{'\n'}
+                        <span className="text-green-400">✓</span> Installed commit-msg hook{'\n'}
+                        <span className="text-green-400">✓</span> Installed pre-push hook{'\n'}
+                        {'\n'}
+                        <span className="text-cyan-400"># That&apos;s it! Guardy now protects your commits</span>{'\n'}
+                        <span className="text-green-400">$</span> git commit -m &quot;feat: add new feature&quot;{'\n'}
+                        <span className="text-green-400">✓</span> secret-scan: No secrets found <span className="text-white/40">(12ms)</span>{'\n'}
+                        <span className="text-green-400">✓</span> format: 3 files formatted <span className="text-white/40">(45ms)</span>{'\n'}
+                        <span className="text-green-400">✓</span> conventional: Valid commit message <span className="text-white/40">(3ms)</span>
+                      </code>
+                    </pre>
+                  </div>
+                </div>
+              </TabsContent>
+            </Tabs>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}

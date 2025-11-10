@@ -2,6 +2,7 @@
 # Fast git hooks using Moon build system with conditional execution
 hooks:
   pre-commit:
+    builtin: ["scan_secrets"]
     commands:
       # All commands run in parallel
       # Prevent direct commits to main branch
@@ -57,9 +58,6 @@ hooks:
         run: dprint check {staged_files} --allow-no-files
         glob: ["*.md", "*.yml", "*.yaml", "*.json", "*.toml"]
         skip: ["merge", "rebase"]
-      # Security scan for secrets
-      secret-scan:
-        run: mise exec -- guardy scan --show true {staged_files}
   commit-msg:
     builtin: ["conventional_commits"]
   pre-push:

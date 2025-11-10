@@ -120,7 +120,7 @@ export function Footer() {
               </li>
               <li>
                 <a
-                  href="mailto:nayeem@deepbrain.space"
+                  href="mailto:contact@guardy.dev"
                   className="text-muted-foreground hover:text-foreground transition-colors"
                 >
                   Contact

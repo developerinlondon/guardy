@@ -147,10 +147,10 @@ export default function PrivacyPage() {
                 If you have questions about this privacy policy, please contact
                 us at{" "}
                 <a
-                  href="mailto:nayeem@deepbrain.space"
+                  href="mailto:contact@guardy.dev"
                   className="text-blue-600 dark:text-cyan-400 hover:underline"
                 >
-                  nayeem@deepbrain.space
+                  contact@guardy.dev
                 </a>
               </p>
 

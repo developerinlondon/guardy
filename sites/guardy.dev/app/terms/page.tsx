@@ -117,10 +117,10 @@ export default function TermsPage() {
               <p>
                 For questions about these terms, please contact us at{" "}
                 <a
-                  href="mailto:nayeem@deepbrain.space"
+                  href="mailto:contact@guardy.dev"
                   className="text-blue-600 dark:text-cyan-400 hover:underline"
                 >
-                  nayeem@deepbrain.space
+                  contact@guardy.dev
                 </a>
               </p>
             </div>

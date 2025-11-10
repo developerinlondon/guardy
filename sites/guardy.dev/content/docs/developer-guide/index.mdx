@@ -1,0 +1,65 @@
+---
+title: Developer Guide
+description: Contributing to Guardy and understanding its architecture
+---
+
+# Developer Guide
+
+Welcome to the Guardy developer guide! This section is for developers who want to contribute to Guardy or understand how it works internally.
+
+## Getting Started with Development
+
+Whether you're fixing a bug, adding a feature, or just curious about how Guardy works, this guide will help you get started.
+
+### Prerequisites
+
+- Rust 1.70 or higher
+- Git
+- Basic understanding of git hooks
+
+### Building from Source
+
+```bash
+# Clone the repository
+git clone https://gitlab.com/deepbrain.space/guardy
+cd guardy
+
+# Build the project
+cargo build --release
+
+# Run tests
+cargo test
+
+# Install locally
+cargo install --path crates/guardy
+```
+
+## Architecture Overview
+
+Guardy is built with three main components:
+
+1. **Hooks Management**: Native git hooks implementation
+2. **Secret Scanner**: Multi-threaded secret detection engine
+3. **File Sync**: Protected file synchronization system
+
+Each component is designed to be fast, reliable, and easy to extend.
+
+## Learn More
+
+<Cards>
+  <Card title="Architecture" href="/docs/developer-guide/architecture">
+    Deep dive into Guardy's architecture
+  </Card>
+  <Card title="Contributing" href="/docs/developer-guide/contributing">
+    Guidelines for contributing to Guardy
+  </Card>
+  <Card title="Building & Testing" href="/docs/developer-guide/building">
+    Build and test Guardy locally
+  </Card>
+</Cards>
+
+## Get Involved
+
+- **Report Issues**: [GitLab Issues](https://gitlab.com/deepbrain.space/guardy/-/issues)
+- **Contribute Code**: Submit merge requests
+- **Join Discussions**: [DeepBrain Space](https://gitlab.com/deepbrain.space)

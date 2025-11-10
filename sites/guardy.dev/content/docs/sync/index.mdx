@@ -1,0 +1,61 @@
+---
+title: File Synchronization
+description: Keep protected files in sync across repositories
+---
+
+# File Synchronization
+
+Guardy's sync feature helps you maintain consistency of critical files (like configuration, hooks, or policies) across multiple repositories.
+
+## Why Sync Files?
+
+When working with multiple repositories, you often want to:
+- Share common git hooks configurations
+- Maintain consistent code quality standards
+- Sync security policies across projects
+- Keep team configurations up-to-date
+
+Guardy's sync feature makes this easy and automated.
+
+## Key Features
+
+- **Remote Repository Sync**: Pull files from a central repository
+- **Protected Files**: Prevent accidental modifications
+- **Selective Sync**: Choose which files to sync
+- **Automated Updates**: Keep files up-to-date automatically
+
+## Quick Start
+
+Configure sync in your `.guardy.yml`:
+
+```yaml
+sync:
+  enabled: true
+  source: "https://github.com/your-org/guardy-config"
+  files:
+    - ".guardy.yml"
+    - "hooks/"
+```
+
+Run sync:
+
+```bash
+guardy sync
+```
+
+## Learn More
+
+<Cards>
+  <Card title="Setup Guide" href="/docs/sync/setup">
+    Set up file synchronization for your project
+  </Card>
+  <Card title="Protected Files" href="/docs/sync/protected-files">
+    Understand how protected files work
+  </Card>
+  <Card title="Remote Repositories" href="/docs/sync/remote-repos">
+    Configure syncing from remote sources
+  </Card>
+  <Card title="Common Workflows" href="/docs/sync/workflows">
+    Examples of common sync patterns
+  </Card>
+</Cards>

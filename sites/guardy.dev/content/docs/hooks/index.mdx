@@ -1,0 +1,48 @@
+---
+title: Git Hooks Management
+description: Manage git hooks with Guardy for consistent development workflows
+---
+
+# Git Hooks Management
+
+Guardy provides a powerful and flexible git hooks system that helps maintain code quality and consistency across your development workflow.
+
+## What are Git Hooks?
+
+Git hooks are scripts that run automatically at specific points in your git workflow (before commit, before push, etc.). Guardy makes it easy to configure and manage these hooks across your team.
+
+## Key Features
+
+- **Built-in Hooks**: Pre-configured hooks for common tasks
+- **Custom Hooks**: Define your own hooks with simple configuration
+- **Fast Execution**: Native Rust implementation for speed
+- **Cross-platform**: Works on Linux, macOS, and Windows
+- **Flexible Configuration**: YAML-based configuration
+
+## Quick Start
+
+Install hooks in your repository:
+
+```bash
+guardy hooks install
+```
+
+Check hook status:
+
+```bash
+guardy status
+```
+
+## Learn More
+
+<Cards>
+  <Card title="Built-in Hooks" href="/docs/hooks/builtin-hooks">
+    Explore the pre-configured hooks available in Guardy
+  </Card>
+  <Card title="Custom Hooks" href="/docs/hooks/custom-hooks">
+    Learn how to create your own custom hooks
+  </Card>
+  <Card title="Configuration" href="/docs/hooks/configuration">
+    Configure hooks for your project
+  </Card>
+</Cards>

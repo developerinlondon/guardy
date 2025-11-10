@@ -1,0 +1,57 @@
+---
+title: Secret Scanning
+description: Fast and accurate secret detection to prevent credential leaks
+---
+
+# Secret Scanning
+
+Guardy's secret scanner helps you detect and prevent accidental commits of sensitive information like API keys, passwords, and tokens.
+
+## Features
+
+- **Fast Multi-threaded Scanning**: Scan large codebases quickly
+- **Entropy Analysis**: Detect high-entropy strings that may be secrets
+- **Pattern Matching**: Comprehensive built-in patterns for common secrets
+- **Custom Patterns**: Add your own detection patterns
+- **Low False Positives**: Smart detection reduces noise
+
+## Quick Start
+
+Scan your current directory:
+
+```bash
+guardy scan .
+```
+
+Scan specific files or directories:
+
+```bash
+guardy scan src/ tests/
+```
+
+## Detection Patterns
+
+Guardy detects:
+- API keys (AWS, Azure, GitHub, etc.)
+- Private keys (RSA, SSH, etc.)
+- Database credentials
+- OAuth tokens
+- JWT tokens
+- And more...
+
+## Learn More
+
+<Cards>
+  <Card title="Usage Guide" href="/docs/scan/usage">
+    Learn how to use the scanner effectively
+  </Card>
+  <Card title="Detection Patterns" href="/docs/scan/patterns">
+    Understand what patterns are detected
+  </Card>
+  <Card title="Custom Patterns" href="/docs/scan/custom-patterns">
+    Add your own detection patterns
+  </Card>
+  <Card title="CI/CD Integration" href="/docs/scan/integration">
+    Integrate scanning into your CI/CD pipeline
+  </Card>
+</Cards>

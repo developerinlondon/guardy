@@ -1,4 +1,22 @@
 {
   "title": "Documentation",
-  "pages": ["index", "getting-started", "configuration", "builtin-hooks", "cli"]
+  "pages": [
+    "index",
+    "---Getting Started---",
+    "getting-started",
+    "---Git Hooks---",
+    "hooks",
+    "---Secret Scanning---",
+    "scan",
+    "---File Sync---",
+    "sync",
+    "---Configuration---",
+    "configuration",
+    "---CLI Reference---",
+    "cli-reference",
+    "---Developer Guide---",
+    "developer-guide",
+    "---Reference---",
+    "reference"
+  ]
 }

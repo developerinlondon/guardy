@@ -657,7 +657,7 @@ impl HookExecutor {
 
         if !status.is_empty() {
             output::error!(
-                "✗ Repository has uncommitted changes. Please commit them before pushing:"
+                "Repository has uncommitted changes. Please commit them before pushing:"
             );
             for file in &status {
                 println!("  {}", file);

@@ -14,9 +14,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Guardy - Rust-Powered Git Hooks & Security Scanning",
+  title: "Guardy - Code Security Suite",
   description:
-    "Lightning-fast git hooks with built-in secret scanning, conventional commits, and AI-optimized workflows for modern development teams.",
+    "Code security suite for modern development teams. Prevent leaks and enforce standards with git hooks, secret scanning, and secure sync. Rust-powered efficiency for human and AI-driven development.",
 };
 
 export default function RootLayout({

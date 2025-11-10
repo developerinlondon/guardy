@@ -175,12 +175,10 @@ export default function Home() {
             <div className="space-y-8 lg:pt-8">
               <div className="space-y-4">
                 <p className="text-xl md:text-2xl text-slate-700 dark:text-muted-foreground leading-relaxed font-medium">
-                  Built for Heavy-Duty Performance, Efficiency and Optimal
-                  Coding for AI-Assisted Coding Teams
+                  Code Security Suite
                 </p>
                 <p className="text-lg text-slate-600 dark:text-muted-foreground/80 leading-relaxed">
-                  Enforce Security & Standards in Development, Stop Secrets
-                  before they Leak
+                  Protect your codebase from leaks, violations and security risks using git hooks, secrets scanner and secure file sync
                 </p>
               </div>
 
@@ -198,7 +196,8 @@ export default function Home() {
                       Maximum Efficiency
                     </h3>
                     <p className="text-sm text-muted-foreground">
-                      Fastest in the industry with single binary, zero dependencies, parallel execution
+                      Fastest in the industry with single binary, zero
+                      dependencies, parallel execution
                     </p>
                   </div>
                 </div>
@@ -210,10 +209,10 @@ export default function Home() {
                   </div>
                   <div>
                     <h3 className="font-semibold text-foreground mb-1">
-                      Built-in Secret Scanning
+                      Multi-Layer Protection
                     </h3>
                     <p className="text-sm text-muted-foreground">
-                      100+ patterns detect AWS keys, tokens, passwords and more
+                      Git hooks, 100+ secret patterns, and secure config sync in one suite
                     </p>
                   </div>
                 </div>
@@ -221,14 +220,15 @@ export default function Home() {
                 <div className="flex items-start gap-4">
                   <div className="relative flex-shrink-0 mt-1">
                     <div className="absolute inset-0 bg-green-600 dark:bg-green-600 blur-lg opacity-40" />
-                    <Box className="h-6 w-6 text-green-600 dark:text-green-400 relative z-10" />
+                    <Sparkles className="h-6 w-6 text-green-600 dark:text-green-400 relative z-10" />
                   </div>
                   <div>
                     <h3 className="font-semibold text-foreground mb-1">
-                      Secure File Synchronization
+                      AI-Era Ready
                     </h3>
                     <p className="text-sm text-muted-foreground">
-                      Sync protected configs and policies across repositories safely
+                      Enforce standards whether code is written by humans, AI
+                      assistants, or both
                     </p>
                   </div>
                 </div>

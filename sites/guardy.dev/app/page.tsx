@@ -51,13 +51,6 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-background text-foreground relative overflow-hidden transition-colors duration-300">
-      {/* Animated gradient orbs for Web3 feel - positioned behind Guardy heading */}
-      <div className="fixed inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-32 left-[8%] w-96 h-96 bg-purple-400 dark:bg-purple-600 rounded-full mix-blend-multiply dark:mix-blend-screen filter blur-3xl opacity-50 dark:opacity-20 animate-float" />
-        <div className="absolute top-28 left-[15%] w-80 h-80 bg-blue-400 dark:bg-blue-600 rounded-full mix-blend-multiply dark:mix-blend-screen filter blur-3xl opacity-50 dark:opacity-20 animate-float-delayed" />
-        <div className="absolute top-36 left-[5%] w-[28rem] h-[28rem] bg-indigo-400 dark:bg-cyan-600 rounded-full mix-blend-multiply dark:mix-blend-screen filter blur-3xl opacity-40 dark:opacity-10 animate-pulse" />
-      </div>
-
       {/* Grid pattern overlay */}
       <div className="fixed inset-0 bg-[url('/grid.svg')] bg-center [mask-image:linear-gradient(180deg,white,rgba(255,255,255,0))] opacity-50 dark:opacity-100" />
 
@@ -176,33 +169,35 @@ export default function Home() {
 
               {/* Install command */}
               <div className="flex flex-col items-start">
-                <div className="relative w-full max-w-xl">
+                <div className="relative w-auto inline-block">
                   {/* Glow effect */}
-                  <div className="absolute inset-0 bg-gradient-to-r from-blue-600/20 via-cyan-600/20 to-purple-600/20 blur-2xl" />
+                  <div className="absolute inset-0 bg-gradient-to-r from-blue-600/20 via-cyan-600/20 to-purple-600/20 blur-lg" />
 
                   {/* Main command container */}
                   <div className="relative group">
-                    <div className="absolute inset-0 bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 dark:from-blue-600 dark:via-cyan-600 dark:to-purple-600 rounded-xl opacity-80 blur-sm group-hover:blur-md transition-all duration-300" />
-                    <div className="relative bg-card/80 backdrop-blur-2xl rounded-xl px-6 py-4 border border-border group-hover:border-border/50 transition-all duration-300">
-                      <div className="flex items-center gap-3">
+                    <div className="absolute inset-0 bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 dark:from-blue-600 dark:via-cyan-600 dark:to-purple-600 rounded-md opacity-80 blur-sm group-hover:blur-md transition-all duration-300" />
+                    <div className="relative bg-card/80 backdrop-blur-2xl rounded-md px-3 py-1.5 border border-border group-hover:border-border/50 transition-all duration-300">
+                      <div className="flex items-center gap-1.5">
                         <div className="relative flex-shrink-0">
-                          <Terminal className="h-5 w-5 text-blue-600 dark:text-cyan-400" />
-                          <div className="absolute inset-0 bg-blue-600 dark:bg-cyan-400 blur-lg opacity-40" />
+                          <Terminal className="h-3.5 w-3.5 text-blue-600 dark:text-cyan-400" />
+                          <div className="absolute inset-0 bg-blue-600 dark:bg-cyan-400 blur-md opacity-40" />
                         </div>
-                        <code className="text-base md:text-lg font-mono text-slate-900 dark:text-foreground">
+                        <code className="text-xs font-mono text-slate-900 dark:text-foreground">
                           curl guardy.run | sh
                         </code>
                         <Button
                           variant="ghost"
                           size="icon"
-                          onClick={() => copyToClipboard("curl guardy.run | sh")}
-                          className="relative group/btn flex-shrink-0 h-8 w-8"
+                          onClick={() =>
+                            copyToClipboard("curl guardy.run | sh")
+                          }
+                          className="relative group/btn flex-shrink-0 h-5 w-5 p-0"
                         >
-                          <div className="absolute inset-0 bg-gradient-to-r from-blue-600 to-cyan-600 rounded-lg opacity-0 group-hover/btn:opacity-20 transition-opacity" />
+                          <div className="absolute inset-0 bg-gradient-to-r from-blue-600 to-cyan-600 rounded opacity-0 group-hover/btn:opacity-20 transition-opacity" />
                           {copied ? (
-                            <Check className="h-4 w-4 text-green-400 relative z-10" />
+                            <Check className="h-2.5 w-2.5 text-green-400 relative z-10" />
                           ) : (
-                            <Copy className="h-4 w-4 text-muted-foreground group-hover/btn:text-foreground relative z-10" />
+                            <Copy className="h-2.5 w-2.5 text-muted-foreground group-hover/btn:text-foreground relative z-10" />
                           )}
                         </Button>
                       </div>
@@ -334,58 +329,97 @@ export default function Home() {
                   <div className="relative bg-slate-50 dark:bg-black/60 backdrop-blur-2xl border border-slate-200 dark:border-white/10 rounded-2xl p-8">
                     <pre className="text-base text-slate-900 dark:text-white/90 font-mono overflow-x-auto">
                       <code>
-                        <span className="text-slate-500 dark:text-cyan-400"># .guardy.yaml</span>
+                        <span className="text-slate-500 dark:text-cyan-400">
+                          # .guardy.yaml
+                        </span>
                         {"\n"}
-                        <span className="text-purple-600 dark:text-purple-400">hooks:</span>
+                        <span className="text-purple-600 dark:text-purple-400">
+                          hooks:
+                        </span>
                         {"\n"}
                         {"  "}
-                        <span className="text-blue-600 dark:text-blue-400">pre-commit:</span>
+                        <span className="text-blue-600 dark:text-blue-400">
+                          pre-commit:
+                        </span>
                         {"\n"}
                         {"    "}
-                        <span className="text-green-600 dark:text-green-400">builtin:</span>{" "}
-                        <span className="text-amber-600 dark:text-yellow-400">[</span>
+                        <span className="text-green-600 dark:text-green-400">
+                          builtin:
+                        </span>{" "}
+                        <span className="text-amber-600 dark:text-yellow-400">
+                          [
+                        </span>
                         {'"scan_secrets"'}
-                        <span className="text-amber-600 dark:text-yellow-400">]</span>
+                        <span className="text-amber-600 dark:text-yellow-400">
+                          ]
+                        </span>
                         {"\n"}
                         {"    "}
-                        <span className="text-green-600 dark:text-green-400">commands:</span>
+                        <span className="text-green-600 dark:text-green-400">
+                          commands:
+                        </span>
                         {"\n"}
                         {"      "}
-                        <span className="text-blue-600 dark:text-blue-400">format:</span>
+                        <span className="text-blue-600 dark:text-blue-400">
+                          format:
+                        </span>
                         {"\n"}
                         {"        "}
-                        <span className="text-green-600 dark:text-green-400">run:</span> dprint fmt
+                        <span className="text-green-600 dark:text-green-400">
+                          run:
+                        </span>{" "}
+                        dprint fmt
                         {"\n"}
                         {"        "}
-                        <span className="text-green-600 dark:text-green-400">glob:</span>{" "}
-                        <span className="text-amber-600 dark:text-yellow-400">[</span>
+                        <span className="text-green-600 dark:text-green-400">
+                          glob:
+                        </span>{" "}
+                        <span className="text-amber-600 dark:text-yellow-400">
+                          [
+                        </span>
                         {'"*.{ts,js,json,md}"'}
-                        <span className="text-amber-600 dark:text-yellow-400">]</span>
+                        <span className="text-amber-600 dark:text-yellow-400">
+                          ]
+                        </span>
                         {"\n"}
                         {"        "}
                         <span className="text-green-600 dark:text-green-400">
                           stage_fixed:
                         </span>{" "}
-                        <span className="text-orange-600 dark:text-orange-400">true</span>
+                        <span className="text-orange-600 dark:text-orange-400">
+                          true
+                        </span>
                         {"\n"}
                         {"\n"}
                         {"  "}
-                        <span className="text-blue-600 dark:text-blue-400">commit-msg:</span>
+                        <span className="text-blue-600 dark:text-blue-400">
+                          commit-msg:
+                        </span>
                         {"\n"}
                         {"    "}
-                        <span className="text-green-600 dark:text-green-400">builtin:</span>{" "}
-                        <span className="text-amber-600 dark:text-yellow-400">[</span>
+                        <span className="text-green-600 dark:text-green-400">
+                          builtin:
+                        </span>{" "}
+                        <span className="text-amber-600 dark:text-yellow-400">
+                          [
+                        </span>
                         {'"conventional_commits"'}
-                        <span className="text-amber-600 dark:text-yellow-400">]</span>
+                        <span className="text-amber-600 dark:text-yellow-400">
+                          ]
+                        </span>
                         {"\n"}
                         {"\n"}
-                        <span className="text-purple-600 dark:text-purple-400">settings:</span>
+                        <span className="text-purple-600 dark:text-purple-400">
+                          settings:
+                        </span>
                         {"\n"}
                         {"  "}
                         <span className="text-green-600 dark:text-green-400">
                           max_workers:
                         </span>{" "}
-                        <span className="text-orange-600 dark:text-orange-400">4</span>
+                        <span className="text-orange-600 dark:text-orange-400">
+                          4
+                        </span>
                       </code>
                     </pre>
                   </div>
@@ -402,41 +436,68 @@ export default function Home() {
                           # Initialize in your project
                         </span>
                         {"\n"}
-                        <span className="text-green-600 dark:text-green-400">$</span> guardy init
+                        <span className="text-green-600 dark:text-green-400">
+                          $
+                        </span>{" "}
+                        guardy init
                         {"\n"}
-                        <span className="text-green-600 dark:text-green-400">✓</span> Created
-                        .guardy.yaml{"\n"}
+                        <span className="text-green-600 dark:text-green-400">
+                          ✓
+                        </span>{" "}
+                        Created .guardy.yaml{"\n"}
                         {"\n"}
                         <span className="text-slate-500 dark:text-cyan-400">
                           # Install git hooks
                         </span>
                         {"\n"}
-                        <span className="text-green-600 dark:text-green-400">$</span> guardy hooks
-                        install{"\n"}
-                        <span className="text-green-600 dark:text-green-400">✓</span> Installed
-                        pre-commit hook{"\n"}
-                        <span className="text-green-600 dark:text-green-400">✓</span> Installed
-                        commit-msg hook{"\n"}
-                        <span className="text-green-600 dark:text-green-400">✓</span> Installed
-                        pre-push hook{"\n"}
+                        <span className="text-green-600 dark:text-green-400">
+                          $
+                        </span>{" "}
+                        guardy hooks install{"\n"}
+                        <span className="text-green-600 dark:text-green-400">
+                          ✓
+                        </span>{" "}
+                        Installed pre-commit hook{"\n"}
+                        <span className="text-green-600 dark:text-green-400">
+                          ✓
+                        </span>{" "}
+                        Installed commit-msg hook{"\n"}
+                        <span className="text-green-600 dark:text-green-400">
+                          ✓
+                        </span>{" "}
+                        Installed pre-push hook{"\n"}
                         {"\n"}
                         <span className="text-slate-500 dark:text-cyan-400">
                           # That&apos;s it! Guardy now protects your commits
                         </span>
                         {"\n"}
-                        <span className="text-green-600 dark:text-green-400">$</span> git commit -m
-                        &quot;feat: add new feature&quot;{"\n"}
-                        <span className="text-green-600 dark:text-green-400">✓</span> secret-scan:
-                        No secrets found{" "}
-                        <span className="text-slate-400 dark:text-white/40">(12ms)</span>
+                        <span className="text-green-600 dark:text-green-400">
+                          $
+                        </span>{" "}
+                        git commit -m &quot;feat: add new feature&quot;{"\n"}
+                        <span className="text-green-600 dark:text-green-400">
+                          ✓
+                        </span>{" "}
+                        secret-scan: No secrets found{" "}
+                        <span className="text-slate-400 dark:text-white/40">
+                          (12ms)
+                        </span>
                         {"\n"}
-                        <span className="text-green-600 dark:text-green-400">✓</span> format: 3
-                        files formatted{" "}
-                        <span className="text-slate-400 dark:text-white/40">(45ms)</span>
+                        <span className="text-green-600 dark:text-green-400">
+                          ✓
+                        </span>{" "}
+                        format: 3 files formatted{" "}
+                        <span className="text-slate-400 dark:text-white/40">
+                          (45ms)
+                        </span>
                         {"\n"}
-                        <span className="text-green-600 dark:text-green-400">✓</span> conventional:
-                        Valid commit message{" "}
-                        <span className="text-slate-400 dark:text-white/40">(3ms)</span>
+                        <span className="text-green-600 dark:text-green-400">
+                          ✓
+                        </span>{" "}
+                        conventional: Valid commit message{" "}
+                        <span className="text-slate-400 dark:text-white/40">
+                          (3ms)
+                        </span>
                       </code>
                     </pre>
                   </div>
@@ -459,9 +520,7 @@ export default function Home() {
                   Guardy
                 </span>
               </div>
-              <p className="text-sm text-muted-foreground">
-                Fast, secure git hooks in Rust with built-in secret scanning.
-              </p>
+              <p className="text-sm text-muted-foreground">Protect Your Code</p>
             </div>
 
             {/* Documentation */}

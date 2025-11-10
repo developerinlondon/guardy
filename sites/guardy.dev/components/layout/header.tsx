@@ -1,6 +1,6 @@
 "use client";
 
-import { Shield, GitBranch, Moon, Sun } from "lucide-react";
+import { Shield, Gitlab, Moon, Sun } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { useState, useEffect } from "react";
@@ -119,7 +119,7 @@ export function Header() {
               size="icon"
               className="text-muted-foreground hover:text-foreground border border-border hover:bg-accent transition-all duration-200"
             >
-              <GitBranch className="h-5 w-5" />
+              <Gitlab className="h-5 w-5" />
             </Button>
           </Link>
           <Link href="/docs/getting-started">

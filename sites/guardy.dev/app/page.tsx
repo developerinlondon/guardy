@@ -157,7 +157,9 @@ export default function Home() {
                   <div className="absolute inset-0 bg-gradient-to-r from-blue-600 to-indigo-600 dark:from-blue-600 dark:to-cyan-600 blur-2xl opacity-60 dark:opacity-50" />
                   <Shield className="h-20 w-20 md:h-28 md:w-28 text-blue-900 dark:text-foreground relative z-10" />
                 </div>
-                <span className="text-blue-900 dark:text-foreground">Guardy</span>
+                <span className="text-blue-900 dark:text-foreground">
+                  Guardy
+                </span>
               </span>
               <span className="block relative mt-6">
                 <span className="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 dark:from-blue-400 dark:via-cyan-400 dark:to-purple-500 bg-clip-text text-transparent">
@@ -213,7 +215,9 @@ export default function Home() {
             </div>
 
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-6 mt-6 text-sm">
-              <span className="text-slate-600 dark:text-muted-foreground">Also available via:</span>
+              <span className="text-slate-600 dark:text-muted-foreground">
+                Also available via:
+              </span>
               <code className="text-blue-600 dark:text-cyan-400/80 bg-card/60 backdrop-blur-xl px-3 py-1.5 rounded-lg border border-blue-300 dark:border-cyan-400/20">
                 mise use -g gitlab:deepbrain.space/guardy
               </code>
@@ -356,39 +360,43 @@ export default function Home() {
                         {"  "}
                         <span className="text-blue-400">pre-commit:</span>
                         {"\n"}
-                        {"    - "}
-                        <span className="text-green-400">name:</span>{" "}
-                        secret-scan{"\n"}
+                        {"    "}
+                        <span className="text-green-400">builtin:</span>{" "}
+                        <span className="text-yellow-400">[</span>
+                        {'"scan_secrets"'}
+                        <span className="text-yellow-400">]</span>
+                        {"\n"}
+                        {"    "}
+                        <span className="text-green-400">commands:</span>
+                        {"\n"}
                         {"      "}
-                        <span className="text-green-400">run:</span> guardy scan
+                        <span className="text-blue-400">format:</span>
                         {"\n"}
-                        {"\n"}
-                        {"    - "}
-                        <span className="text-green-400">name:</span> format
-                        {"\n"}
-                        {"      "}
+                        {"        "}
                         <span className="text-green-400">run:</span> dprint fmt
                         {"\n"}
-                        {"      "}
-                        <span className="text-green-400">files:</span>{" "}
+                        {"        "}
+                        <span className="text-green-400">glob:</span>{" "}
+                        <span className="text-yellow-400">[</span>
                         {'"*.{ts,js,json,md}"'}
+                        <span className="text-yellow-400">]</span>
+                        {"\n"}
+                        {"        "}
+                        <span className="text-green-400">stage_fixed:</span>{" "}
+                        <span className="text-orange-400">true</span>
                         {"\n"}
                         {"\n"}
                         {"  "}
                         <span className="text-blue-400">commit-msg:</span>
                         {"\n"}
-                        {"    - "}
-                        <span className="text-green-400">name:</span>{" "}
-                        conventional{"\n"}
-                        {"      "}
-                        <span className="text-green-400">run:</span> guardy
-                        commit-msg{"\n"}
+                        {"    "}
+                        <span className="text-green-400">builtin:</span>{" "}
+                        <span className="text-yellow-400">[</span>
+                        {'"conventional_commits"'}
+                        <span className="text-yellow-400">]</span>
+                        {"\n"}
                         {"\n"}
                         <span className="text-purple-400">settings:</span>
-                        {"\n"}
-                        {"  "}
-                        <span className="text-green-400">parallel:</span>{" "}
-                        <span className="text-orange-400">true</span>
                         {"\n"}
                         {"  "}
                         <span className="text-green-400">

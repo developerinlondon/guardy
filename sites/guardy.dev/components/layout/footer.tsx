@@ -135,8 +135,7 @@ export function Footer() {
             <ul className="space-y-2 text-sm">
               <li>
                 <Link
-                  href="https://gitlab.com/deepbrain.space/guardy/-/blob/main/LICENSE"
-                  target="_blank"
+                  href="/license"
                   className="text-muted-foreground hover:text-foreground transition-colors"
                 >
                   License

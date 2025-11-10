@@ -51,9 +51,9 @@ export default function Home() {
     <div className="min-h-screen bg-background text-foreground relative overflow-hidden transition-colors duration-300">
       {/* Animated gradient orbs for Web3 feel */}
       <div className="fixed inset-0 overflow-hidden">
-        <div className="absolute -top-40 -right-40 w-80 h-80 bg-purple-500 dark:bg-purple-600 rounded-full mix-blend-screen filter blur-3xl opacity-20 animate-float" />
-        <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-blue-500 dark:bg-blue-600 rounded-full mix-blend-screen filter blur-3xl opacity-20 animate-float-delayed" />
-        <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-cyan-500 dark:bg-cyan-600 rounded-full mix-blend-screen filter blur-3xl opacity-10 animate-pulse" />
+        <div className="absolute -top-40 -right-40 w-80 h-80 bg-purple-400 dark:bg-purple-600 rounded-full mix-blend-multiply dark:mix-blend-screen filter blur-3xl opacity-50 dark:opacity-20 animate-float" />
+        <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-blue-400 dark:bg-blue-600 rounded-full mix-blend-multiply dark:mix-blend-screen filter blur-3xl opacity-50 dark:opacity-20 animate-float-delayed" />
+        <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-indigo-400 dark:bg-cyan-600 rounded-full mix-blend-multiply dark:mix-blend-screen filter blur-3xl opacity-40 dark:opacity-10 animate-pulse" />
       </div>
 
       {/* Grid pattern overlay */}
@@ -67,9 +67,7 @@ export default function Home() {
               <div className="absolute inset-0 bg-gradient-to-r from-blue-600 to-cyan-600 blur-lg opacity-50" />
               <Shield className="h-8 w-8 text-foreground relative z-10" />
             </div>
-            <span className="text-xl font-bold text-foreground">
-              Guardy
-            </span>
+            <span className="text-xl font-bold text-foreground">Guardy</span>
           </div>
 
           <nav className="hidden md:flex items-center gap-8">
@@ -88,10 +86,10 @@ export default function Home() {
               <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-gradient-to-r from-blue-500 to-cyan-500 group-hover:w-full transition-all duration-300" />
             </Link>
             <Link
-              href="/pricing"
+              href="/roadmap"
               className="text-muted-foreground hover:text-foreground transition-all duration-200 relative group"
             >
-              Pricing
+              Roadmap
               <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-gradient-to-r from-blue-500 to-cyan-500 group-hover:w-full transition-all duration-300" />
             </Link>
           </nav>
@@ -144,7 +142,9 @@ export default function Home() {
                 <Sparkles className="h-4 w-4 mr-2 text-cyan-400" />
                 <span className="font-medium">v0.2.3</span>
                 <span className="mx-2 text-muted-foreground">•</span>
-                <span className="text-muted-foreground">Built-in Hooks Added</span>
+                <span className="text-muted-foreground">
+                  Built-in Hooks Added
+                </span>
               </Badge>
             </div>
           </div>
@@ -154,23 +154,23 @@ export default function Home() {
             <h1 className="text-6xl md:text-8xl font-bold mb-8 leading-none">
               <span className="flex items-center justify-center gap-6 mb-4">
                 <div className="relative">
-                  <div className="absolute inset-0 bg-gradient-to-r from-blue-600 to-cyan-600 blur-2xl opacity-50" />
-                  <Shield className="h-20 w-20 md:h-28 md:w-28 text-foreground relative z-10" />
+                  <div className="absolute inset-0 bg-gradient-to-r from-blue-600 to-indigo-600 dark:from-blue-600 dark:to-cyan-600 blur-2xl opacity-60 dark:opacity-50" />
+                  <Shield className="h-20 w-20 md:h-28 md:w-28 text-blue-900 dark:text-foreground relative z-10" />
                 </div>
-                <span className="text-foreground">Guardy</span>
+                <span className="text-blue-900 dark:text-foreground">Guardy</span>
               </span>
               <span className="block relative mt-6">
-                <span className="bg-gradient-to-r from-blue-400 via-cyan-400 to-purple-500 bg-clip-text text-transparent">
+                <span className="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 dark:from-blue-400 dark:via-cyan-400 dark:to-purple-500 bg-clip-text text-transparent">
                   Protect Your Code
                 </span>
                 <div className="absolute -inset-x-4 -inset-y-2 bg-gradient-to-r from-blue-600/20 to-purple-600/20 blur-2xl" />
               </span>
             </h1>
-            <p className="text-xl md:text-2xl text-muted-foreground mb-4 max-w-3xl mx-auto leading-relaxed font-medium">
+            <p className="text-xl md:text-2xl text-slate-700 dark:text-muted-foreground mb-4 max-w-3xl mx-auto leading-relaxed font-medium">
               Built for Heavy-Duty Performance, Efficiency and Optimal Coding
               for AI-Assisted Coding Teams
             </p>
-            <p className="text-lg md:text-xl text-muted-foreground/80 max-w-3xl mx-auto leading-relaxed">
+            <p className="text-lg md:text-xl text-slate-600 dark:text-muted-foreground/80 max-w-3xl mx-auto leading-relaxed">
               Enforce Security & Standards in Development, Stop Secrets before
               they Leak
             </p>
@@ -184,22 +184,20 @@ export default function Home() {
 
               {/* Main command container */}
               <div className="relative group">
-                <div className="absolute inset-0 bg-gradient-to-r from-blue-600 via-cyan-600 to-purple-600 rounded-xl opacity-80 blur-sm group-hover:blur-md transition-all duration-300" />
+                <div className="absolute inset-0 bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 dark:from-blue-600 dark:via-cyan-600 dark:to-purple-600 rounded-xl opacity-80 blur-sm group-hover:blur-md transition-all duration-300" />
                 <div className="relative bg-card/80 backdrop-blur-2xl rounded-xl px-6 py-4 border border-border group-hover:border-border/50 transition-all duration-300">
                   <div className="flex items-center justify-center gap-3">
                     <div className="relative flex-shrink-0">
-                      <Terminal className="h-5 w-5 text-cyan-400" />
-                      <div className="absolute inset-0 bg-cyan-400 blur-lg opacity-40" />
+                      <Terminal className="h-5 w-5 text-blue-600 dark:text-cyan-400" />
+                      <div className="absolute inset-0 bg-blue-600 dark:bg-cyan-400 blur-lg opacity-40" />
                     </div>
-                    <code className="text-base md:text-lg font-mono text-foreground">
+                    <code className="text-base md:text-lg font-mono text-slate-900 dark:text-foreground">
                       curl guardy.run | sh
                     </code>
                     <Button
                       variant="ghost"
                       size="icon"
-                      onClick={() =>
-                        copyToClipboard("curl guardy.run | sh")
-                      }
+                      onClick={() => copyToClipboard("curl guardy.run | sh")}
                       className="relative group/btn flex-shrink-0 h-8 w-8"
                     >
                       <div className="absolute inset-0 bg-gradient-to-r from-blue-600 to-cyan-600 rounded-lg opacity-0 group-hover/btn:opacity-20 transition-opacity" />
@@ -215,11 +213,11 @@ export default function Home() {
             </div>
 
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-6 mt-6 text-sm">
-              <span className="text-muted-foreground">Also available via:</span>
-              <code className="text-cyan-400/80 bg-card/60 backdrop-blur-xl px-3 py-1.5 rounded-lg border border-cyan-400/20">
+              <span className="text-slate-600 dark:text-muted-foreground">Also available via:</span>
+              <code className="text-blue-600 dark:text-cyan-400/80 bg-card/60 backdrop-blur-xl px-3 py-1.5 rounded-lg border border-blue-300 dark:border-cyan-400/20">
                 mise use -g gitlab:deepbrain.space/guardy
               </code>
-              <code className="text-cyan-400/80 bg-card/60 backdrop-blur-xl px-3 py-1.5 rounded-lg border border-cyan-400/20">
+              <code className="text-blue-600 dark:text-cyan-400/80 bg-card/60 backdrop-blur-xl px-3 py-1.5 rounded-lg border border-blue-300 dark:border-cyan-400/20">
                 cargo install guardy
               </code>
             </div>

@@ -261,7 +261,7 @@ export default function ComparePage() {
                   </td>
                   <td className="text-center py-4 px-4">
                     <span className="text-green-600 dark:text-green-400 font-semibold">
-                      Blazing fast
+                      Fast
                     </span>
                   </td>
                   <td className="text-center py-4 px-4 text-muted-foreground">

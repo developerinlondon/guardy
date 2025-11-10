@@ -1,6 +1,7 @@
 import { type BaseLayoutProps } from "fumadocs-ui/layouts/shared";
-import { Shield } from "lucide-react";
+import { Shield, Gitlab } from "lucide-react";
 import { ThemeSwitcher } from "@/components/theme-switcher";
+import Link from "next/link";
 
 export const baseOptions: BaseLayoutProps = {
   nav: {
@@ -15,7 +16,18 @@ export const baseOptions: BaseLayoutProps = {
         </span>
       </div>
     ),
-    children: <ThemeSwitcher />,
+    children: (
+      <div className="flex items-center gap-2">
+        <Link
+          href="https://gitlab.com/deepbrain.space/guardy"
+          target="_blank"
+          className="text-muted-foreground hover:text-foreground transition-colors"
+        >
+          <Gitlab className="h-5 w-5" />
+        </Link>
+        <ThemeSwitcher />
+      </div>
+    ),
   },
   links: [
     {

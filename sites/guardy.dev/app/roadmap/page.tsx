@@ -37,7 +37,7 @@ export default function RoadmapPage() {
             </span>
           </h1>
           <p className="text-lg md:text-xl text-muted-foreground max-w-3xl mx-auto">
-            Our vision for the future of secure Developer Workflows
+            Our vision for the future of code security and protected codebases
           </p>
         </div>
       </section>

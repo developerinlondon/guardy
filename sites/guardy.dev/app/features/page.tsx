@@ -19,9 +19,9 @@ export default function FeaturesPage() {
   const features = [
     {
       icon: "🦀",
-      title: "Rust-Powered Performance",
+      title: "Maximum Efficiency",
       description:
-        "10-100x faster than Python/Node alternatives with parallel execution. Written in Rust for maximum speed and reliability.",
+        "Fastest in the industry with single binary, zero dependencies, and parallel execution. Written in Rust for maximum performance, efficiency and safety.",
       color: "from-orange-600 to-red-600",
       iconColor: "text-orange-600",
     },
@@ -81,6 +81,14 @@ export default function FeaturesPage() {
       color: "from-yellow-600 to-orange-600",
       iconColor: "text-yellow-600",
     },
+    {
+      icon: Globe,
+      title: "Secure File Synchronization",
+      description:
+        "Sync protected security configurations and policies across multiple repositories. Ensure uniform protection standards across your codebase.",
+      color: "from-emerald-600 to-teal-600",
+      iconColor: "text-emerald-600",
+    },
   ];
 
   return (
@@ -96,8 +104,7 @@ export default function FeaturesPage() {
             </span>
           </h1>
           <p className="text-lg md:text-xl text-muted-foreground max-w-3xl mx-auto">
-            Built-in capabilities that keep your code secure and your workflow
-            fast
+            Integrated security layers that protect your codebase while maintaining maximum efficiency
           </p>
         </div>
       </section>

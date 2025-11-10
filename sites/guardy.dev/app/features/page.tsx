@@ -104,7 +104,8 @@ export default function FeaturesPage() {
             </span>
           </h1>
           <p className="text-lg md:text-xl text-muted-foreground max-w-3xl mx-auto">
-            Integrated security layers that protect your codebase while maintaining maximum efficiency
+            Integrated security layers that protect your codebase while
+            maintaining maximum efficiency
           </p>
         </div>
       </section>

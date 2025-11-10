@@ -13,19 +13,15 @@ export default function RoadmapPage() {
     "Built-in secret scanning",
     "Conventional commit validation",
     "Parallel hook execution",
-    "Custom command hooks"
+    "Custom command hooks",
   ];
 
-  const inProgress = [
-    "Documentation RAG",
-    "AI interface",
-    "MCP Server"
-  ];
+  const inProgress = ["Documentation RAG", "AI interface", "MCP Server"];
 
   const planned = [
     "Cloud-based Secret Scanning",
     "GitHub/GitLab App Integration",
-    "Enterprise Plans"
+    "Enterprise Plans",
   ];
 
   return (
@@ -56,7 +52,9 @@ export default function RoadmapPage() {
                 <CheckCircle className="h-6 w-6 text-white" />
               </div>
               <div className="text-center mb-4">
-                <h2 className="text-2xl font-bold text-foreground mb-2">Released</h2>
+                <h2 className="text-2xl font-bold text-foreground mb-2">
+                  Released
+                </h2>
                 <Badge className="bg-green-600/20 text-green-600 dark:text-green-400 border-green-600/30">
                   v0.2
                 </Badge>
@@ -65,7 +63,9 @@ export default function RoadmapPage() {
                 {released.map((item, index) => (
                   <li key={index} className="flex items-start gap-3">
                     <CheckCircle className="h-5 w-5 text-green-600 dark:text-green-400 flex-shrink-0 mt-0.5" />
-                    <span className="text-sm text-muted-foreground">{item}</span>
+                    <span className="text-sm text-muted-foreground">
+                      {item}
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -77,7 +77,9 @@ export default function RoadmapPage() {
                 <Clock className="h-6 w-6 text-white" />
               </div>
               <div className="text-center mb-4">
-                <h2 className="text-2xl font-bold text-foreground mb-2">In Progress</h2>
+                <h2 className="text-2xl font-bold text-foreground mb-2">
+                  In Progress
+                </h2>
                 <Badge className="bg-blue-600/20 text-blue-600 dark:text-blue-400 border-blue-600/30">
                   v0.3
                 </Badge>
@@ -86,7 +88,9 @@ export default function RoadmapPage() {
                 {inProgress.map((item, index) => (
                   <li key={index} className="flex items-start gap-3">
                     <Clock className="h-5 w-5 text-blue-600 dark:text-blue-400 flex-shrink-0 mt-0.5" />
-                    <span className="text-sm text-muted-foreground">{item}</span>
+                    <span className="text-sm text-muted-foreground">
+                      {item}
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -98,7 +102,9 @@ export default function RoadmapPage() {
                 <Lightbulb className="h-6 w-6 text-white" />
               </div>
               <div className="text-center mb-4">
-                <h2 className="text-2xl font-bold text-foreground mb-2">Planned</h2>
+                <h2 className="text-2xl font-bold text-foreground mb-2">
+                  Planned
+                </h2>
                 <Badge className="bg-purple-600/20 text-purple-600 dark:text-purple-400 border-purple-600/30">
                   v0.4+
                 </Badge>
@@ -107,7 +113,9 @@ export default function RoadmapPage() {
                 {planned.map((item, index) => (
                   <li key={index} className="flex items-start gap-3">
                     <Lightbulb className="h-5 w-5 text-purple-600 dark:text-purple-400 flex-shrink-0 mt-0.5" />
-                    <span className="text-sm text-muted-foreground">{item}</span>
+                    <span className="text-sm text-muted-foreground">
+                      {item}
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -124,7 +132,8 @@ export default function RoadmapPage() {
               Shape the Future of Guardy
             </h2>
             <p className="text-lg text-muted-foreground mb-8 max-w-2xl mx-auto">
-              We value community feedback! Have a feature request or suggestion? Let us know on GitLab.
+              We value community feedback! Have a feature request or suggestion?
+              Let us know on GitLab.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Link

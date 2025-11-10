@@ -20,7 +20,10 @@ export function Footer() {
             <h3 className="font-semibold text-foreground">Documentation</h3>
             <ul className="space-y-2 text-sm">
               <li>
-                <Link href="/docs" className="text-muted-foreground hover:text-foreground transition-colors">
+                <Link
+                  href="/docs"
+                  className="text-muted-foreground hover:text-foreground transition-colors"
+                >
                   Introduction
                 </Link>
               </li>
@@ -41,7 +44,10 @@ export function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/docs/cli" className="text-muted-foreground hover:text-foreground transition-colors">
+                <Link
+                  href="/docs/cli"
+                  className="text-muted-foreground hover:text-foreground transition-colors"
+                >
                   CLI Reference
                 </Link>
               </li>
@@ -53,7 +59,10 @@ export function Footer() {
             <h3 className="font-semibold text-foreground">Resources</h3>
             <ul className="space-y-2 text-sm">
               <li>
-                <Link href="/roadmap" className="text-muted-foreground hover:text-foreground transition-colors">
+                <Link
+                  href="/roadmap"
+                  className="text-muted-foreground hover:text-foreground transition-colors"
+                >
                   Roadmap
                 </Link>
               </li>
@@ -134,12 +143,18 @@ export function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/terms" className="text-muted-foreground hover:text-foreground transition-colors">
+                <Link
+                  href="/terms"
+                  className="text-muted-foreground hover:text-foreground transition-colors"
+                >
                   Terms of Service
                 </Link>
               </li>
               <li>
-                <Link href="/privacy" className="text-muted-foreground hover:text-foreground transition-colors">
+                <Link
+                  href="/privacy"
+                  className="text-muted-foreground hover:text-foreground transition-colors"
+                >
                   Privacy Policy
                 </Link>
               </li>

@@ -60,7 +60,7 @@ export default function Home() {
       <div className="fixed inset-0 bg-[url('/grid.svg')] bg-center [mask-image:linear-gradient(180deg,white,rgba(255,255,255,0))] opacity-50 dark:opacity-100" />
 
       {/* Ultra-modern glassmorphic header */}
-      <header className="fixed top-0 left-0 right-0 z-50 backdrop-blur-2xl bg-background/20 border-b border-border">
+      <header className="fixed top-0 left-0 right-0 z-50 backdrop-blur-2xl bg-background/95 border-b border-border">
         <div className="container mx-auto px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="relative">
@@ -70,7 +70,7 @@ export default function Home() {
             <span className="text-xl font-bold text-foreground">Guardy</span>
           </div>
 
-          <nav className="hidden md:flex items-center gap-8">
+          <nav className="flex items-center gap-8">
             <Link
               href="/docs"
               className="text-muted-foreground hover:text-foreground transition-all duration-200 relative group"
@@ -382,7 +382,9 @@ export default function Home() {
                         <span className="text-yellow-400">]</span>
                         {"\n"}
                         {"        "}
-                        <span className="text-green-400">stage_fixed:</span>{" "}
+                        <span className="text-green-400">
+                          stage_fixed:
+                        </span>{" "}
                         <span className="text-orange-400">true</span>
                         {"\n"}
                         {"\n"}
@@ -463,6 +465,156 @@ export default function Home() {
           </div>
         </div>
       </main>
+
+      {/* Footer */}
+      <footer className="relative border-t border-border bg-background/50 backdrop-blur-xl">
+        <div className="container mx-auto px-6 py-12">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
+            {/* Brand */}
+            <div className="space-y-4">
+              <div className="flex items-center gap-3">
+                <Shield className="h-6 w-6 text-blue-600 dark:text-foreground" />
+                <span className="text-lg font-bold text-foreground">
+                  Guardy
+                </span>
+              </div>
+              <p className="text-sm text-muted-foreground">
+                Fast, secure git hooks in Rust with built-in secret scanning.
+              </p>
+            </div>
+
+            {/* Documentation */}
+            <div className="space-y-4">
+              <h3 className="font-semibold text-foreground">Documentation</h3>
+              <ul className="space-y-2 text-sm">
+                <li>
+                  <Link
+                    href="/docs"
+                    className="text-muted-foreground hover:text-foreground transition-colors"
+                  >
+                    Introduction
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href="/docs/getting-started"
+                    className="text-muted-foreground hover:text-foreground transition-colors"
+                  >
+                    Getting Started
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href="/docs/configuration"
+                    className="text-muted-foreground hover:text-foreground transition-colors"
+                  >
+                    Configuration
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href="/docs/cli"
+                    className="text-muted-foreground hover:text-foreground transition-colors"
+                  >
+                    CLI Reference
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            {/* Resources */}
+            <div className="space-y-4">
+              <h3 className="font-semibold text-foreground">Resources</h3>
+              <ul className="space-y-2 text-sm">
+                <li>
+                  <Link
+                    href="/roadmap"
+                    className="text-muted-foreground hover:text-foreground transition-colors"
+                  >
+                    Roadmap
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href="https://gitlab.com/deepbrain.space/guardy/-/issues"
+                    target="_blank"
+                    className="text-muted-foreground hover:text-foreground transition-colors"
+                  >
+                    Issues
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href="https://gitlab.com/deepbrain.space/guardy/-/blob/main/CHANGELOG.md"
+                    target="_blank"
+                    className="text-muted-foreground hover:text-foreground transition-colors"
+                  >
+                    Changelog
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href="https://crates.io/crates/guardy"
+                    target="_blank"
+                    className="text-muted-foreground hover:text-foreground transition-colors"
+                  >
+                    crates.io
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            {/* Community */}
+            <div className="space-y-4">
+              <h3 className="font-semibold text-foreground">Community</h3>
+              <ul className="space-y-2 text-sm">
+                <li>
+                  <Link
+                    href="https://gitlab.com/deepbrain.space/guardy"
+                    target="_blank"
+                    className="text-muted-foreground hover:text-foreground transition-colors"
+                  >
+                    GitLab
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href="https://gitlab.com/deepbrain.space"
+                    target="_blank"
+                    className="text-muted-foreground hover:text-foreground transition-colors"
+                  >
+                    DeepBrain Space
+                  </Link>
+                </li>
+                <li>
+                  <a
+                    href="mailto:nayeem@deepbrain.space"
+                    className="text-muted-foreground hover:text-foreground transition-colors"
+                  >
+                    Contact
+                  </a>
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          {/* Bottom bar */}
+          <div className="mt-12 pt-8 border-t border-border flex flex-col md:flex-row justify-between items-center gap-4">
+            <p className="text-sm text-muted-foreground">
+              © {new Date().getFullYear()} DeepBrain Space. MIT License.
+            </p>
+            <div className="flex items-center gap-6 text-sm text-muted-foreground">
+              <Link
+                href="https://gitlab.com/deepbrain.space/guardy/-/blob/main/LICENSE"
+                target="_blank"
+                className="hover:text-foreground transition-colors"
+              >
+                License
+              </Link>
+            </div>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }

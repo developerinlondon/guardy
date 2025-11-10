@@ -1,0 +1,128 @@
+---
+title: CLI Reference
+description: Complete command-line reference for Guardy
+---
+
+## Installation Commands
+
+### guardy hooks install
+
+Install git hooks in the current repository.
+
+```bash
+guardy hooks install
+```
+
+Creates `.guardy.yaml` if it doesn't exist and installs hooks in `.git/hooks/`.
+
+### guardy hooks uninstall
+
+Remove all installed git hooks.
+
+```bash
+guardy hooks uninstall
+```
+
+## Hook Execution
+
+### guardy hooks run
+
+Manually run a specific hook for testing.
+
+```bash
+guardy hooks run pre-commit
+guardy hooks run commit-msg
+guardy hooks run pre-push
+```
+
+## Security Scanning
+
+### guardy scan
+
+Scan files or directories for secrets and credentials.
+
+```bash
+# Scan specific files
+guardy scan src/config.js
+
+# Scan directory
+guardy scan ./src
+
+# Scan with output format
+guardy scan --format json src/
+
+# Show all matches
+guardy scan --show true
+```
+
+**Options:**
+- `--format` - Output format: `text`, `json`, `html`
+- `--show` - Show matched secrets in output (default: false for security)
+
+## Status and Configuration
+
+### guardy status
+
+Show installation and configuration status.
+
+```bash
+guardy status
+```
+
+Displays:
+- Installed hooks
+- Configuration file location
+- Hook execution status
+
+### guardy config
+
+Display current configuration.
+
+```bash
+guardy config
+```
+
+## Examples
+
+### Test Pre-commit Hook
+
+```bash
+# Run pre-commit manually
+guardy hooks run pre-commit
+
+# Scan specific files
+guardy scan src/database.rs src/auth.ts
+
+# Check status
+guardy status
+```
+
+### Install in Multiple Projects
+
+```bash
+# Install in current project
+cd project1 && guardy hooks install
+
+# Install in another project
+cd ../project2 && guardy hooks install
+```
+
+### Debugging
+
+```bash
+# Run hook manually to see output
+guardy hooks run pre-commit
+
+# Check what hooks are installed
+guardy status
+
+# View configuration
+guardy config
+```
+
+## Exit Codes
+
+- `0` - Success
+- `1` - Hook failed (secrets found, tests failed, etc.)
+- `2` - Configuration error
+- `3` - Command execution error

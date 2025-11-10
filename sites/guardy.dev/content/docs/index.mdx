@@ -1,0 +1,43 @@
+---
+title: Introduction
+description: Fast, secure git hooks in Rust with built-in secret scanning
+---
+
+## What is Guardy?
+
+Guardy is a high-performance git hooks manager written in Rust, designed for modern development workflows with AI-assisted coding teams.
+
+### Key Features
+
+- **Built-in Secret Scanning** - No gitleaks needed, 40+ detection patterns with entropy analysis
+- **Rust-Powered Speed** - 10-100x faster than shell-based hooks
+- **Conventional Commits** - Built-in validation for standardized commit messages
+- **AI-Assisted Ready** - Optimized for high-velocity coding with proper safeguards
+
+## Quick Start
+
+```bash
+# Install via curl
+curl guardy.run | sh
+
+# Or via mise
+mise use -g gitlab:deepbrain.space/guardy
+
+# Or via cargo
+cargo install guardy
+```
+
+## Initialize in Your Project
+
+```bash
+cd your-project
+guardy hooks install
+```
+
+This creates a `.guardy.yaml` configuration file and installs git hooks.
+
+## Next Steps
+
+- [Getting Started](/docs/getting-started) - Set up Guardy in your project
+- [Configuration](/docs/configuration) - Configure hooks and scanning
+- [CLI Reference](/docs/cli) - Complete command reference

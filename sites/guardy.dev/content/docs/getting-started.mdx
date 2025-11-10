@@ -1,0 +1,81 @@
+---
+title: Getting Started
+description: Install and configure Guardy in your project
+---
+
+## Installation
+
+Choose your preferred installation method:
+
+### Curl Installer (Recommended)
+
+```bash
+curl guardy.run | sh
+```
+
+### Mise
+
+```bash
+mise use -g gitlab:deepbrain.space/guardy
+```
+
+### Cargo
+
+```bash
+cargo install guardy
+```
+
+## Initialize Your Project
+
+Navigate to your repository and run:
+
+```bash
+cd your-project
+guardy hooks install
+```
+
+This will:
+1. Create a `.guardy.yaml` configuration file
+2. Install git hooks in `.git/hooks/`
+3. Set up default secret scanning
+
+## Basic Configuration
+
+Edit `.guardy.yaml` to customize your hooks:
+
+```yaml
+hooks:
+  pre-commit:
+    builtin: ["scan_secrets"]
+    commands:
+      format:
+        run: dprint fmt
+        glob: ["*.{ts,js,json,md}"]
+        stage_fixed: true
+
+  commit-msg:
+    builtin: ["conventional_commits"]
+
+settings:
+  max_workers: 4
+```
+
+## Verify Installation
+
+```bash
+# Check status
+guardy status
+
+# Test pre-commit hook
+guardy hooks run pre-commit
+
+# Create a test commit
+git add .
+git commit -m "feat: test guardy setup"
+```
+
+## What's Next?
+
+- [Configuration Guide](/docs/configuration) - Learn all configuration options
+- [CLI Reference](/docs/cli) - Explore available commands
+- [Built-in Hooks](/docs/builtin-hooks) - Use built-in actions

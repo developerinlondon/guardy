@@ -195,11 +195,10 @@ export default function Home() {
                   </div>
                   <div>
                     <h3 className="font-semibold text-foreground mb-1">
-                      Rust-Powered Speed
+                      Maximum Efficiency
                     </h3>
                     <p className="text-sm text-muted-foreground">
-                      10-100x faster than Python/Node alternatives with parallel
-                      execution
+                      Fastest in the industry with single binary, zero dependencies, parallel execution
                     </p>
                   </div>
                 </div>
@@ -222,14 +221,14 @@ export default function Home() {
                 <div className="flex items-start gap-4">
                   <div className="relative flex-shrink-0 mt-1">
                     <div className="absolute inset-0 bg-green-600 dark:bg-green-600 blur-lg opacity-40" />
-                    <Zap className="h-6 w-6 text-green-600 dark:text-green-400 relative z-10" />
+                    <Box className="h-6 w-6 text-green-600 dark:text-green-400 relative z-10" />
                   </div>
                   <div>
                     <h3 className="font-semibold text-foreground mb-1">
-                      Light Footprint, Heavy Performance
+                      Secure File Synchronization
                     </h3>
                     <p className="text-sm text-muted-foreground">
-                      Single binary, zero dependencies, works with any language
+                      Sync protected configs and policies across repositories safely
                     </p>
                   </div>
                 </div>

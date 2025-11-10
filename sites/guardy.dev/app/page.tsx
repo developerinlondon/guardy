@@ -178,7 +178,8 @@ export default function Home() {
                   Code Security Suite
                 </p>
                 <p className="text-lg text-slate-600 dark:text-muted-foreground/80 leading-relaxed">
-                  Protect your codebase from leaks, violations and security risks using git hooks, secrets scanner and secure file sync
+                  Protect your codebase from leaks, violations and security
+                  risks using git hooks, secrets scanner and secure file sync
                 </p>
               </div>
 
@@ -212,7 +213,8 @@ export default function Home() {
                       Multi-Layer Protection
                     </h3>
                     <p className="text-sm text-muted-foreground">
-                      Git hooks, 100+ secret patterns, and secure config sync in one suite
+                      Git hooks, 100+ secret patterns, and secure config sync in
+                      one suite
                     </p>
                   </div>
                 </div>

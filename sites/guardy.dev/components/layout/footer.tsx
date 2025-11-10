@@ -77,7 +77,7 @@ export function Footer() {
               </li>
               <li>
                 <Link
-                  href="https://gitlab.com/deepbrain.space/guardy/-/blob/main/CHANGELOG.md"
+                  href="https://gitlab.com/deepbrain.space/guardy/-/blob/main/crates/guardy/CHANGELOG.md"
                   target="_blank"
                   className="text-muted-foreground hover:text-foreground transition-colors"
                 >

@@ -4,6 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Header } from "@/components/layout/header";
+import { Footer } from "@/components/layout/footer";
 import {
   Shield,
   Zap,
@@ -54,77 +56,7 @@ export default function Home() {
       {/* Grid pattern overlay */}
       <div className="fixed inset-0 bg-[url('/grid.svg')] bg-center [mask-image:linear-gradient(180deg,white,rgba(255,255,255,0))] opacity-50 dark:opacity-100" />
 
-      {/* Ultra-modern glassmorphic header */}
-      <header className="fixed top-0 left-0 right-0 z-50 backdrop-blur-2xl bg-background/95 border-b border-border">
-        <div className="container mx-auto px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="relative">
-              <div className="absolute inset-0 bg-gradient-to-r from-blue-600 to-cyan-600 blur-lg opacity-50" />
-              <Shield className="h-8 w-8 text-foreground relative z-10" />
-            </div>
-            <span className="text-xl font-bold text-foreground">Guardy</span>
-          </div>
-
-          <nav className="flex items-center gap-8">
-            <Link
-              href="/docs"
-              className="text-muted-foreground hover:text-foreground transition-all duration-200 relative group"
-            >
-              Documentation
-              <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-gradient-to-r from-blue-500 to-cyan-500 group-hover:w-full transition-all duration-300" />
-            </Link>
-            <Link
-              href="/features"
-              className="text-muted-foreground hover:text-foreground transition-all duration-200 relative group"
-            >
-              Features
-              <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-gradient-to-r from-blue-500 to-cyan-500 group-hover:w-full transition-all duration-300" />
-            </Link>
-            <Link
-              href="/roadmap"
-              className="text-muted-foreground hover:text-foreground transition-all duration-200 relative group"
-            >
-              Roadmap
-              <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-gradient-to-r from-blue-500 to-cyan-500 group-hover:w-full transition-all duration-300" />
-            </Link>
-          </nav>
-
-          <div className="flex items-center gap-4">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={toggleTheme}
-              className="text-muted-foreground hover:text-foreground border border-border hover:bg-accent transition-all duration-200"
-            >
-              {theme === "dark" ? (
-                <Sun className="h-5 w-5" />
-              ) : (
-                <Moon className="h-5 w-5" />
-              )}
-            </Button>
-            <Link
-              href="https://gitlab.com/deepbrain.space/guardy"
-              target="_blank"
-            >
-              <Button
-                variant="ghost"
-                size="icon"
-                className="text-muted-foreground hover:text-foreground border border-border hover:bg-accent transition-all duration-200"
-              >
-                <GitBranch className="h-5 w-5" />
-              </Button>
-            </Link>
-            <Link href="/docs/getting-started">
-              <Button className="relative group overflow-hidden">
-                <span className="absolute inset-0 bg-gradient-to-r from-blue-600 to-cyan-600 transition-all duration-300 group-hover:scale-105" />
-                <span className="relative z-10 text-white font-medium">
-                  Get Started
-                </span>
-              </Button>
-            </Link>
-          </div>
-        </div>
-      </header>
+      <Header />
 
       {/* Hero Section - 2 Column Layout */}
       <main className="relative pt-24 pb-20">
@@ -326,7 +258,7 @@ export default function Home() {
               <TabsContent value="yaml" className="mt-8">
                 <div className="relative">
                   <div className="absolute inset-0 bg-gradient-to-r from-blue-600/10 to-purple-600/10 blur-3xl" />
-                  <div className="relative bg-slate-50 dark:bg-black/60 backdrop-blur-2xl border border-slate-200 dark:border-white/10 rounded-2xl p-8">
+                  <div className="relative bg-white dark:bg-slate-900 backdrop-blur-2xl border-2 border-slate-300 dark:border-slate-700 rounded-2xl p-8">
                     <pre className="text-base text-slate-900 dark:text-white/90 font-mono overflow-x-auto">
                       <code>
                         <span className="text-slate-500 dark:text-cyan-400">
@@ -429,7 +361,7 @@ export default function Home() {
               <TabsContent value="usage" className="mt-8">
                 <div className="relative">
                   <div className="absolute inset-0 bg-gradient-to-r from-cyan-600/10 to-blue-600/10 blur-3xl" />
-                  <div className="relative bg-slate-50 dark:bg-black/60 backdrop-blur-2xl border border-slate-200 dark:border-white/10 rounded-2xl p-8">
+                  <div className="relative bg-white dark:bg-slate-900 backdrop-blur-2xl border-2 border-slate-300 dark:border-slate-700 rounded-2xl p-8">
                     <pre className="text-base text-slate-900 dark:text-white/90 font-mono overflow-x-auto">
                       <code>
                         <span className="text-slate-500 dark:text-cyan-400">
@@ -508,176 +440,7 @@ export default function Home() {
         </div>
       </main>
 
-      {/* Footer */}
-      <footer className="relative border-t border-border bg-background/50 backdrop-blur-xl">
-        <div className="container mx-auto px-6 py-12">
-          <div className="grid grid-cols-5 gap-8 max-w-7xl mx-auto">
-            {/* Brand */}
-            <div className="space-y-4">
-              <div className="flex items-center gap-3">
-                <Shield className="h-6 w-6 text-blue-600 dark:text-foreground" />
-                <span className="text-lg font-bold text-foreground">
-                  Guardy
-                </span>
-              </div>
-              <p className="text-sm text-muted-foreground">Protect Your Code</p>
-            </div>
-
-            {/* Documentation */}
-            <div className="space-y-4">
-              <h3 className="font-semibold text-foreground">Documentation</h3>
-              <ul className="space-y-2 text-sm">
-                <li>
-                  <Link
-                    href="/docs"
-                    className="text-muted-foreground hover:text-foreground transition-colors"
-                  >
-                    Introduction
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="/docs/getting-started"
-                    className="text-muted-foreground hover:text-foreground transition-colors"
-                  >
-                    Getting Started
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="/docs/configuration"
-                    className="text-muted-foreground hover:text-foreground transition-colors"
-                  >
-                    Configuration
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="/docs/cli"
-                    className="text-muted-foreground hover:text-foreground transition-colors"
-                  >
-                    CLI Reference
-                  </Link>
-                </li>
-              </ul>
-            </div>
-
-            {/* Resources */}
-            <div className="space-y-4">
-              <h3 className="font-semibold text-foreground">Resources</h3>
-              <ul className="space-y-2 text-sm">
-                <li>
-                  <Link
-                    href="/roadmap"
-                    className="text-muted-foreground hover:text-foreground transition-colors"
-                  >
-                    Roadmap
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="https://gitlab.com/deepbrain.space/guardy/-/issues"
-                    target="_blank"
-                    className="text-muted-foreground hover:text-foreground transition-colors"
-                  >
-                    Issues
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="https://gitlab.com/deepbrain.space/guardy/-/blob/main/CHANGELOG.md"
-                    target="_blank"
-                    className="text-muted-foreground hover:text-foreground transition-colors"
-                  >
-                    Changelog
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="https://crates.io/crates/guardy"
-                    target="_blank"
-                    className="text-muted-foreground hover:text-foreground transition-colors"
-                  >
-                    crates.io
-                  </Link>
-                </li>
-              </ul>
-            </div>
-
-            {/* Community */}
-            <div className="space-y-4">
-              <h3 className="font-semibold text-foreground">Community</h3>
-              <ul className="space-y-2 text-sm">
-                <li>
-                  <Link
-                    href="https://gitlab.com/deepbrain.space/guardy"
-                    target="_blank"
-                    className="text-muted-foreground hover:text-foreground transition-colors"
-                  >
-                    GitLab
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="https://gitlab.com/deepbrain.space"
-                    target="_blank"
-                    className="text-muted-foreground hover:text-foreground transition-colors"
-                  >
-                    DeepBrain Space
-                  </Link>
-                </li>
-                <li>
-                  <a
-                    href="mailto:nayeem@deepbrain.space"
-                    className="text-muted-foreground hover:text-foreground transition-colors"
-                  >
-                    Contact
-                  </a>
-                </li>
-              </ul>
-            </div>
-
-            {/* Legal */}
-            <div className="space-y-4">
-              <h3 className="font-semibold text-foreground">Legal</h3>
-              <ul className="space-y-2 text-sm">
-                <li>
-                  <Link
-                    href="https://gitlab.com/deepbrain.space/guardy/-/blob/main/LICENSE"
-                    target="_blank"
-                    className="text-muted-foreground hover:text-foreground transition-colors"
-                  >
-                    License
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="/terms"
-                    className="text-muted-foreground hover:text-foreground transition-colors"
-                  >
-                    Terms of Service
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="/privacy"
-                    className="text-muted-foreground hover:text-foreground transition-colors"
-                  >
-                    Privacy Policy
-                  </Link>
-                </li>
-              </ul>
-            </div>
-          </div>
-
-          {/* Bottom bar */}
-          <div className="mt-12 pt-8 border-t border-border">
-            <p className="text-sm text-muted-foreground text-center">
-              © {new Date().getFullYear()} DeepBrain Space. MIT License.
-            </p>
-          </div>
-        </div>
-      </footer>
+      <Footer />
     </div>
   );
 }

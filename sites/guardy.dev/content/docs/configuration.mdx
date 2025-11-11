@@ -1,0 +1,198 @@
+---
+title: Configuration
+description: Complete configuration reference for Guardy
+---
+
+## Configuration File
+
+Guardy uses `.guardy.yaml`, `.guardy.yml`, `.guardy.json`, or `.guardy.toml` in your project root.
+
+## Hooks Configuration
+
+### Pre-commit Hook
+
+```yaml
+hooks:
+  pre-commit:
+    enabled: true
+    parallel: true
+    builtin: ["scan_secrets"]
+    commands:
+      format-code:
+        run: dprint fmt
+        glob: ["*.{ts,js,json,md}"]
+        stage_fixed: true
+
+      lint-rust:
+        run: cargo clippy
+        glob: ["*.rs"]
+        fail_on_error: true
+```
+
+### Commit-msg Hook
+
+```yaml
+hooks:
+  commit-msg:
+    enabled: true
+    builtin: ["conventional_commits"]
+```
+
+Validates commit messages follow conventional commits format:
+- `feat: add new feature`
+- `fix: resolve bug`
+- `docs: update documentation`
+
+### Pre-push Hook
+
+```yaml
+hooks:
+  pre-push:
+    enabled: true
+    builtin: ["ensure_clean"]
+    commands:
+      test:
+        run: cargo test
+        fail_on_error: true
+```
+
+## Built-in Actions
+
+### scan_secrets
+
+Scans staged files for secrets and credentials using 40+ patterns.
+
+```yaml
+builtin: ["scan_secrets"]
+```
+
+### conventional_commits
+
+Validates commit messages follow conventional format.
+
+```yaml
+builtin: ["conventional_commits"]
+```
+
+### ensure_clean
+
+Ensures working directory is clean before push.
+
+```yaml
+builtin: ["ensure_clean"]
+```
+
+## Command Options
+
+### run
+Command to execute.
+
+```yaml
+run: cargo fmt --check
+```
+
+### glob
+File patterns to match (optional).
+
+```yaml
+glob: ["*.rs", "*.toml"]
+```
+
+### exclude
+File patterns to exclude (optional).
+
+```yaml
+exclude: ["target/**", "node_modules/**"]
+```
+
+### stage_fixed
+Auto-stage files modified by the command.
+
+```yaml
+stage_fixed: true
+```
+
+### fail_on_error
+Exit hook if command fails (default: true).
+
+```yaml
+fail_on_error: false
+```
+
+### skip
+Skip command in certain git operations.
+
+```yaml
+skip: ["merge", "rebase"]
+```
+
+## Global Settings
+
+```yaml
+settings:
+  max_workers: 4  # Parallel execution workers
+```
+
+## Scanner Configuration
+
+```yaml
+scanner:
+  file_extensions:
+    - "*.rs"
+    - "*.js"
+    - "*.py"
+  ignore_patterns:
+    - "target/"
+    - "node_modules/"
+  entropy_threshold: 3.0
+```
+
+## Example Configurations
+
+### Monorepo with Multiple Languages
+
+```yaml
+hooks:
+  pre-commit:
+    builtin: ["scan_secrets"]
+    parallel: true
+    commands:
+      rust-format:
+        run: cargo fmt
+        glob: ["*.rs"]
+        stage_fixed: true
+
+      node-format:
+        run: prettier --write
+        glob: ["*.{ts,tsx,js,jsx}"]
+        stage_fixed: true
+
+      python-format:
+        run: black
+        glob: ["*.py"]
+        stage_fixed: true
+
+  commit-msg:
+    builtin: ["conventional_commits"]
+
+  pre-push:
+    builtin: ["ensure_clean"]
+    commands:
+      test-all:
+        run: moon run :test
+```
+
+### Simple Project
+
+```yaml
+hooks:
+  pre-commit:
+    builtin: ["scan_secrets"]
+    commands:
+      format:
+        run: dprint fmt
+        stage_fixed: true
+
+  commit-msg:
+    builtin: ["conventional_commits"]
+```

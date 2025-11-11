@@ -1,0 +1,49 @@
+---
+title: Reference
+description: Technical reference and API documentation
+---
+
+# Reference
+
+This section contains technical reference documentation for Guardy, including configuration schemas, Rust API documentation, and advanced topics.
+
+## What's in the Reference?
+
+- **Configuration Reference**: Complete `.guardy.yml` schema documentation
+- **Rust API**: For developers using Guardy as a library
+- **Hook Events**: Detailed information about git hook events
+- **Pattern Syntax**: Secret detection pattern syntax reference
+
+## Using Guardy as a Library
+
+While Guardy is primarily a CLI tool, it can also be used as a Rust library. The public API provides access to:
+
+- Configuration management
+- Git operations
+- Hook execution
+- Secret scanning
+- File synchronization
+
+### Example
+
+```rust
+use guardy::scan::Scanner;
+use guardy::config::Config;
+
+// Create a scanner with default config
+let config = Config::default();
+let scanner = Scanner::new(config);
+
+// Scan a directory
+let results = scanner.scan_directory("src/")?;
+```
+
+## API Documentation
+
+For detailed Rust API documentation, see [docs.rs/guardy](https://docs.rs/guardy).
+
+## Next Steps
+
+- [Configuration Guide](/docs/configuration) - Complete reference for `.guardy.yml`
+- [Developer Guide](/docs/developer-guide) - Contributing and architecture details
+- [CLI Reference](/docs/cli-reference) - Full command reference

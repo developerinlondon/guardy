@@ -15,7 +15,7 @@ impl GuardyConfig {
         let output = match format {
             ConfigFormat::Json => serde_json::to_string_pretty(self)?,
             ConfigFormat::Toml => toml::to_string_pretty(self)?,
-            ConfigFormat::Yaml => serde_yml::to_string(self)?,
+            ConfigFormat::Yaml => serde_yaml_ng::to_string(self)?,
         };
 
         Ok(output)

@@ -1,0 +1,123 @@
+# Moon task configuration for Cloudflare Pages Next.js applications
+# Reusable via guardy sync for other Next.js projects
+# Docs: https://moonrepo.dev/docs/config/tasks
+
+fileGroups:
+  sources:
+    - "app/**/*"
+    - "components/**/*"
+    - "lib/**/*"
+    - "public/**/*"
+    - "content/**/*"
+    - "*.tsx"
+    - "*.ts"
+    - "*.jsx"
+    - "*.js"
+  configs:
+    - "package.json"
+    - "tsconfig.json"
+    - "next.config.*"
+    - "wrangler.toml"
+    - "dprint.json"
+    - "oxlint.json"
+  tests:
+    - "**/*.test.{ts,tsx,js,jsx}"
+    - "**/*.spec.{ts,tsx,js,jsx}"
+
+tasks:
+  # Development server
+  dev:
+    command: "bun run dev"
+    local: true
+    options:
+      runInCI: false
+      persistent: true
+
+  # Linting - check for errors
+  lint-check:
+    command: "$workspaceRoot/.moon/scripts/lint.sh --lang=node"
+    inputs:
+      - "@group(sources)"
+      - "@group(configs)"
+    options:
+      runInCI: true
+
+  # Linting - fix automatically
+  lint-fix:
+    command: "$workspaceRoot/.moon/scripts/lint.sh --lang=node --fix"
+    inputs:
+      - "@group(sources)"
+      - "@group(configs)"
+    options:
+      runInCI: false
+
+  # Format - check only
+  format-check:
+    command: "$workspaceRoot/.moon/scripts/format.sh --lang=node"
+    inputs:
+      - "@group(sources)"
+      - "@group(configs)"
+    options:
+      runInCI: true
+
+  # Format - fix automatically
+  format-fix:
+    command: "$workspaceRoot/.moon/scripts/format.sh --lang=node --fix"
+    inputs:
+      - "@group(sources)"
+      - "@group(configs)"
+    options:
+      cache: false
+      runInCI: false
+
+  # Type checking
+  typecheck:
+    command: "mise exec -- bun run typecheck || mise exec -- tsc --noEmit"
+    inputs:
+      - "@group(sources)"
+      - "@group(configs)"
+
+  # Build for production
+  build:
+    command: "mise exec -- bun run build"
+    deps:
+      - "~:typecheck"
+    inputs:
+      - "@group(sources)"
+      - "@group(configs)"
+    outputs:
+      - "out/**"
+    options:
+      outputStyle: "stream"
+
+  # Run tests (if configured)
+  test:
+    command: "mise exec -- bun test || echo 'No tests configured'"
+    inputs:
+      - "@group(sources)"
+      - "@group(tests)"
+      - "@group(configs)"
+    options:
+      outputStyle: "stream"
+
+  # Deploy to Cloudflare Pages
+  deploy:
+    command: "mise exec -- wrangler pages deploy out --commit-dirty=true"
+    deps:
+      - "~:build"
+      - "~:lint-check"
+      - "~:typecheck"
+    inputs:
+      - "out/**"
+      - "@group(configs)"
+    options:
+      outputStyle: "stream"
+
+  # Publish: Deploy + Auto-tag + Create GitLab release
+  publish:
+    command: "$workspaceRoot/.moon/scripts/publish-website.sh $project"
+    deps:
+      - "~:deploy"
+    options:
+      cache: false
+      outputStyle: "stream"

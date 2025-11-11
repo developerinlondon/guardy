@@ -17,7 +17,8 @@
     "**/.guardy.yml",
     "**/*.rs",
     "**/.mise.toml",
-    "**/.claude/plans/**"
+    "**/.claude/plans/**",
+    "**/tests/fixtures/**"
   ],
   "includes": ["**/*.{md,yml,yaml,json,toml,ts,tsx,js,jsx}"],
   "plugins": [

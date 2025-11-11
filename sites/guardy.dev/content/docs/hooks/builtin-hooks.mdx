@@ -1,0 +1,127 @@
+---
+title: Built-in Hooks
+description: Learn about Guardy's built-in hook actions
+---
+
+## Overview
+
+Guardy provides built-in hook actions that are optimized and ready to use without custom commands.
+
+## scan_secrets
+
+Fast multi-threaded secret scanning with entropy analysis.
+
+**Usage:**
+```yaml
+hooks:
+  pre-commit:
+    builtin: ["scan_secrets"]
+```
+
+**Features:**
+- 40+ detection patterns (API keys, tokens, passwords)
+- Entropy analysis for high-entropy strings
+- File type detection
+- Optimized for speed
+
+**Detected Secrets:**
+- AWS credentials
+- GitHub tokens
+- API keys
+- Private keys
+- Database credentials
+- JWT tokens
+- And more...
+
+## conventional_commits
+
+Validates commit messages follow conventional commits specification.
+
+**Usage:**
+```yaml
+hooks:
+  commit-msg:
+    builtin: ["conventional_commits"]
+```
+
+**Valid Formats:**
+- `feat: description` - New feature
+- `fix: description` - Bug fix
+- `docs: description` - Documentation
+- `style: description` - Formatting
+- `refactor: description` - Code restructuring
+- `test: description` - Tests
+- `chore: description` - Maintenance
+
+**With Scope:**
+```
+feat(api): add user authentication
+fix(ui): resolve button alignment
+```
+
+**Breaking Changes:**
+```
+feat!: breaking API change
+feat(api)!: new authentication system
+```
+
+## ensure_clean
+
+Ensures working directory is clean before push.
+
+**Usage:**
+```yaml
+hooks:
+  pre-push:
+    builtin: ["ensure_clean"]
+```
+
+**Checks:**
+- No unstaged changes
+- No untracked files
+- Clean working tree
+
+## Combining Built-in and Custom
+
+You can use built-in actions with custom commands:
+
+```yaml
+hooks:
+  pre-commit:
+    builtin: ["scan_secrets"]
+    commands:
+      format:
+        run: dprint fmt
+        stage_fixed: true
+
+      lint:
+        run: cargo clippy
+        fail_on_error: true
+```
+
+## Performance
+
+Built-in hooks are optimized for speed:
+
+- **scan_secrets**: Multi-threaded scanning, typically &lt;200ms
+- **conventional_commits**: Regex validation, &lt;10ms
+- **ensure_clean**: Git status check, &lt;50ms
+
+## Configuration
+
+Built-in hooks work without configuration, but you can customize scanner behavior:
+
+```yaml
+scanner:
+  entropy_threshold: 3.5  # Higher = fewer false positives
+  file_extensions:
+    - "*.rs"
+    - "*.js"
+  ignore_patterns:
+    - "target/"
+    - "node_modules/"
+
+hooks:
+  pre-commit:
+    builtin: ["scan_secrets"]
+```

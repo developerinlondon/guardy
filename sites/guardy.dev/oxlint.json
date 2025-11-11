@@ -1,0 +1,9 @@
+{
+  "$schema": "https://oxc.rs/schema/oxlintrc.json",
+  "rules": {
+    "no-unused-vars": "warn",
+    "no-console": "off",
+    "no-debugger": "error"
+  },
+  "ignorePatterns": [".next", "node_modules", "out", "dist", "build"]
+}

@@ -1,0 +1,11 @@
+{
+  "name": "guardy.run",
+  "version": "0.2.3",
+  "private": true,
+  "scripts": {
+    "deploy": "wrangler pages deploy ./ --project-name=guardy-run"
+  },
+  "devDependencies": {
+    "wrangler": "^3.0.0"
+  }
+}

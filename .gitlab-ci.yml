@@ -29,6 +29,24 @@ default:
     - git fetch origin main:refs/remotes/origin/main || true
     # Ensure cache directories exist
     - mkdir -p .cache/cargo .cache/dprint
+    # Unlock git-crypt encrypted files (if git-crypt key is available)
+    - |
+        if [ -n "$GIT_CRYPT_KEY" ]; then
+          echo "🔐 Unlocking git-crypt encrypted files..."
+          # Decode git-crypt symmetric key and unlock
+          echo "$GIT_CRYPT_KEY" | base64 -d > /tmp/git-crypt-key
+          if ! git-crypt unlock /tmp/git-crypt-key 2>&1; then
+            echo "❌ git-crypt unlock failed - check GIT_CRYPT_KEY format"
+            echo "   Expected: base64-encoded git-crypt key (from 'git-crypt export-key')"
+            rm -f /tmp/git-crypt-key
+            exit 1
+          fi
+          rm -f /tmp/git-crypt-key
+          echo "✅ git-crypt unlocked successfully"
+        else
+          echo "⚠️  GIT_CRYPT_KEY not set - skipping git-crypt unlock"
+          echo "   Tests requiring encrypted fixtures will be skipped"
+        fi
     # Activate mise environment for all jobs
     - eval "$(mise activate bash)"
 

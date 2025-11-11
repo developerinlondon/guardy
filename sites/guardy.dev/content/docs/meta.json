@@ -1,0 +1,14 @@
+{
+  "title": "Documentation",
+  "pages": [
+    "index",
+    "getting-started",
+    "hooks",
+    "scan",
+    "sync",
+    "configuration",
+    "cli-reference",
+    "developer-guide",
+    "reference"
+  ]
+}

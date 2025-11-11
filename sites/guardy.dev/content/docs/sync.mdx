@@ -1,0 +1,51 @@
+---
+title: Secure File Synchronization
+description: Keep protected security configurations in sync across your codebase repositories
+---
+
+# Secure File Synchronization
+
+Guardy's secure sync layer helps you maintain consistency of critical security files (like configuration, hooks, or policies) across multiple repositories—ensuring uniform protection standards.
+
+## Why Sync Files?
+
+When working with multiple repositories, you often want to:
+- Share common git hooks configurations
+- Maintain consistent code quality standards
+- Sync security policies across projects
+- Keep team configurations up-to-date
+
+Guardy's sync feature makes this easy and automated.
+
+## Key Features
+
+- **Remote Repository Sync**: Pull files from a central repository
+- **Protected Files**: Prevent accidental modifications
+- **Selective Sync**: Choose which files to sync
+- **Automated Updates**: Keep files up-to-date automatically
+
+## Quick Start
+
+Configure sync in your `.guardy.yml`:
+
+```yaml
+sync:
+  enabled: true
+  source: "https://github.com/your-org/guardy-config"
+  files:
+    - ".guardy.yml"
+    - "hooks/"
+```
+
+Run sync:
+
+```bash
+guardy sync
+```
+
+## Advanced Topics
+
+For more information about file synchronization:
+- Check the [Configuration Guide](/docs/configuration) to customize sync settings
+- See the [CLI Reference](/docs/cli-reference) for all sync commands and options
+- Review [Getting Started](/docs/getting-started) for initial setup

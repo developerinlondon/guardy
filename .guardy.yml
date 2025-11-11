@@ -24,24 +24,22 @@ hooks:
             exit 1
           fi
         skip: ["merge", "rebase"]
-      # Rust formatting using Moon tasks
-      rust-format:
-        run: mise exec -- moon run --affected :format
+      # Rust formatting - check only (no auto-fix in hooks)
+      rust-format-check:
+        run: mise exec -- moon run --affected --status staged :format-check
         glob: "*.rs"
-        stage_fixed: true
-      # Rust linting
-      rust-lint:
-        run: mise exec -- moon run --affected :lint
+      # Rust linting - check only
+      rust-lint-check:
+        run: mise exec -- moon run --affected --status staged :lint-check
         glob: "*.rs"
-      # Python formatting - only changed files
-      python-fmt:
-        run: python -m black {staged_files}
+      # Python formatting - check only (no auto-fix in hooks)
+      python-format-check:
+        run: python -m ruff format --check {staged_files}
         glob: "*.py"
         exclude: ["crates-archive/**/*"]
-        stage_fixed: true
         skip: ["merge", "rebase"]
-      # Python linting - only changed files
-      python-lint:
+      # Python linting - check only
+      python-lint-check:
         run: python -m ruff check {staged_files}
         glob: "*.py"
         exclude: ["crates-archive/**/*"]

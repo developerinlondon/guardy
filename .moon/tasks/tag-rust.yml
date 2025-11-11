@@ -6,27 +6,40 @@ fileGroups:
   tests: ["tests/**/*"]
   configs: ["Cargo.toml", "*.toml"]
 tasks:
-  # Standard formatting tasks
-  format:
-    command: "cargo fmt"
-    inputs: ["@globs(sources)"]
-    options:
-      cache: false
-  format-check:
-    command: "cargo fmt --check"
-    inputs: ["@globs(sources)"]
-  # Fix all formatting issues (dprint for config files, cargo fmt for Rust)
-  format-fix:
-    command: "dprint fmt"
-    inputs: ["**/*.md", "**/*.yml", "**/*.yaml", "**/*.toml", "**/*.json"]
-    options:
-      cache: false
-      outputStyle: "stream"
-  # Standard linting
-  lint:
-    command: cargo
-    args: ["clippy", "--all-features", "--", "-D", "warnings"]
+  # Lint check - read-only
+  lint-check:
+    command: "$workspaceRoot/.moon/scripts/lint.sh --lang=rust"
     inputs: ["@globs(sources)", "@globs(configs)"]
+    options:
+      runInCI: true
+
+  # Lint fix
+  lint-fix:
+    command: "$workspaceRoot/.moon/scripts/lint.sh --lang=rust --fix"
+    inputs: ["@globs(sources)", "@globs(configs)"]
+    options:
+      runInCI: false
+
+  # Format check - read-only
+  format-check:
+    command: "$workspaceRoot/.moon/scripts/format.sh --lang=rust"
+    inputs: ["@globs(sources)", "@globs(configs)"]
+    options:
+      runInCI: true
+
+  # Format fix
+  format-fix:
+    command: "$workspaceRoot/.moon/scripts/format.sh --lang=rust --fix"
+    inputs: ["@globs(sources)", "@globs(configs)"]
+    options:
+      runInCI: false
+      cache: false
+
+  # Legacy aliases for backward compatibility
+  lint:
+    deps: ["~:lint-check"]
+  format:
+    deps: ["~:format-fix"]
   # Fix whitespace issues
   whitespace-fix:
     command: "sd '\\s+$' '' @globs(sources) @globs(configs)"

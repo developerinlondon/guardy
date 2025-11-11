@@ -20,38 +20,40 @@ tasks:
     command: "echo 'Static site - no dev server needed. Files ready to deploy.'"
     local: true
 
-  # Linting
-  lint:
-    command: "bash"
-    args:
-      - "-c"
-      - |
-          # Lint shell scripts if they exist
-          if ls *.sh 1> /dev/null 2>&1; then
-            shellcheck *.sh
-          fi
-          # Lint with oxlint if JS files exist
-          if ls *.js 1> /dev/null 2>&1; then
-            bunx oxlint .
-          fi
+  # Linting - check for errors
+  lint-check:
+    command: "$workspaceRoot/.moon/scripts/lint.sh --lang=static"
     inputs:
       - "@group(sources)"
+    options:
+      runInCI: true
 
-  # Format check
+  # Linting - fix automatically
+  lint-fix:
+    command: "$workspaceRoot/.moon/scripts/lint.sh --lang=static --fix"
+    inputs:
+      - "@group(sources)"
+    options:
+      runInCI: false
+
+  # Format - check only
   format-check:
-    command: "dprint check"
+    command: "$workspaceRoot/.moon/scripts/format.sh --lang=static"
     inputs:
       - "@group(sources)"
       - "@group(configs)"
+    options:
+      runInCI: true
 
-  # Format fix
-  format:
-    command: "dprint fmt"
+  # Format - fix automatically
+  format-fix:
+    command: "$workspaceRoot/.moon/scripts/format.sh --lang=static --fix"
     inputs:
       - "@group(sources)"
       - "@group(configs)"
     options:
       cache: false
+      runInCI: false
 
   # Type checking (no-op for static sites)
   typecheck:
@@ -69,9 +71,9 @@ tasks:
 
   # Deploy to Cloudflare Pages
   deploy:
-    command: "bunx wrangler pages deploy ./ --project-name=$project --commit-dirty=true"
+    command: "mise exec -- wrangler pages deploy ./ --commit-dirty=true"
     deps:
-      - "~:lint"
+      - "~:lint-check"
       - "~:format-check"
     inputs:
       - "@group(sources)"
@@ -81,7 +83,7 @@ tasks:
 
   # Publish: Deploy + Auto-tag + Create GitLab release
   publish:
-    command: "../../.moon/scripts/publish-website.sh $project"
+    command: "$workspaceRoot/.moon/scripts/publish-website.sh $project"
     deps:
       - "~:deploy"
     options:

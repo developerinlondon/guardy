@@ -1,0 +1,8 @@
+# Ignore everything except what we need for the install site
+node_modules/
+.wrangler/
+bun.lock
+package.json
+moon.yml
+wrangler.toml
+README.md

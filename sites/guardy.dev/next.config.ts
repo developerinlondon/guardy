@@ -5,6 +5,8 @@ const withMDX = createMDX();
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // Output standalone for Cloudflare Pages
+  output: 'export',
 };
 
 export default withMDX(nextConfig);

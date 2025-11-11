@@ -33,52 +33,66 @@ tasks:
       runInCI: false
       persistent: true
 
-  # Linting with oxlint
-  lint:
-    command: "npx oxlint ."
+  # Linting - check for errors
+  lint-check:
+    command: "$workspaceRoot/.moon/scripts/lint.sh --lang=node"
     inputs:
       - "@group(sources)"
       - "@group(configs)"
+    options:
+      runInCI: true
 
-  # Format check with dprint
+  # Linting - fix automatically
+  lint-fix:
+    command: "$workspaceRoot/.moon/scripts/lint.sh --lang=node --fix"
+    inputs:
+      - "@group(sources)"
+      - "@group(configs)"
+    options:
+      runInCI: false
+
+  # Format - check only
   format-check:
-    command: "dprint check"
+    command: "$workspaceRoot/.moon/scripts/format.sh --lang=node"
     inputs:
       - "@group(sources)"
       - "@group(configs)"
+    options:
+      runInCI: true
 
-  # Format fix with dprint
-  format:
-    command: "dprint fmt"
+  # Format - fix automatically
+  format-fix:
+    command: "$workspaceRoot/.moon/scripts/format.sh --lang=node --fix"
     inputs:
       - "@group(sources)"
       - "@group(configs)"
     options:
       cache: false
+      runInCI: false
 
   # Type checking
   typecheck:
-    command: "bun run typecheck || tsc --noEmit"
+    command: "mise exec -- bun run typecheck || mise exec -- tsc --noEmit"
     inputs:
       - "@group(sources)"
       - "@group(configs)"
 
   # Build for production
   build:
-    command: "bun run build"
+    command: "mise exec -- bun run build"
     deps:
       - "~:typecheck"
     inputs:
       - "@group(sources)"
       - "@group(configs)"
     outputs:
-      - ".next/**"
+      - "out/**"
     options:
       outputStyle: "stream"
 
   # Run tests (if configured)
   test:
-    command: "bun test || echo 'No tests configured'"
+    command: "mise exec -- bun test || echo 'No tests configured'"
     inputs:
       - "@group(sources)"
       - "@group(tests)"
@@ -88,20 +102,20 @@ tasks:
 
   # Deploy to Cloudflare Pages
   deploy:
-    command: "npx wrangler pages deploy .next --project-name=$project --commit-dirty=true"
+    command: "mise exec -- wrangler pages deploy out --commit-dirty=true"
     deps:
       - "~:build"
-      - "~:lint"
+      - "~:lint-check"
       - "~:typecheck"
     inputs:
-      - ".next/**"
+      - "out/**"
       - "@group(configs)"
     options:
       outputStyle: "stream"
 
   # Publish: Deploy + Auto-tag + Create GitLab release
   publish:
-    command: "../../.moon/scripts/publish-website.sh $project"
+    command: "$workspaceRoot/.moon/scripts/publish-website.sh $project"
     deps:
       - "~:deploy"
     options:

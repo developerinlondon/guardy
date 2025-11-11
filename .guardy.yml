@@ -46,17 +46,12 @@ hooks:
         glob: "*.py"
         exclude: ["crates-archive/**/*"]
         skip: ["merge", "rebase"]
-      # Node.js/JavaScript formatting - only changed files
-      js-fmt:
-        run: npx prettier --write {staged_files}
-        glob: ["*.js", "*.jsx", "*.ts", "*.tsx", "*.json"]
-        stage_fixed: true
-        skip: ["merge", "rebase"]
       # Comprehensive formatting with dprint (Rust-based, fast)
+      # Handles: TypeScript, JavaScript, JSON, Markdown, YAML, TOML
       # If this fails, run: moon :format-fix
       dprint-fmt:
         run: dprint check {staged_files} --allow-no-files
-        glob: ["*.md", "*.yml", "*.yaml", "*.json", "*.toml"]
+        glob: ["*.js", "*.jsx", "*.ts", "*.tsx", "*.json", "*.md", "*.yml", "*.yaml", "*.toml"]
         skip: ["merge", "rebase"]
   commit-msg:
     builtin: ["conventional_commits"]

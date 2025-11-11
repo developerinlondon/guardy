@@ -35,11 +35,6 @@ tasks:
       runInCI: false
       cache: false
 
-  # Legacy aliases for backward compatibility
-  lint:
-    deps: ["~:lint-check"]
-  format:
-    deps: ["~:format-fix"]
   # Fix whitespace issues
   whitespace-fix:
     command: "sd '\\s+$' '' @globs(sources) @globs(configs)"
@@ -164,7 +159,7 @@ tasks:
   publish-dry:
     command: "cargo publish --dry-run"
     inputs: ["@globs(sources)", "@globs(configs)"]
-    deps: ["build-release", "test", "lint", "format-check"]
+    deps: ["build-release", "test", "lint-check", "format-check"]
   # Full release workflow with tagging
   publish:
     command: "../../.moon/scripts/publish.sh $project $VERSION"

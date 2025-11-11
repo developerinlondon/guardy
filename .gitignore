@@ -125,4 +125,4 @@ guardy-reports/
 guardy-report-*
 #moon
 .moon/cache
-*.profraw
+*.profrawsites/*/.wrangler/

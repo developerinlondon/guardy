@@ -29,6 +29,16 @@ default:
     - git fetch origin main:refs/remotes/origin/main || true
     # Ensure cache directories exist
     - mkdir -p .cache/cargo .cache/dprint
+    # Unlock git-crypt encrypted files (if GPG key is available)
+    - |
+      if [ -n "$GIT_CRYPT_KEY" ]; then
+        echo "🔐 Unlocking git-crypt encrypted files..."
+        echo "$GIT_CRYPT_KEY" | base64 -d | gpg --import --batch --yes
+        git-crypt unlock || echo "⚠️  git-crypt unlock failed (may already be unlocked)"
+      else
+        echo "⚠️  GIT_CRYPT_KEY not set - skipping git-crypt unlock"
+        echo "   Tests requiring encrypted fixtures will be skipped"
+      fi
     # Activate mise environment for all jobs
     - eval "$(mise activate bash)"
 

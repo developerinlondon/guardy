@@ -42,7 +42,7 @@ impl ConfigFileFormat {
         let result = match self {
             ConfigFileFormat::Json => serde_json::from_str(content)
                 .with_context(|| format!("Failed to parse JSON config file: {}", path.display())),
-            ConfigFileFormat::Yaml => serde_yml::from_str(content)
+            ConfigFileFormat::Yaml => serde_yaml_ng::from_str(content)
                 .with_context(|| format!("Failed to parse YAML config file: {}", path.display())),
             ConfigFileFormat::Toml => toml::from_str(content)
                 .with_context(|| format!("Failed to parse TOML config file: {}", path.display())),

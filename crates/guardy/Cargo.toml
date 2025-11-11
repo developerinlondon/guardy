@@ -57,7 +57,7 @@ regex = "1.11.1"
 serde = { version = "1.0.219", features = ["derive", "rc"] }
 serde_json = "1.0.141"
 serde_yaml_bw = "2.1.1" # Latest version with panic-free parsing
-serde_yml = "0.0.12"
+serde_yaml_ng = "0.10" # Maintained fork of serde_yaml (replaces unmaintained serde_yml)
 similar = "2.7.0"
 smallvec = "1.15" # Optimized small vectors for better memory usage
 supercli = { version = "0.1.1", features = ["clap"] }
@@ -67,7 +67,7 @@ system-profile = { version = "0.1.1" }
 tokio = { version = "1.46.1", features = ["full"] }
 toml = "0.9.2"
 tracing = "0.1.41"
-tracing-subscriber = { version = "0.3.19", features = ["env-filter"] }
+tracing-subscriber = { version = "0.3.20", features = ["env-filter"] } # Fixed RUSTSEC-2025-0055
 two-face = "0.4.3"
 unicode-width = "0.2"
 uuid = { version = "1.17.0", features = ["v4"] }

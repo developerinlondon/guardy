@@ -9,6 +9,10 @@ workflow:
     - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
     # Run for test tags
     - if: $CI_COMMIT_TAG =~ /^test-/
+    # Run for site tags (guardy.dev-v*, guardy.run-v*)
+    - if: $CI_COMMIT_TAG =~ /^guardy\.(dev|run)-v\d+\.\d+\.\d+$/
+    # Run for test site tags (test-guardy.dev-v*, test-guardy.run-v*)
+    - if: $CI_COMMIT_TAG =~ /^test-guardy\.(dev|run)-v/
     # Allow manual pipeline triggers
     - if: $CI_PIPELINE_SOURCE == "web"
 
@@ -394,3 +398,164 @@ release:gitlab:
   rules:
     - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
     - if: $CI_COMMIT_TAG =~ /^test-/
+
+# ============================================================================
+# Site Deployment Pipeline - Runs on site tags only
+# ============================================================================
+
+# Deploy guardy.dev (Next.js documentation site)
+deploy:guardy.dev:
+  stage: publish
+  script:
+    - |
+        echo "🌐 Deploying guardy.dev..."
+
+        # Extract site name and version from tag
+        if [[ "${CI_COMMIT_TAG}" =~ ^test-guardy\.dev-v(.+)$ ]]; then
+          SITE_NAME="guardy.dev"
+          VERSION="${BASH_REMATCH[1]}"
+          TEST_MODE=true
+          echo "🧪 Test mode deployment"
+        elif [[ "${CI_COMMIT_TAG}" =~ ^guardy\.dev-v(.+)$ ]]; then
+          SITE_NAME="guardy.dev"
+          VERSION="${BASH_REMATCH[1]}"
+          TEST_MODE=false
+        else
+          echo "❌ Invalid tag format: ${CI_COMMIT_TAG}"
+          exit 1
+        fi
+
+        echo "📦 Site: ${SITE_NAME}"
+        echo "🏷️  Version: ${VERSION}"
+        echo "🔖 Tag: ${CI_COMMIT_TAG}"
+
+        # Run checks and build
+        moon run "${SITE_NAME}:lint-check"
+        moon run "${SITE_NAME}:format-check"
+        moon run "${SITE_NAME}:typecheck"
+        moon run "${SITE_NAME}:build"
+
+        # Deploy to Cloudflare Pages
+        cd "sites/${SITE_NAME}"
+        mise exec -- wrangler pages deploy out --commit-dirty=true
+
+        echo "✅ ${SITE_NAME} deployed successfully!"
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^guardy\.dev-v\d+\.\d+\.\d+$/
+    - if: $CI_COMMIT_TAG =~ /^test-guardy\.dev-v/
+
+# Deploy guardy.run (static install site)
+deploy:guardy.run:
+  stage: publish
+  script:
+    - |
+        echo "🌐 Deploying guardy.run..."
+
+        # Extract site name and version from tag
+        if [[ "${CI_COMMIT_TAG}" =~ ^test-guardy\.run-v(.+)$ ]]; then
+          SITE_NAME="guardy.run"
+          VERSION="${BASH_REMATCH[1]}"
+          TEST_MODE=true
+          echo "🧪 Test mode deployment"
+        elif [[ "${CI_COMMIT_TAG}" =~ ^guardy\.run-v(.+)$ ]]; then
+          SITE_NAME="guardy.run"
+          VERSION="${BASH_REMATCH[1]}"
+          TEST_MODE=false
+        else
+          echo "❌ Invalid tag format: ${CI_COMMIT_TAG}"
+          exit 1
+        fi
+
+        echo "📦 Site: ${SITE_NAME}"
+        echo "🏷️  Version: ${VERSION}"
+        echo "🔖 Tag: ${CI_COMMIT_TAG}"
+
+        # Run checks (static site - no typecheck)
+        moon run "${SITE_NAME}:lint-check"
+        moon run "${SITE_NAME}:format-check"
+
+        # Deploy to Cloudflare Pages
+        cd "sites/${SITE_NAME}"
+        mise exec -- wrangler pages deploy ./ --commit-dirty=true
+
+        echo "✅ ${SITE_NAME} deployed successfully!"
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^guardy\.run-v\d+\.\d+\.\d+$/
+    - if: $CI_COMMIT_TAG =~ /^test-guardy\.run-v/
+
+# Create GitLab release for sites
+release:site:
+  stage: release
+  needs:
+    - job: deploy:guardy.dev
+      artifacts: false
+      optional: true
+    - job: deploy:guardy.run
+      artifacts: false
+      optional: true
+  script:
+    - |
+        echo "📝 Creating GitLab release for site: ${CI_COMMIT_TAG}..."
+
+        # Extract site name and version from tag
+        if [[ "${CI_COMMIT_TAG}" =~ ^(test-)?(guardy\.(dev|run))-v(.+)$ ]]; then
+          TEST_PREFIX="${BASH_REMATCH[1]}"
+          SITE_NAME="${BASH_REMATCH[2]}"
+          VERSION="${BASH_REMATCH[4]}"
+        else
+          echo "❌ Invalid site tag format: ${CI_COMMIT_TAG}"
+          exit 1
+        fi
+
+        # Determine site type
+        if [[ "${SITE_NAME}" == "guardy.dev" ]]; then
+          SITE_DESC="Documentation Site"
+          SITE_TYPE="Next.js + Fumadocs"
+        elif [[ "${SITE_NAME}" == "guardy.run" ]]; then
+          SITE_DESC="Install Site"
+          SITE_TYPE="Static HTML/CSS/JS"
+        fi
+
+        echo "📦 Site: ${SITE_NAME} (${SITE_DESC})"
+        echo "🏷️  Version: ${VERSION}"
+        echo "🔖 Tag: ${CI_COMMIT_TAG}"
+
+        # Extract changelog for this version if available
+        CHANGELOG_PATH="sites/${SITE_NAME}/CHANGELOG.md"
+        CHANGELOG_SECTION=""
+        if [ -f "$CHANGELOG_PATH" ]; then
+          # Extract the section for this version from CHANGELOG.md
+          CHANGELOG_SECTION=$(awk "/^## \[${VERSION}\]/,/^## \[/" "$CHANGELOG_PATH" | sed '$d' | tail -n +2)
+        fi
+
+        # Create release notes
+        cat > release-notes.md <<EOF
+        Release ${SITE_NAME} v${VERSION}
+
+        ## ${SITE_DESC}
+
+        **Technology**: ${SITE_TYPE}
+        **Deployed to**: Cloudflare Pages
+
+        ## Changes
+
+        ${CHANGELOG_SECTION:-This release includes updates to the ${SITE_NAME} site.}
+
+        ## Links
+
+        - 🌐 Live site: https://${SITE_NAME}
+        - 📊 Cloudflare Pages: https://dash.cloudflare.com/
+
+        EOF
+
+        # Create release using glab CLI
+        glab release create "${CI_COMMIT_TAG}" \
+          --repo deepbrain.space/guardy \
+          --name "${SITE_NAME} v${VERSION}" \
+          --notes-file release-notes.md
+
+        echo "✅ GitLab release created successfully!"
+        echo "🔗 Release URL: https://gitlab.com/deepbrain.space/guardy/-/releases/${CI_COMMIT_TAG}"
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^guardy\.(dev|run)-v\d+\.\d+\.\d+$/
+    - if: $CI_COMMIT_TAG =~ /^test-guardy\.(dev|run)-v/

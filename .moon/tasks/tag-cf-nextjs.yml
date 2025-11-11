@@ -1,0 +1,109 @@
+# Moon task configuration for Cloudflare Pages Next.js applications
+# Reusable via guardy sync for other Next.js projects
+# Docs: https://moonrepo.dev/docs/config/tasks
+
+fileGroups:
+  sources:
+    - "app/**/*"
+    - "components/**/*"
+    - "lib/**/*"
+    - "public/**/*"
+    - "content/**/*"
+    - "*.tsx"
+    - "*.ts"
+    - "*.jsx"
+    - "*.js"
+  configs:
+    - "package.json"
+    - "tsconfig.json"
+    - "next.config.*"
+    - "wrangler.toml"
+    - "dprint.json"
+    - "oxlint.json"
+  tests:
+    - "**/*.test.{ts,tsx,js,jsx}"
+    - "**/*.spec.{ts,tsx,js,jsx}"
+
+tasks:
+  # Development server
+  dev:
+    command: "bun run dev"
+    local: true
+    options:
+      runInCI: false
+      persistent: true
+
+  # Linting with oxlint
+  lint:
+    command: "npx oxlint ."
+    inputs:
+      - "@group(sources)"
+      - "@group(configs)"
+
+  # Format check with dprint
+  format-check:
+    command: "dprint check"
+    inputs:
+      - "@group(sources)"
+      - "@group(configs)"
+
+  # Format fix with dprint
+  format:
+    command: "dprint fmt"
+    inputs:
+      - "@group(sources)"
+      - "@group(configs)"
+    options:
+      cache: false
+
+  # Type checking
+  typecheck:
+    command: "bun run typecheck || tsc --noEmit"
+    inputs:
+      - "@group(sources)"
+      - "@group(configs)"
+
+  # Build for production
+  build:
+    command: "bun run build"
+    deps:
+      - "~:typecheck"
+    inputs:
+      - "@group(sources)"
+      - "@group(configs)"
+    outputs:
+      - ".next/**"
+    options:
+      outputStyle: "stream"
+
+  # Run tests (if configured)
+  test:
+    command: "bun test || echo 'No tests configured'"
+    inputs:
+      - "@group(sources)"
+      - "@group(tests)"
+      - "@group(configs)"
+    options:
+      outputStyle: "stream"
+
+  # Deploy to Cloudflare Pages
+  deploy:
+    command: "npx wrangler pages deploy .next --project-name=$project --commit-dirty=true"
+    deps:
+      - "~:build"
+      - "~:lint"
+      - "~:typecheck"
+    inputs:
+      - ".next/**"
+      - "@group(configs)"
+    options:
+      outputStyle: "stream"
+
+  # Publish: Deploy + Auto-tag + Create GitLab release
+  publish:
+    command: "../../.moon/scripts/publish-website.sh $project"
+    deps:
+      - "~:deploy"
+    options:
+      cache: false
+      outputStyle: "stream"

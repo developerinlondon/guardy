@@ -1,0 +1,89 @@
+# Moon task configuration for Cloudflare Pages static sites
+# Reusable via guardy sync for other static site projects
+# Docs: https://moonrepo.dev/docs/config/tasks
+
+fileGroups:
+  sources:
+    - "*.sh"
+    - "*.html"
+    - "*.css"
+    - "*.js"
+    - "_headers"
+    - "_redirects"
+  configs:
+    - "package.json"
+    - "wrangler.toml"
+
+tasks:
+  # Development (static sites typically don't need dev server)
+  dev:
+    command: "echo 'Static site - no dev server needed. Files ready to deploy.'"
+    local: true
+
+  # Linting
+  lint:
+    command: "bash"
+    args:
+      - "-c"
+      - |
+          # Lint shell scripts if they exist
+          if ls *.sh 1> /dev/null 2>&1; then
+            shellcheck *.sh
+          fi
+          # Lint with oxlint if JS files exist
+          if ls *.js 1> /dev/null 2>&1; then
+            bunx oxlint .
+          fi
+    inputs:
+      - "@group(sources)"
+
+  # Format check
+  format-check:
+    command: "dprint check"
+    inputs:
+      - "@group(sources)"
+      - "@group(configs)"
+
+  # Format fix
+  format:
+    command: "dprint fmt"
+    inputs:
+      - "@group(sources)"
+      - "@group(configs)"
+    options:
+      cache: false
+
+  # Type checking (no-op for static sites)
+  typecheck:
+    command: "echo 'No TypeScript - skipping typecheck'"
+
+  # Build (no build step for static sites)
+  build:
+    command: "echo 'No build step needed - static files ready'"
+    inputs:
+      - "@group(sources)"
+
+  # Test (placeholder - static sites may not have tests)
+  test:
+    command: "echo 'No tests configured for static site'"
+
+  # Deploy to Cloudflare Pages
+  deploy:
+    command: "bunx wrangler pages deploy ./ --project-name=$project --commit-dirty=true"
+    deps:
+      - "~:lint"
+      - "~:format-check"
+    inputs:
+      - "@group(sources)"
+      - "@group(configs)"
+    options:
+      outputStyle: "stream"
+
+  # Publish: Deploy + Auto-tag + Create GitLab release
+  publish:
+    command: "../../.moon/scripts/publish-website.sh $project"
+    deps:
+      - "~:deploy"
+    options:
+      cache: false
+      outputStyle: "stream"

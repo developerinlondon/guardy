@@ -1,0 +1,11 @@
+# Moon configuration for guardy.run install site
+# Static site for download/installation instructions
+# Uses: tag-cf-static for Cloudflare Pages deployment
+
+type: "application"
+language: "unknown" # Pure static HTML/CSS/JS
+platform: "node" # For wrangler deployment
+
+# Inherit all tasks from cf-static tag
+# Provides: dev, lint, format, format-check, build, test, deploy, publish
+tags: ["cf-static"]

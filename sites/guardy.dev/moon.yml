@@ -1,0 +1,11 @@
+# Moon configuration for guardy.dev documentation site
+# Next.js 16 + Fumadocs documentation site
+# Uses: tag-cf-nextjs for Cloudflare Pages deployment
+
+type: "application"
+language: "javascript"
+platform: "node"
+
+# Inherit all tasks from cf-nextjs tag
+# Provides: dev, lint, format, format-check, typecheck, build, test, deploy, publish
+tags: ["cf-nextjs"]

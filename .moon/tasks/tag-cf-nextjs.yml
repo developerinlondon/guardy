@@ -115,9 +115,36 @@ tasks:
 
   # Publish: Deploy + Auto-tag + Create GitLab release
   publish:
-    command: "$workspaceRoot/.moon/scripts/publish-website.sh $project"
+    command: "$workspaceRoot/.moon/scripts/publish-site.sh $project"
     deps:
-      - "~:deploy"
+      - "~:build"
+      - "~:lint-check"
+      - "~:format-check"
+      - "~:typecheck"
+    options:
+      cache: false
+      outputStyle: "stream"
+
+  # Auto-publish without confirmation
+  publish-auto:
+    command: "$workspaceRoot/.moon/scripts/publish-site.sh $project $VERSION --yes"
+    deps:
+      - "~:build"
+      - "~:lint-check"
+      - "~:format-check"
+      - "~:typecheck"
+    options:
+      cache: false
+      outputStyle: "stream"
+
+  # Test release (creates test-SITE tag, triggers CI)
+  publish-test:
+    command: "$workspaceRoot/.moon/scripts/publish-site.sh $project $VERSION --yes --test"
+    deps:
+      - "~:build"
+      - "~:lint-check"
+      - "~:format-check"
+      - "~:typecheck"
     options:
       cache: false
       outputStyle: "stream"

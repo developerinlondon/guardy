@@ -16,9 +16,13 @@ All notable changes to guardy.run will be documented in this file. The format is
 
 ### Changed
 
-- Updated installer to work with new `guardy-X.Y.Z` tag format
-  - Version detection now looks for `guardy-` prefix instead of `v` prefix
+- Updated installer to work with new `guardy-X.Y.Z` CLI tag format
+  - CLI version detection now looks for `guardy-` prefix instead of `v` prefix
   - Simplified GitLab API parsing for cleaner version detection
+- Release infrastructure: Changed site tag format from `guardy.run-vX.Y.Z` to `guardy.run-X.Y.Z`
+  - Site release tags now use format without `v` prefix (e.g., `guardy.run-0.1.0`)
+  - Test tags use `test-guardy.run-` prefix (e.g., `test-guardy.run-0.1.0`)
+  - Consistent with CLI tag format for uniformity across the project
 
 ### Fixed
 

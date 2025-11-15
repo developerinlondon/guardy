@@ -76,9 +76,9 @@ if [ "$NO_CONFIRM" != "--yes" ]; then
     echo "   Site: $PROJECT_NAME"
     echo "   Version: $VERSION"
     if [ "$TEST_MODE" = "--test" ]; then
-        echo "   Mode: TEST (test-$PROJECT_NAME-v$VERSION)"
+        echo "   Mode: TEST (test-$PROJECT_NAME-$VERSION)"
     else
-        echo "   Tag: $PROJECT_NAME-v$VERSION"
+        echo "   Tag: $PROJECT_NAME-$VERSION"
     fi
     echo ""
     read -p "🤔 Proceed with deployment and tagging? (y/N): " -n 1 -r
@@ -97,9 +97,9 @@ echo "📝 Creating git tag..."
 
 # Create tag with test- prefix in test mode, and site name prefix
 if [ "$TEST_MODE" = "--test" ]; then
-    TAG_NAME="test-$PROJECT_NAME-v$VERSION"
+    TAG_NAME="test-$PROJECT_NAME-$VERSION"
 else
-    TAG_NAME="$PROJECT_NAME-v$VERSION"
+    TAG_NAME="$PROJECT_NAME-$VERSION"
 fi
 
 git tag "$TAG_NAME"

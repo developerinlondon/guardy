@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+#MISE description="Switch to production versions (stable, pinned)"
+#MISE alias="prod"
+
+echo "🏭 Switching to production environment..."
+mise use -e production
+mise install
+echo "✅ Now using production versions"
+mise versions

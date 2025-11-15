@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+#MISE description="Test the Docker image locally"
+#MISE alias="dt"
+#MISE depends=["docker:build"]
+
+echo "🧪 Testing Docker image..."
+
+docker run --rm "$IMAGE_LATEST" sh -c "
+  echo '=== Tool Versions ===' &&
+  moon --version &&
+  proto --version &&
+  cargo --version &&
+  rustc --version &&
+  git --version &&
+  git-crypt --version &&
+  echo '=== Cargo Tools ===' &&
+  cargo audit --version &&
+  cargo deny --version
+"
+
+echo "✅ Docker image test passed!"

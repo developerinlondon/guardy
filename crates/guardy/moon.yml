@@ -1,10 +1,11 @@
 # Moon configuration for guardy CLI
-# Rust binary crate
-# Uses: tag-rust for Rust project tasks
+# Fast, secure git hooks with secret scanning and conventional commits
+# Rust binary crate - Uses: tag-rust for Rust project tasks
 
 type: "application"
 language: "rust"
 platform: "system"
+stack: "backend"
 
 # Inherit all Rust tasks from rust tag
 # Provides: format, lint, build, test, security-audit, coverage, publish, etc.

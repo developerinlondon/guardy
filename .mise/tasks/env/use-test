@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+#MISE description="Switch to testing versions (beta/next)"
+#MISE alias="test-env"
+
+echo "🧪 Switching to testing environment..."
+mise use -e testing
+mise install
+echo "✅ Now using testing versions"
+mise versions

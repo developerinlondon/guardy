@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+#MISE description="Setup Docker buildx builder"
+#MISE hide=true
+
+docker buildx create --name guardy-builder --driver docker-container --use 2>/dev/null || docker buildx use guardy-builder
+docker buildx inspect --bootstrap > /dev/null

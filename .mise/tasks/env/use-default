@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+#MISE description="Switch back to default versions"
+#MISE alias="default"
+
+echo "📦 Switching to default environment..."
+mise use
+mise install
+echo "✅ Now using default versions"
+mise versions

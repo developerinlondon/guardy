@@ -1,11 +1,31 @@
 # Moon Scripts Documentation
 
-Universal lint and format scripts for the Guardy monorepo, supporting Rust, Node/TypeScript, and
-static sites.
+Reusable scripts for the Guardy monorepo, organized by project type. These scripts are invoked by
+Moon tasks and support Rust, Node/TypeScript, and static sites.
 
-## Scripts
+## Directory Structure
 
-### lint.sh
+```
+.moon/scripts/
+├── rust/           # Rust project scripts
+│   ├── publish
+│   ├── publish-undo
+│   ├── publish-test-undo
+│   ├── release-binaries
+│   └── run-examples
+├── site/           # Cloudflare Pages site scripts
+│   └── publish
+└── quality/        # Code quality scripts (lint/format)
+    ├── lint
+    └── format
+```
+
+Scripts are organized by **project type** (not by project name) to enable reuse across multiple
+projects of the same type.
+
+## Quality Scripts
+
+### quality/lint
 
 Universal linting script with auto-detection and optional auto-fix mode.
 
@@ -13,16 +33,16 @@ Universal linting script with auto-detection and optional auto-fix mode.
 
 ```bash
 # Auto-detect language from current directory
-.moon/scripts/lint.sh
+$workspaceRoot/.moon/scripts/quality/lint
 
 # Explicit language
-.moon/scripts/lint.sh --lang=rust
-.moon/scripts/lint.sh --lang=node
-.moon/scripts/lint.sh --lang=static
+$workspaceRoot/.moon/scripts/quality/lint --lang=rust
+$workspaceRoot/.moon/scripts/quality/lint --lang=node
+$workspaceRoot/.moon/scripts/quality/lint --lang=static
 
 # Auto-fix mode
-.moon/scripts/lint.sh --fix
-.moon/scripts/lint.sh --lang=rust --fix
+$workspaceRoot/.moon/scripts/quality/lint --fix
+$workspaceRoot/.moon/scripts/quality/lint --lang=rust --fix
 ```
 
 **Supported Languages:**
@@ -31,7 +51,7 @@ Universal linting script with auto-detection and optional auto-fix mode.
 - **node**: Uses `oxlint` for TypeScript/JavaScript (no auto-fix support yet)
 - **static**: Uses `shellcheck` for shell scripts and `oxlint` for JavaScript
 
-### format.sh
+### quality/format
 
 Universal formatting script with auto-detection and optional auto-fix mode.
 
@@ -39,16 +59,16 @@ Universal formatting script with auto-detection and optional auto-fix mode.
 
 ```bash
 # Auto-detect language from current directory
-.moon/scripts/format.sh
+$workspaceRoot/.moon/scripts/quality/format
 
 # Explicit language
-.moon/scripts/format.sh --lang=rust
-.moon/scripts/format.sh --lang=node
-.moon/scripts/format.sh --lang=static
+$workspaceRoot/.moon/scripts/quality/format --lang=rust
+$workspaceRoot/.moon/scripts/quality/format --lang=node
+$workspaceRoot/.moon/scripts/quality/format --lang=static
 
 # Auto-fix mode (apply formatting)
-.moon/scripts/format.sh --fix
-.moon/scripts/format.sh --lang=rust --fix
+$workspaceRoot/.moon/scripts/quality/format --fix
+$workspaceRoot/.moon/scripts/quality/format --lang=rust --fix
 ```
 
 **Supported Languages:**
@@ -56,6 +76,99 @@ Universal formatting script with auto-detection and optional auto-fix mode.
 - **rust**: Uses `cargo fmt` for Rust code + `dprint` for config files (TOML, YAML, JSON, MD)
 - **node**: Uses `dprint` for all TypeScript/JavaScript/config files
 - **static**: Uses `dprint` for HTML, CSS, JS, and config files
+
+## Rust Scripts
+
+### rust/publish
+
+Publishes a Rust crate with semantic versioning and tagging.
+
+**Usage:**
+
+```bash
+# Interactive mode (asks for confirmation)
+$workspaceRoot/.moon/scripts/rust/publish $project
+
+# Auto mode with version
+$workspaceRoot/.moon/scripts/rust/publish $project $VERSION --yes
+
+# Test release (dry-run, creates test-PROJECT tag)
+$workspaceRoot/.moon/scripts/rust/publish $project $VERSION --yes --test
+```
+
+**Called by Moon tasks**: `publish`, `publish-auto`, `publish-test`
+
+### rust/publish-undo
+
+Undoes a regular release by deleting GitLab release and tags from local/GitLab/GitHub.
+
+**Usage:**
+
+```bash
+$workspaceRoot/.moon/scripts/rust/publish-undo $project
+# Version can be passed via VERSION env var
+```
+
+**Called by Moon task**: `publish-undo`
+
+### rust/publish-test-undo
+
+Undoes a test release by deleting GitLab release, remote tag, and local tag.
+
+**Usage:**
+
+```bash
+$workspaceRoot/.moon/scripts/rust/publish-test-undo $project $VERSION
+```
+
+**Called by Moon task**: `publish-test-undo`
+
+### rust/release-binaries
+
+Builds and uploads platform-specific binaries to GitHub release. Auto-detects version from
+Cargo.toml.
+
+**Usage:**
+
+```bash
+$workspaceRoot/.moon/scripts/rust/release-binaries $project
+```
+
+**Called by Moon task**: `release-binaries`
+
+### rust/run-examples
+
+Runs all examples in a Rust crate (implementation pending).
+
+**Called by Moon task**: `examples` (commented out in tag-rust.yml)
+
+## Site Scripts
+
+### site/publish
+
+Publishes a Cloudflare Pages site with semantic versioning and tagging. Works for both Next.js and
+static sites.
+
+**Usage:**
+
+```bash
+# Interactive mode (asks for confirmation)
+$workspaceRoot/.moon/scripts/site/publish $project
+
+# Auto mode with version
+$workspaceRoot/.moon/scripts/site/publish $project $VERSION --yes
+
+# Test release (creates test-SITE tag)
+$workspaceRoot/.moon/scripts/site/publish $project $VERSION --yes --test
+```
+
+**Called by Moon tasks**: `publish`, `publish-auto`, `publish-test` (in both tag-cf-nextjs.yml and
+tag-cf-static.yml)
+
+**Projects using this**:
+
+- guardy.dev (Next.js documentation site)
+- guardy.run (static installation site)
 
 ## Integration with Moon
 

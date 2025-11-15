@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+#MISE description="Update all tools to latest versions"
+
+echo "📦 Updating tool versions..."
+mise up
+moon upgrade
+echo "✅ Tools updated!"

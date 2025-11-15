@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+#MISE description="Show current tool versions"
+#MISE alias="v"
+
+echo "📦 Current Tool Versions:"
+echo "========================"
+
+# Format: "Label:Command:VersionField"
+tools=(
+  "Rust:rustc:2"
+  "Moon:moon:2"
+  "Guardy:guardy:2"
+  "Wrangler:wrangler:2"
+  "gh:gh:3"
+  "glab:glab:2"
+)
+
+for tool in "${tools[@]}"; do
+  IFS=':' read -r label cmd field <<< "$tool"
+  if command -v "$cmd" >/dev/null; then
+    version=$($cmd --version | head -1 | cut -d' ' -f"$field")
+    printf "%-10s %s\n" "$label:" "$version"
+  else
+    printf "%-10s %s\n" "$label:" "not installed"
+  fi
+done
+
+echo ""
+echo "Active environment: ${MISE_ENV:-default}"

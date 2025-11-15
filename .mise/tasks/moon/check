@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+#MISE description="Run all checks"
+#MISE depends=["moon:lint", "moon:test"]
+
+echo "✅ All checks passed!"

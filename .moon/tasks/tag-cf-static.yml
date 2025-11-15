@@ -22,7 +22,7 @@ tasks:
 
   # Linting - check for errors
   lint-check:
-    command: "$workspaceRoot/.moon/scripts/lint.sh --lang=static"
+    command: "$workspaceRoot/.moon/scripts/quality/lint --lang=static"
     inputs:
       - "@group(sources)"
     options:
@@ -30,7 +30,7 @@ tasks:
 
   # Linting - fix automatically
   lint-fix:
-    command: "$workspaceRoot/.moon/scripts/lint.sh --lang=static --fix"
+    command: "$workspaceRoot/.moon/scripts/quality/lint --lang=static --fix"
     inputs:
       - "@group(sources)"
     options:
@@ -38,7 +38,7 @@ tasks:
 
   # Format - check only
   format-check:
-    command: "$workspaceRoot/.moon/scripts/format.sh --lang=static"
+    command: "$workspaceRoot/.moon/scripts/quality/format --lang=static"
     inputs:
       - "@group(sources)"
       - "@group(configs)"
@@ -47,7 +47,7 @@ tasks:
 
   # Format - fix automatically
   format-fix:
-    command: "$workspaceRoot/.moon/scripts/format.sh --lang=static --fix"
+    command: "$workspaceRoot/.moon/scripts/quality/format --lang=static --fix"
     inputs:
       - "@group(sources)"
       - "@group(configs)"
@@ -83,7 +83,7 @@ tasks:
 
   # Publish: Deploy + Auto-tag + Create GitLab release
   publish:
-    command: "$workspaceRoot/.moon/scripts/publish-site.sh $project"
+    command: "$workspaceRoot/.moon/scripts/site/publish $project"
     deps:
       - "~:build"
       - "~:lint-check"
@@ -94,7 +94,7 @@ tasks:
 
   # Auto-publish without confirmation
   publish-auto:
-    command: "$workspaceRoot/.moon/scripts/publish-site.sh $project $VERSION --yes"
+    command: "$workspaceRoot/.moon/scripts/site/publish $project $VERSION --yes"
     deps:
       - "~:build"
       - "~:lint-check"
@@ -105,7 +105,7 @@ tasks:
 
   # Test release (creates test-SITE tag, triggers CI)
   publish-test:
-    command: "$workspaceRoot/.moon/scripts/publish-site.sh $project $VERSION --yes --test"
+    command: "$workspaceRoot/.moon/scripts/site/publish $project $VERSION --yes --test"
     deps:
       - "~:build"
       - "~:lint-check"

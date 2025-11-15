@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+#MISE description="Show available tasks"
+
+mise tasks

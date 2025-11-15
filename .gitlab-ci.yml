@@ -5,14 +5,14 @@ workflow:
   rules:
     # Run for merge requests
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
-    # Run for tags (releases)
-    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
-    # Run for test tags
-    - if: $CI_COMMIT_TAG =~ /^test-/
-    # Run for site tags (guardy.dev-v*, guardy.run-v*)
-    - if: $CI_COMMIT_TAG =~ /^guardy\.(dev|run)-v\d+\.\d+\.\d+$/
-    # Run for test site tags (test-guardy.dev-v*, test-guardy.run-v*)
-    - if: $CI_COMMIT_TAG =~ /^test-guardy\.(dev|run)-v/
+    # Run for tags (releases) - format: guardy-X.Y.Z
+    - if: $CI_COMMIT_TAG =~ /^guardy-\d+\.\d+\.\d+$/
+    # Run for test tags - format: test-guardy-X.Y.Z
+    - if: $CI_COMMIT_TAG =~ /^test-guardy-\d+\.\d+\.\d+$/
+    # Run for site tags (guardy.dev-*, guardy.run-*)
+    - if: $CI_COMMIT_TAG =~ /^guardy\.(dev|run)-\d+\.\d+\.\d+$/
+    # Run for test site tags (test-guardy.dev-*, test-guardy.run-*)
+    - if: $CI_COMMIT_TAG =~ /^test-guardy\.(dev|run)-/
     # Allow manual pipeline triggers
     - if: $CI_PIPELINE_SOURCE == "web"
 
@@ -177,8 +177,8 @@ publish:crates:
         # Use GitLab project name (guardy)
         PROJECT_NAME="${CI_PROJECT_NAME}"
 
-        # Extract version from tag (v0.2.2 or test-v0.2.2)
-        VERSION=$(echo "${CI_COMMIT_TAG}" | sed 's/^test-v//' | sed 's/^v//')
+        # Extract version from tag (guardy-0.2.2 or test-guardy-0.2.2)
+        VERSION=$(echo "${CI_COMMIT_TAG}" | sed 's/^test-guardy-//' | sed 's/^guardy-//')
 
         # Detect test mode
         if [[ "${CI_COMMIT_TAG}" =~ ^test- ]]; then
@@ -209,8 +209,8 @@ publish:crates:
           cargo publish
         fi
   rules:
-    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
-    - if: $CI_COMMIT_TAG =~ /^test-/
+    - if: $CI_COMMIT_TAG =~ /^guardy-\d+\.\d+\.\d+$/
+    - if: $CI_COMMIT_TAG =~ /^test-guardy-\d+\.\d+\.\d+$/
 
 # Build Linux binary (local runner) - runs in parallel with publish:crates and build:macos
 build:linux:
@@ -224,8 +224,8 @@ build:linux:
     - ls -lh "$CI_PROJECT_DIR/dist/guardy/"*.tar.gz
     - ls -lh "$CI_PROJECT_DIR/dist/guardy/"guardy*
   rules:
-    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
-    - if: $CI_COMMIT_TAG =~ /^test-/
+    - if: $CI_COMMIT_TAG =~ /^guardy-\d+\.\d+\.\d+$/
+    - if: $CI_COMMIT_TAG =~ /^test-guardy-\d+\.\d+\.\d+$/
   artifacts:
     name: "guardy-linux-${CI_COMMIT_TAG}"
     paths:
@@ -294,8 +294,8 @@ build:macos:
     - ls -lh "$CI_PROJECT_DIR/dist/guardy/"*.tar.gz
     - ls -lh "$CI_PROJECT_DIR/dist/guardy/"guardy*
   rules:
-    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
-    - if: $CI_COMMIT_TAG =~ /^test-/
+    - if: $CI_COMMIT_TAG =~ /^guardy-\d+\.\d+\.\d+$/
+    - if: $CI_COMMIT_TAG =~ /^test-guardy-\d+\.\d+\.\d+$/
   artifacts:
     name: "guardy-macos-${CI_COMMIT_TAG}"
     paths:
@@ -322,8 +322,8 @@ release:gitlab:
         # Use GitLab project name (guardy)
         PROJECT_NAME="${CI_PROJECT_NAME}"
 
-        # Extract version from tag (v0.2.2 or test-v0.2.2)
-        VERSION=$(echo "${CI_COMMIT_TAG}" | sed 's/^test-v//' | sed 's/^v//')
+        # Extract version from tag (guardy-0.2.2 or test-guardy-0.2.2)
+        VERSION=$(echo "${CI_COMMIT_TAG}" | sed 's/^test-guardy-//' | sed 's/^guardy-//')
 
         echo "📦 Package: ${PROJECT_NAME}"
         echo "🏷️  Version: ${VERSION}"
@@ -396,8 +396,8 @@ release:gitlab:
         echo "✅ GitLab release created successfully!"
         echo "🔗 Release URL: https://gitlab.com/deepbrain.space/guardy/-/releases/${CI_COMMIT_TAG}"
   rules:
-    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
-    - if: $CI_COMMIT_TAG =~ /^test-/
+    - if: $CI_COMMIT_TAG =~ /^guardy-\d+\.\d+\.\d+$/
+    - if: $CI_COMMIT_TAG =~ /^test-guardy-\d+\.\d+\.\d+$/
 
 # ============================================================================
 # Site Deployment Pipeline - Runs on site tags only
@@ -411,12 +411,12 @@ deploy:guardy.dev:
         echo "🌐 Deploying guardy.dev..."
 
         # Extract site name and version from tag
-        if [[ "${CI_COMMIT_TAG}" =~ ^test-guardy\.dev-v(.+)$ ]]; then
+        if [[ "${CI_COMMIT_TAG}" =~ ^test-guardy\.dev-(.+)$ ]]; then
           SITE_NAME="guardy.dev"
           VERSION="${BASH_REMATCH[1]}"
           TEST_MODE=true
           echo "🧪 Test mode deployment"
-        elif [[ "${CI_COMMIT_TAG}" =~ ^guardy\.dev-v(.+)$ ]]; then
+        elif [[ "${CI_COMMIT_TAG}" =~ ^guardy\.dev-(.+)$ ]]; then
           SITE_NAME="guardy.dev"
           VERSION="${BASH_REMATCH[1]}"
           TEST_MODE=false
@@ -441,8 +441,8 @@ deploy:guardy.dev:
 
         echo "✅ ${SITE_NAME} deployed successfully!"
   rules:
-    - if: $CI_COMMIT_TAG =~ /^guardy\.dev-v\d+\.\d+\.\d+$/
-    - if: $CI_COMMIT_TAG =~ /^test-guardy\.dev-v/
+    - if: $CI_COMMIT_TAG =~ /^guardy\.dev-\d+\.\d+\.\d+$/
+    - if: $CI_COMMIT_TAG =~ /^test-guardy\.dev-/
 
 # Deploy guardy.run (static install site)
 deploy:guardy.run:
@@ -452,12 +452,12 @@ deploy:guardy.run:
         echo "🌐 Deploying guardy.run..."
 
         # Extract site name and version from tag
-        if [[ "${CI_COMMIT_TAG}" =~ ^test-guardy\.run-v(.+)$ ]]; then
+        if [[ "${CI_COMMIT_TAG}" =~ ^test-guardy\.run-(.+)$ ]]; then
           SITE_NAME="guardy.run"
           VERSION="${BASH_REMATCH[1]}"
           TEST_MODE=true
           echo "🧪 Test mode deployment"
-        elif [[ "${CI_COMMIT_TAG}" =~ ^guardy\.run-v(.+)$ ]]; then
+        elif [[ "${CI_COMMIT_TAG}" =~ ^guardy\.run-(.+)$ ]]; then
           SITE_NAME="guardy.run"
           VERSION="${BASH_REMATCH[1]}"
           TEST_MODE=false
@@ -480,8 +480,8 @@ deploy:guardy.run:
 
         echo "✅ ${SITE_NAME} deployed successfully!"
   rules:
-    - if: $CI_COMMIT_TAG =~ /^guardy\.run-v\d+\.\d+\.\d+$/
-    - if: $CI_COMMIT_TAG =~ /^test-guardy\.run-v/
+    - if: $CI_COMMIT_TAG =~ /^guardy\.run-\d+\.\d+\.\d+$/
+    - if: $CI_COMMIT_TAG =~ /^test-guardy\.run-/
 
 # Create GitLab release for sites
 release:site:
@@ -498,7 +498,7 @@ release:site:
         echo "📝 Creating GitLab release for site: ${CI_COMMIT_TAG}..."
 
         # Extract site name and version from tag
-        if [[ "${CI_COMMIT_TAG}" =~ ^(test-)?(guardy\.(dev|run))-v(.+)$ ]]; then
+        if [[ "${CI_COMMIT_TAG}" =~ ^(test-)?(guardy\.(dev|run))-(.+)$ ]]; then
           TEST_PREFIX="${BASH_REMATCH[1]}"
           SITE_NAME="${BASH_REMATCH[2]}"
           VERSION="${BASH_REMATCH[4]}"

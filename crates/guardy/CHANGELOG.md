@@ -91,6 +91,17 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+## [0.2.4-rc.1] - TBD
+
+### Changed
+
+- Release infrastructure: Changed git tag format from `vX.Y.Z` to `guardy-X.Y.Z`
+  - Release tags now use `guardy-` prefix (e.g., `guardy-0.2.4`)
+  - Test tags now use `test-guardy-` prefix (e.g., `test-guardy-0.2.4`)
+  - No impact on binary functionality or existing installations
+  - Mise users: Tags now appear as `gitlab:deepbrain.space/guardy@guardy-0.2.4`
+  - More consistent naming with binary artifacts: `guardy-0.2.4-x86_64-unknown-linux-gnu.tar.gz`
+
 ### Planned
 
 - Customization options for commit message validation

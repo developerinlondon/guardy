@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+#MISE description="Show environment information"
+
+echo "📊 Environment Information"
+echo "=========================="
+echo ""
+echo "🦀 Rust: $(rustc --version)"
+echo "🌙 Moon: $(moon --version)"
+echo "🛡️  Guardy: $(guardy --version || echo 'not installed')"
+echo "🐳 Docker: $(docker --version)"
+echo ""
+echo "📁 Project: $PROJECT_PATH"
+echo "🖼️  Image: $IMAGE_LATEST"
+echo ""
+mise list

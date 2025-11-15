@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+#MISE description="Validate GitLab CI configuration"
+#MISE alias="cv"
+
+set -euo pipefail
+
+echo "🔍 Validating GitLab CI configuration..."
+glab ci lint .gitlab-ci.yml
+echo "✅ GitLab CI configuration is valid!"

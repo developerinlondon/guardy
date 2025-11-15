@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+#MISE description="Run linting via Moon"
+
+moon run :lint

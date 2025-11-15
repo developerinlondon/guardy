@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+#MISE description="Complete CI workflow - build and push"
+#MISE depends=["docker:build", "docker:push"]
+
+echo "✅ CI Docker image built and deployed!"

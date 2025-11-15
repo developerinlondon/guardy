@@ -32,22 +32,36 @@ error() {
     exit 1
 }
 
-# Detect OS
-detect_os() {
-    case "$(uname -s)" in
-        Linux*)     echo "linux" ;;
-        Darwin*)    echo "macos" ;;
-        MINGW*|MSYS*|CYGWIN*) echo "windows" ;;
-        *)          error "Unsupported operating system: $(uname -s)" ;;
-    esac
-}
+# Detect target triple (similar to moon's approach)
+detect_target() {
+    arch=$(uname -sm)
 
-# Detect architecture
-detect_arch() {
-    case "$(uname -m)" in
-        x86_64|amd64)   echo "x86_64" ;;
-        aarch64|arm64)  echo "aarch64" ;;
-        *)              error "Unsupported architecture: $(uname -m)" ;;
+    case "$arch" in
+        "Darwin x86_64")
+            echo "x86_64-apple-darwin"
+            ;;
+        "Darwin arm64")
+            echo "aarch64-apple-darwin"
+            ;;
+        "Linux aarch64" | "Linux arm64")
+            # Detect musl vs gnu
+            if ldd --version 2>&1 | grep -q "musl"; then
+                echo "aarch64-unknown-linux-musl"
+            else
+                echo "aarch64-unknown-linux-gnu"
+            fi
+            ;;
+        "Linux x86_64")
+            # Detect musl vs gnu
+            if ldd --version 2>&1 | grep -q "musl"; then
+                echo "x86_64-unknown-linux-musl"
+            else
+                echo "x86_64-unknown-linux-gnu"
+            fi
+            ;;
+        *)
+            error "Unsupported system or architecture: $arch"
+            ;;
     esac
 }
 
@@ -55,11 +69,17 @@ detect_arch() {
 get_latest_version() {
     if [ "$GUARDY_VERSION" = "latest" ]; then
         info "Fetching latest version..."
-        # Try to get latest release tag from GitLab API
-        LATEST=$(curl -s "https://gitlab.com/api/v4/projects/${GITLAB_PROJECT}/releases" | grep -o '"tag_name":"v[^"]*' | head -1 | cut -d'"' -f4)
+        # Try to get latest CLI release tag from GitLab API (filter out site tags)
+        # Site tags format: guardy.dev-v1.0.0, guardy.run-v1.0.0
+        # CLI tags format: guardy-0.2.3
+        LATEST=$(curl -s "https://gitlab.com/api/v4/projects/${GITLAB_PROJECT}/releases" | \
+            sed -n 's/.*"tag_name":"\(guardy-[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)".*/\1/p' | \
+            head -1)
         if [ -z "$LATEST" ]; then
-            # Fallback to checking tags
-            LATEST=$(curl -s "https://gitlab.com/api/v4/projects/${GITLAB_PROJECT}/repository/tags" | grep -o '"name":"v[^"]*' | head -1 | cut -d'"' -f4)
+            # Fallback to checking tags (filter out site tags)
+            LATEST=$(curl -s "https://gitlab.com/api/v4/projects/${GITLAB_PROJECT}/repository/tags" | \
+                sed -n 's/.*"name":"\(guardy-[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)".*/\1/p' | \
+                head -1)
         fi
         if [ -z "$LATEST" ]; then
             error "Could not determine latest version"
@@ -72,15 +92,16 @@ get_latest_version() {
 
 # Download and install
 install_guardy() {
-    OS=$(detect_os)
-    ARCH=$(detect_arch)
+    TARGET=$(detect_target)
     VERSION=$(get_latest_version)
+    # Strip 'guardy-' prefix from version for filename
+    VERSION_NUM="${VERSION#guardy-}"
 
-    info "Installing Guardy ${VERSION} for ${OS}-${ARCH}..."
+    info "Installing Guardy ${VERSION} for ${TARGET}..."
 
     # Construct download URL
-    # Format: https://gitlab.com/deepbrain.space/guardy/-/releases/v0.2.3/downloads/guardy-linux-x86_64.tar.gz
-    TARBALL="guardy-${OS}-${ARCH}.tar.gz"
+    # Format: https://gitlab.com/deepbrain.space/guardy/-/releases/guardy-0.2.3/downloads/guardy-0.2.3-x86_64-unknown-linux-gnu.tar.gz
+    TARBALL="guardy-${VERSION_NUM}-${TARGET}.tar.gz"
     DOWNLOAD_URL="https://gitlab.com/${GITLAB_PROJECT}/-/releases/${VERSION}/downloads/${TARBALL}"
 
     info "Downloading from: ${DOWNLOAD_URL}"

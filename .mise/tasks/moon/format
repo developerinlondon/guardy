@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+#MISE description="Format code via Moon"
+
+moon run :format

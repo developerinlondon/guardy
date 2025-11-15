@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+#MISE description="Clean build artifacts"
+
+echo "🧹 Cleaning build artifacts..."
+moon run :clean
+docker buildx prune -f
+echo "✅ Cleanup complete!"

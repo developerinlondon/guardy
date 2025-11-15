@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+#MISE description="Initial setup for development"
+
+set -euo pipefail
+
+echo "🚀 Setting up Guardy development environment..."
+echo ""
+echo "🦀 Installing Rust first (required for cargo packages)..."
+mise install rust
+echo ""
+echo "📦 Installing Node.js (required for npm tools)..."
+mise install node
+echo ""
+echo "📦 Installing remaining tool versions..."
+mise install
+echo ""
+echo "🌙 Setting up Moon..."
+moon setup
+echo ""
+echo "🛡️  Installing Guardy git hooks..."
+guardy hooks install
+echo ""
+echo "✅ Environment ready! Run 'mise tasks' to see available commands."
+echo ""
+mise versions

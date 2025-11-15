@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+#MISE description="Build CI Docker image with buildx"
+#MISE alias="db"
+#MISE depends=["docker:buildx-setup"]
+#MISE sources=["Dockerfile.ci"]
+
+set -euo pipefail
+
+IMAGE_DATE="$IMAGE_BASE:$(date +%Y%m%d)"
+IMAGE_HASH="$IMAGE_BASE:$(git rev-parse --short HEAD)"
+
+echo "🐳 Building CI Docker image with buildx..."
+echo "📦 Tags: latest, $RUST_VERSION, $(date +%Y%m%d), $(git rev-parse --short HEAD)"
+echo ""
+
+docker buildx build \
+  -f Dockerfile.ci \
+  -t "$IMAGE_LATEST" \
+  -t "$IMAGE_VERSION" \
+  -t "$IMAGE_DATE" \
+  -t "$IMAGE_HASH" \
+  --platform linux/amd64 \
+  --load \
+  --progress=plain \
+  .
+
+echo ""
+echo "✅ Docker image built successfully!"

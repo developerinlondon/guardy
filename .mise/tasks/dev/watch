@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+#MISE description="Watch and rebuild on changes"
+
+mise watch docker:build --glob 'Dockerfile.ci'

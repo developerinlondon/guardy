@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+#MISE description="Fresh CI build and push (no cache)"
+#MISE depends=["docker:build-fresh", "docker:push"]
+
+echo "✅ Fresh CI Docker image built and deployed!"

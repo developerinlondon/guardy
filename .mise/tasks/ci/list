@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+#MISE description="List recent CI pipelines"
+#MISE alias="cl"
+
+glab ci list --per-page 5

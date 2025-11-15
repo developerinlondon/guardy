@@ -127,3 +127,4 @@ guardy-report-*
 .moon/cache
 *.profraw
 sites/*/.wrangler/
+dump-*.json

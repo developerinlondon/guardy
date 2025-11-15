@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+#MISE description="Switch to development versions (latest stable)"
+#MISE alias="dev"
+
+echo "🚀 Switching to development environment..."
+mise use -e development
+mise install
+echo "✅ Now using development versions"
+mise versions

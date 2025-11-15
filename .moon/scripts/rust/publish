@@ -100,9 +100,9 @@ cd ../..
 
 # Create tag with test- prefix in test mode
 if [ "$TEST_MODE" = "--test" ]; then
-    TAG_NAME="test-v$VERSION"
+    TAG_NAME="test-guardy-$VERSION"
 else
-    TAG_NAME="v$VERSION"
+    TAG_NAME="guardy-$VERSION"
 fi
 
 git tag "$TAG_NAME"

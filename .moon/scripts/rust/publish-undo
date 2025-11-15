@@ -31,7 +31,7 @@ else
     echo "📋 Auto-detected version: $VERSION from $CARGO_TOML"
 fi
 
-TAG_NAME="v$VERSION"
+TAG_NAME="guardy-$VERSION"
 
 echo "🗑️  Undoing release for $PROJECT_NAME v$VERSION"
 echo "🏷️  Tag: $TAG_NAME"

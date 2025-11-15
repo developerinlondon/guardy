@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+#MISE description="Push Docker image to GitLab Container Registry"
+#MISE alias="dp"
+
+set -euo pipefail
+
+IMAGE_DATE="$IMAGE_BASE:$(date +%Y%m%d)"
+IMAGE_HASH="$IMAGE_BASE:$(git rev-parse --short HEAD)"
+
+echo "📤 Pushing Docker images to GitLab Container Registry..."
+echo ""
+
+for tag in "$IMAGE_LATEST" "$IMAGE_VERSION" "$IMAGE_DATE" "$IMAGE_HASH"; do
+  echo "⬆️  Pushing $tag..."
+  docker push "$tag"
+done
+
+echo ""
+echo "✅ All images pushed successfully!"
+echo ""
+echo "📝 Use in .gitlab-ci.yml:"
+echo "   image: $IMAGE_LATEST"

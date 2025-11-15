@@ -8,28 +8,28 @@ fileGroups:
 tasks:
   # Lint check - read-only
   lint-check:
-    command: "$workspaceRoot/.moon/scripts/lint.sh --lang=rust"
+    command: "$workspaceRoot/.moon/scripts/quality/lint --lang=rust"
     inputs: ["@globs(sources)", "@globs(configs)"]
     options:
       runInCI: true
 
   # Lint fix
   lint-fix:
-    command: "$workspaceRoot/.moon/scripts/lint.sh --lang=rust --fix"
+    command: "$workspaceRoot/.moon/scripts/quality/lint --lang=rust --fix"
     inputs: ["@globs(sources)", "@globs(configs)"]
     options:
       runInCI: false
 
   # Format check - read-only
   format-check:
-    command: "$workspaceRoot/.moon/scripts/format.sh --lang=rust"
+    command: "$workspaceRoot/.moon/scripts/quality/format --lang=rust"
     inputs: ["@globs(sources)", "@globs(configs)"]
     options:
       runInCI: true
 
   # Format fix
   format-fix:
-    command: "$workspaceRoot/.moon/scripts/format.sh --lang=rust --fix"
+    command: "$workspaceRoot/.moon/scripts/quality/format --lang=rust --fix"
     inputs: ["@globs(sources)", "@globs(configs)"]
     options:
       runInCI: false
@@ -162,38 +162,38 @@ tasks:
     deps: ["build-release", "test", "lint-check", "format-check"]
   # Full release workflow with tagging
   publish:
-    command: "../../.moon/scripts/publish.sh $project $VERSION"
+    command: "$workspaceRoot/.moon/scripts/rust/publish $project $VERSION"
     inputs: ["@globs(sources)", "@globs(configs)"]
     options:
       cache: false
   # Auto-publish without confirmation
   publish-auto:
-    command: "../../.moon/scripts/publish.sh $project $VERSION --yes"
+    command: "$workspaceRoot/.moon/scripts/rust/publish $project $VERSION --yes"
     inputs: ["@globs(sources)", "@globs(configs)"]
     options:
       cache: false
   # Test release (creates test-PROJECT tag, uses dry-run, triggers CI)
   publish-test:
-    command: "../../.moon/scripts/publish.sh $project $VERSION --yes --test"
+    command: "$workspaceRoot/.moon/scripts/rust/publish $project $VERSION --yes --test"
     inputs: ["@globs(sources)", "@globs(configs)"]
     options:
       cache: false
   # Undo test release (deletes GitLab release, remote tag, and local tag)
   publish-test-undo:
-    command: "../../.moon/scripts/publish-test-undo.sh $project $VERSION"
+    command: "$workspaceRoot/.moon/scripts/rust/publish-test-undo $project $VERSION"
     options:
       cache: false
   # Undo regular release (deletes GitLab release, tags from local/GitLab/GitHub)
   # Usage: moon run guardy:publish-undo
   # Or with custom version: VERSION=0.2.2 moon run guardy:publish-undo
   publish-undo:
-    command: "../../.moon/scripts/publish-undo.sh $project"
+    command: "$workspaceRoot/.moon/scripts/rust/publish-undo $project"
     options:
       cache: false
   # Build and upload platform-specific binaries to GitHub release
   # Auto-detects version from Cargo.toml
   release-binaries:
-    command: "../../.moon/scripts/release-binaries.sh $project"
+    command: "$workspaceRoot/.moon/scripts/rust/release-binaries $project"
     inputs: ["@globs(sources)", "@globs(configs)"]
     options:
       cache: false
